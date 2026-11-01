@@ -218,7 +218,7 @@ def check_slide_numbers(text: str, cells: dict[str, float]) -> list[str]:
 def caption_text() -> str:
     c = caption_cells()
     text = (f"{c['flagged drives']:.0f} of {c['resolved drives']:.0f} drives look like this"
-            f"      {c['mean']:.2f} ft (CI {c['ci low']:.2f} to {c['ci high']:.2f})")
+            f"      {c['mean']:.2f} ft (CI {c['ci low']:+.2f} to {c['ci high']:+.2f})")
     check_slide_numbers(text, c)
     return text
 
@@ -232,7 +232,7 @@ BAND = 90
 #: en-GB-RyanNeural): the sentence "Against a placebo, the other attackers, ..." starts 5.12 s in;
 #: the cut is 0.22 s earlier, since another voice will be slower or faster and an early cut is
 #: the safer.
-CROPS = [(0.0, (0, 290, 1440, 1520)), (4.9, (0, 1550, 1440, 2590))]
+CROPS = [(0.0, (0, 290, 1440, 1520)), (4.9, (0, 1630, 1440, 2635))]
 DISSOLVE = 6
 
 

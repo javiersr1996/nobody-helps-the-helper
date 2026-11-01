@@ -256,7 +256,7 @@ footer a{display:inline-block;padding:11px 0}
         <p id="who-dist"></p>
         <p class="limit">That the helper is nearest is near-persistence: he was guarding that man
           at the start. A nearest defender is a distance, not a decision.</p>
-        <h3>Rotation toward him minus toward the placebo: mean over drives, 95% CI</h3>
+        <h3>Rotation toward him minus toward the placebo (the other off-ball attackers, not his own man): mean over drives, 95% CI</h3>
         <div class="legend"><span><i style="background:var(--ink);height:4px"></i>the nearest helps and does not go back</span>
           <span><i style="background:var(--grey);height:4px"></i>reference: the nearest stays home</span></div>
         <div class="chart" id="result"></div>
@@ -2420,7 +2420,7 @@ function renderMeasure() {
     + `${sq(F_END, true, "n_drives", P.n_drives)} drives at ${sec(F_END)}. Against the drives with no such helper the three others move toward the man he left`
     + ` ${pcq("contrast_mean")} ft (${pcq("contrast_ci_low")} to ${pcq("contrast_ci_high")}): the interval holds 0, no extra rotation`
     + ` either; the narrower definition above is the claim.`;
-  at("open").innerHTML = `Nobody within ${q(D.open_ft, D.open_ft.toFixed(0) + NB + "ft", "scbasket.wind", "OPEN_FT")}: `
+  at("open").innerHTML = `No defender within ${q(D.open_ft, D.open_ft.toFixed(0) + NB + "ft", "scbasket.wind", "OPEN_FT")}: `
     + `${sq(F_END, true, "left_open_share", pct(P.left_open_share))} of the men the pooled helper left at ${sec(F_END)}, against `
     + `${sq(F_END, false, "left_open_share", pct(PB.left_open_share))} of the comparable man in drives with no`
     + ` helper; at 0${NB}s ${sq(F_END, true, "left_open0_share", pct(P.left_open0_share))} against `

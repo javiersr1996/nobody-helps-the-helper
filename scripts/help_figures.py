@@ -606,8 +606,8 @@ def figure_2(drives: pd.DataFrame, kinds: pd.DataFrame, pooled: pd.DataFrame,
             labelspacing=0.5, borderaxespad=0)
         key._legend_box.align = "left"
         used[0] += 5 * TEXT_PT * LINE_SPACING / 72 + 0.25
-        put("Rotation toward him minus toward the placebo: mean over drives, 95% CI.",
-            gap=0.04)
+        put("Rotation toward him minus toward the placebo (the other off-ball attackers, not "
+            "his own man): mean over drives, 95% CI.", gap=0.04)
         fig.legend(handles=[Line2D([], [], marker="o", color=c, markersize=8, linewidth=1.6,
                                    label=n) for c, n in ((INK, "the nearest helps and does "
                                                                "not go back"),
