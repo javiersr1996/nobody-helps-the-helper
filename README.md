@@ -60,4 +60,4 @@ All commands: [docs/RUN.md](docs/RUN.md).
 
 ## Licence
 
-MIT, both ways: this repository (`LICENSE`) and SkillCorner's [opendata-basketball](https://github.com/SkillCorner/opendata-basketball), downloaded, not versioned here. Vendored: three.js (MIT) and the Quaternius mannequin (CC0), see `vendor/`.
+MIT, both ways: this repository (`LICENSE.md`) and SkillCorner's [opendata-basketball](https://github.com/SkillCorner/opendata-basketball), downloaded, not versioned here. Vendored: three.js (MIT) and the Quaternius mannequin (CC0), see `vendor/`.

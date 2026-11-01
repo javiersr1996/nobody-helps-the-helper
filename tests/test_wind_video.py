@@ -85,7 +85,7 @@ def test_the_rotation_value_is_a_cell_and_a_stale_one_is_refused() -> None:
 
 
 def test_figure_2_pixels_agree_with_the_csv_and_a_spoiled_cell_is_refused() -> None:
-    from PIL import Image
+    Image = pytest.importorskip("PIL.Image", reason="Pillow ships with the `figures` extra")
 
     fig = Image.open(FIGURE_2).convert("RGB")
     cells = caption_cells()
