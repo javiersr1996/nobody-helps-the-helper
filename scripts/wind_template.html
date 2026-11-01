@@ -2324,7 +2324,7 @@ function renderMeasure() {
   const s = SCENES[st.scene], among = s.paired_mean_1_5s_among_helped, si = st.scene;
   const J = "wind_scenes.json";
   const N = D.near, HK = "scbasket.help_kinds";
-  at("lead").innerHTML = `One drive, chosen by rule: a near help that commits. The defender nearest the ball, the helper,`
+  at("lead").innerHTML = `One drive, chosen by rule: a near help that commits. The off-ball defender nearest the ball, the helper,`
     + ` moves `
     + q(s.helper_help_move, s.helper_help_move.toFixed(1) + NB + "ft", J, `scenes.${si}.helper_help_move`)
     + ` toward the ball handler within ${sec(F_NAMED)} (the rule asks `
@@ -2382,7 +2382,7 @@ function renderMeasure() {
     + ` ${q(D.pooled_help_ft, D.pooled_help_ft.toFixed(0) + NB + "ft", "scbasket.wind", "HELP_FT")} or more toward him, in`
     + ` ${nq(h, true, "share_mover_placebo", pct(head.share_mover_placebo))} toward the others on average.`;
   at("limit-ci").innerHTML = `The bound is the CI's top at ${sec(F_END)}, ${nq(h, true, "ci_high", signed(head.ci_high, 2) + NB + "ft")};`
-    + ` the helpers' median step toward the ball is ${q(sc.step_median, sc.step_median.toFixed(1) + NB + "ft", NEARS, "median", `${SC};variant=helper_step;horizon=1.52`)}.`
+    + ` the helpers' mean step toward the ball is ${q(sc.step_mean, sc.step_mean.toFixed(1) + NB + "ft", NEARS, "mean", `${SC};variant=helper_step;horizon=1.52`)}.`
     + ` Committed minus the reference, reported and not claimed: `
     + cn.map(r => `${sec(r.frames)} ${ncq(r.frames, "mean")} (${ncq(r.frames, "ci_low")} to ${ncq(r.frames, "ci_high")})`).join("; ")
     + `. Not pre-registered: this reading was written after the numbers were seen, the scope was narrowed to near help`

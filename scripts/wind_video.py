@@ -91,6 +91,7 @@ INSTALL_JS = """
   };
   mk('vring-back', 13, '#000', 0.55); mk('vring-front', 6, '#fff', 1);
   mk('vline-back', 16, '#000', 0.6); mk('vline-front', 8, '#f0a33c', 1);
+  mk('vlead-back', 9, '#000', 0.6); mk('vlead-front', 4, '#fff', 1);
   const t = document.createElementNS(ns, 'text');
   t.id = 'vline-label'; t.setAttribute('font-size', '46'); t.setAttribute('font-weight', '800');
   t.setAttribute('font-family', 'Segoe UI, Arial, sans-serif'); t.setAttribute('text-anchor', 'middle');
@@ -142,8 +143,17 @@ async ([S, left, radius, helper]) => {
   }
   const lab = g('vline-label');
   lab.textContent = dist.toFixed(1) + ' ft';
-  lab.setAttribute('x', ((ph[0] + pr[0]) / 2).toFixed(1));
-  lab.setAttribute('y', (Math.min(ph[1], pr[1]) - 58).toFixed(1));
+  // the label sits below and to the right of the pair, in the clear court, on a leader from the
+  // line's middle: the tags are above the players and the hoop is below them, so neither is touched
+  const mx = (ph[0] + pr[0]) / 2, my = (ph[1] + pr[1]) / 2;
+  const lx = mx + 160, ly = Math.max(ph[1], pr[1]) + 170;
+  lab.setAttribute('x', lx.toFixed(1));
+  lab.setAttribute('y', ly.toFixed(1));
+  for (const k of ['back', 'front']) {
+    g('vlead-' + k).setAttribute('d', 'M' + mx.toFixed(1) + ' ' + my.toFixed(1)
+      + 'L' + (lx - 72).toFixed(1) + ' ' + (ly - 18).toFixed(1));
+    g('vlead-' + k).style.opacity = String(S.line);
+  }
   lab.style.opacity = String(S.line);
   const bar = (id) => { const e = g(id); return e ? Number(e.getAttribute('data-value')) : null; };
   const bars = [1, 2, 3].map(i => [bar('bar-toward-' + i), bar('bar-placebo-' + i)]);
@@ -429,6 +439,10 @@ def interval_card(sec: float, fig, cells: dict[str, float], geo: dict, caption: 
         return PLOT_TOP + (py - y0) * s
 
     d = ImageDraw.Draw(canvas)
+    # the figure prints "one rotation" by its dashed line; the card names the line with the value,
+    # at the voice, so the figure's own label (figure px) is covered and the name is written once
+    d.rectangle((ox + (650 - x0) * s, PLOT_TOP + (2093 - y0) * s, ox + (832 - x0) * s,
+                 PLOT_TOP + (2128 - y0) * s), fill="white")
     head = "Three other defenders, toward the man left, minus the placebo"
     d.text((W / 2, 14), head, font=fit_font(d, head, 1800, 54), fill=INK, anchor="mt")
     f40 = font(40)

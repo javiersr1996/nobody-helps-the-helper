@@ -319,7 +319,7 @@ def near_payload(summary: pd.DataFrame, grid: pd.DataFrame, robust: pd.DataFrame
                                 f"near_pass.csv count {w}")["n"])
                 for w in ("drives", "pass_in_window", "pass_to_man_left", "post_pass_window")}
     return {"rows": rows, "contrast": out, "reading": reading[0], "counts": counts,
-            "scale": {"one_rotates": one_rot["mean"], "step_median": step["median"]},
+            "scale": {"one_rotates": one_rot["mean"], "step_mean": step["mean"]},
             "long": {k: long_c[k] for k in ("n", "n_ref", "mean", "ci_low", "ci_high")},
             "grid": {"n": len(grid), "absent": absent}, "checks": checks,
             "logo": {"n": len(logo)}, "rotators": rotators, "fixed_ref": fixed_ref["mean"],

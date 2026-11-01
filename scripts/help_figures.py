@@ -15,7 +15,7 @@ always bottom right.
      other defenders, the ball handler). Under the court, each of the three's movement
      toward the man left and toward the placebo, their difference and its mean, and where
      that mean sits among all committed near helps (`near_committed_pairs.csv`, the scope
-     since 2026-10-30: the helper is the defender nearest the ball), so one drive is never
+     since 2026-10-30: the helper is the off-ball defender nearest the ball), so one drive is never
      sold as typical. The claim itself is figure 2's.
 
   0. **The wind map** (not one of the README's two since 2026-10-29; the memoria and the
@@ -574,9 +574,9 @@ def figure_2(drives: pd.DataFrame, kinds: pd.DataFrame, pooled: pd.DataFrame,
 
         put("Nobody moves toward the man the helper left more than toward anyone else",
             gap=0.06, weight="bold")
-        put(f"{seconds} into the drive, when the defender nearest the ball helps and does not go "
-            f"back to where his man started, the three other defenders move toward the man he "
-            f"left no more than toward the other attackers, on average over "
+        put(f"{seconds} into the drive, when the off-ball defender nearest the ball helps and does "
+            f"not go back to where his man started, the three other defenders move toward the "
+            f"man he left no more than toward the other attackers, on average over "
             f"{int(head['n'])} drives: {head['mean']:+.2f} ft (95% CI {head['ci_low']:+.2f} to "
             f"{head['ci_high']:+.2f}).", gap=0.1)
         ax = fig.add_axes(frac(0.1, used[0], FIG2_WIDTH_IN - 0.2, COURT_IN))
@@ -655,8 +655,8 @@ def figure_2(drives: pd.DataFrame, kinds: pd.DataFrame, pooled: pd.DataFrame,
             f"its intervals hold 0 at every horizon. So does the black one.", gap=0.1)
         put(f"The bound: at {seconds} the data rule out more than {head['ci_high']:+.2f} ft "
             f"toward him. Dashed: what the black mean would read had one of the three moved "
-            f"toward him as far as the helper stepped toward the ball (median step "
-            f"{step['median']:.1f} ft): {one['mean']:+.2f} ft. The absence is an average; "
+            f"toward him as far as his own helper stepped toward the ball (the helpers' mean "
+            f"step is {step['mean']:.1f} ft): {one['mean']:+.2f} ft. The absence is an average; "
             f"in {pct(head['share_mover_left'])} of these drives one of the three moves "
             f"{HELP_FT:.0f} ft or more toward him, in {pct(head['share_mover_placebo'])} toward "
             f"the others on average ({pct(base['share_mover_left'])} and "
