@@ -144,6 +144,13 @@ ul.who li{display:flex;align-items:center;gap:8px;margin:4px 0}
 .tip{position:absolute;pointer-events:none;background:var(--paper);border:1px solid var(--line-2);
      padding:6px 9px;font-size:13px;white-space:nowrap;z-index:5;display:none}
 details{margin-top:18px}
+details.fold{margin-top:6px}
+details.fold > summary{padding:10px 0}
+details.more > summary{font-weight:400;padding:10px 0}
+.rchart text{font-size:15px}
+.rchart .small{font-size:14px;fill:var(--dim)}
+.rchart .val{font-size:24px;font-weight:800}
+.chart .row.head .row-bg{fill:#f6efe2}
 summary{cursor:pointer;color:var(--dim);font-weight:600;padding:10px 0}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;margin-top:10px;font-size:16px}
@@ -239,42 +246,55 @@ footer a{display:inline-block;padding:11px 0}
         </div>
         <h2>Does anyone else move toward the man the helper left?</h2>
         <p id="lead"></p>
-        <p class="cap">Feet each moves toward a target: his own movement along the line from his
+        <details class="fold">
+          <summary>How "toward" is measured: the line, the placebo, hover or tap</summary>
+          <p class="cap">Feet each moves toward a target: his own movement along the line from his
           start to where the target is then (negative: away). The whole defence sinks with a
           drive, so the test is the difference against the other attackers off the ball, his own
           man excepted (the placebo). Hover or tap a defender, on the court or in a row, to draw
           the lines his "toward" is measured along.</p>
+        </details>
         <p id="strip-title"></p>
         <div class="chart" id="strip"></div>
-        <p class="limit" id="limit-chosen"></p>
+        <details class="fold">
+          <summary id="chosen-title"></summary>
+          <p class="limit" id="limit-chosen"></p>
+        </details>
 
         <h2 class="second">Nobody moves toward the man the helper left more than toward anyone else</h2>
         <div class="result" id="result-tile"></div>
         <div class="tile" id="tile"></div>
-        <h3 id="all-title"></h3>
-        <ul class="who" id="who"></ul>
-        <p id="who-dist"></p>
-        <p class="limit">That the helper is nearest is near-persistence: he was guarding that man
+        <details class="fold">
+          <summary id="all-title"></summary>
+          <ul class="who" id="who"></ul>
+          <p id="who-dist"></p>
+          <p class="limit">That the helper is nearest is near-persistence: he was guarding that man
           at the start. A nearest defender is a distance, not a decision.</p>
+        </details>
         <h3>Rotation toward him minus toward the placebo (the other off-ball attackers, not his own man): mean over drives, 95% CI</h3>
         <div class="legend"><span><i style="background:var(--ink);height:4px"></i>the nearest helps and does not go back</span>
           <span><i style="background:var(--grey);height:4px"></i>reference: the nearest stays home</span></div>
         <div class="chart" id="result"></div>
         <p id="claim"></p>
         <p class="limit" id="limit-ci"></p>
-        <p class="limit" id="ref-note"></p>
-        <p id="rotators"></p>
-        <p id="near-robust"></p>
-        <details>
-          <summary id="details-title"></summary>
-          <div class="scroll" id="details"></div>
+        <details class="fold">
+          <summary id="robust-title"></summary>
+          <p class="limit" id="ref-note"></p>
+          <p id="rotators"></p>
+          <p id="near-robust"></p>
+          <details>
+            <summary id="details-title"></summary>
+            <div class="scroll" id="details"></div>
+          </details>
         </details>
-        <h3>Context: the pooled helper</h3>
-        <p id="pooled"></p>
-        <p id="open"></p>
-        <p id="robust"></p>
-        <p id="pass"></p>
-        <p class="limit" id="long-limit"></p>
+        <details class="fold">
+          <summary>Context: the pooled helper, the earlier and wider definition (contrast, room given, robustness, the pass, long help)</summary>
+          <p id="pooled"></p>
+          <p id="open"></p>
+          <p id="robust"></p>
+          <p id="pass"></p>
+          <p class="limit" id="long-limit"></p>
+        </details>
       </div>
   </div>
 </section>
@@ -2337,6 +2357,9 @@ function renderMeasure() {
     + q(among.n_helped, among.n_helped, J, `scenes.${si}.paired_mean_1_5s_among_helped.n_helped`)
     + ` near helps that commit, at ${sec(F_END)} (the bars follow the scrubber; this does not).`
     + ` Left of 0, the three moved less toward the man he left than toward the other attackers.`;
+  at("chosen-title").innerHTML = `Why this drive: chosen by rule, not by look; it sits at percentile `
+    + q(among.percentile, among.percentile.toFixed(0), J, `scenes.${si}.paired_mean_1_5s_among_helped.percentile`)
+    + ` of ${among.n_helped} near helps that commit`;
   at("limit-chosen").innerHTML = `Chosen by rule, not by look: the first such drive, in`
     + ` each of ${SCENES.length} games, with all ten players detected for its whole window (in this`
     + ` game ${q(s.selection.all, s.selection.all, J, "selection.all", `game=${s.game}`)} of `
@@ -2402,6 +2425,9 @@ function renderMeasure() {
     + ` (${pq2("pass_to_man_left")} to the man left): too few to measure what follows it, a stated limit.`;
   const NR = "near_robustness.csv", NS = "near_sensitivity.csv", ck = N.checks;
   const cq = (name, col) => q(ck[name][col], signed(ck[name][col], 2), NR, col, `check=${name};group=committed;horizon=1.52`);
+  at("robust-title").innerHTML = `Robustness: ${q(N.grid.n, N.grid.n, NS, "rows")} threshold combinations, each of`
+    + ` ${q(N.logo.n, N.logo.n, NR, "rows", "check=leave_one_out;group=committed;horizon=1.52")} games left out, games resampled,`
+    + ` the reference, two named rotators, the other horizons`;
   at("near-robust").innerHTML = `The committed interval holds 0 or lies below it in`
     + ` ${q(N.grid.absent, N.grid.absent, NS, "rows", "reading=ABSENCE")} of ${q(N.grid.n, N.grid.n, NS, "rows")} combinations of the three`
     + ` thresholds around their values, with each of the ${q(N.logo.n, N.logo.n, NR, "rows", "check=leave_one_out;group=committed;horizon=1.52")} games left out,`
@@ -2569,57 +2595,69 @@ function renderStrip() {
   svg.append(t1, t2, t3, t4);
 }
 
-/** Figure 2's lower panel: toward him minus placebo, mean over drives with its 95% CI. */
+/** Figure 2's lower panel: toward him minus placebo, mean over drives with its 95% CI. The plot takes
+    the column's full width at any size; each horizon's mean, median and share above 0 sit on a line of
+    their own above its two intervals, and the dashed "one rotation" line and the bound (the headline
+    interval's top) are labelled with their values in large type, as the video's last scene does. */
 function renderResult() {
-  const host = at("result"), hs = D.near.contrast.map(r => r.frames), rowH = 46, top = 30;
-  const H = top + hs.length * rowH + 40;
+  const host = at("result"), hs = D.near.contrast.map(r => r.frames), top = 58, blockH = 84, rowGap = 22;
+  const H = top + hs.length * blockH + 44;
   const {svg, w} = fit(host, H);
-  const left = 46, colW = Math.min(64, Math.floor((w - 200) / 3)), right = w - 3 * colW - 14;
+  svg.classList.add("rchart");
+  const left = 14, right = w - 14;
   const all = hs.flatMap(h => [true, false].flatMap(b => [nearRow(h, b).ci_low, nearRow(h, b).ci_high]));
   const rot = D.near.scale.one_rotates;   // one of the three moving as far as the helper stepped
+  const bound = nearRow(F_END, true).ci_high;
   const lo = Math.min(...all) - 0.1, hi = Math.max(0, rot, ...all) + 0.1;
   const x = v => left + (v - lo) / (hi - lo) * (right - left);
-  ["mean", "median", "pairs > 0"].forEach((name, i) =>
-    svg.appendChild(el("text", {x: right + 14 + i * colW, y: 14, class: "small"}, name)));
   const tip = document.createElement("div");
   tip.className = "tip";
   host.appendChild(tip);
+  // the three guides (0, the bound, one rotation) are drawn in pieces that skip each block's text line
+  const guides = (y0, y1, zero = true) => {
+    if (zero) svg.appendChild(el("line", {x1: x(0), x2: x(0), y1: y0, y2: y1, stroke: C.court}));
+    svg.appendChild(el("line", {x1: x(rot), x2: x(rot), y1: y0, y2: y1, stroke: C.ink, "stroke-width": 2, "stroke-dasharray": "5 3"}));
+    svg.appendChild(el("line", {x1: x(bound), x2: x(bound), y1: y0, y2: y1, stroke: C.ink, "stroke-width": 1.5, "stroke-dasharray": "2 3"}));
+  };
   hs.forEach((h, i) => {
-    const y = top + i * rowH, g = el("g", {class: "row"});
-    g.appendChild(el("rect", {class: "row-bg", x: 0, y, width: w, height: rowH, fill: "transparent"}));
-    g.appendChild(el("text", {x: 4, y: y + rowH / 2 + 5}, sec(h)));
-    for (const [helped, colour, dy] of [[true, C.ink, 15], [false, C.grey, 31]]) {
-      const r = nearRow(h, helped);
-      g.appendChild(el("line", {x1: x(r.ci_low), x2: x(r.ci_high), y1: y + dy, y2: y + dy, stroke: colour, "stroke-width": 2}));
-      for (const v of [r.ci_low, r.ci_high]) g.appendChild(el("line", {x1: x(v), x2: x(v), y1: y + dy - 4, y2: y + dy + 4, stroke: colour, "stroke-width": 2}));
-      g.appendChild(el("circle", {cx: x(r.mean), cy: y + dy, r: 5, fill: colour}));
-    }
+    const y = top + i * blockH, g = el("g", {class: "row" + (h === F_END ? " head" : "")});
+    if (i === 0) guides(4, top - 4, false);
+    g.appendChild(el("rect", {class: "row-bg", x: 0, y, width: w, height: blockH, fill: "transparent"}));
     const r = nearRow(h, true);
-    [signed(r.mean, 2), signed(r.median, 2), pct(r.share_pos)].forEach((v, k) =>
-      g.appendChild(el("text", {x: right + 14 + k * colW, y: y + rowH / 2 + 5}, v)));
-    const hit = el("rect", {class: "row-hit", x: 0, y, width: w, height: rowH});
-    g.appendChild(hit);
+    g.appendChild(el("text", {x: left, y: y + 18, "font-weight": 700}, sec(h)));
+    g.appendChild(el("text", {x: right, y: y + 18, "text-anchor": "end", class: "small"},
+      `mean ${signed(r.mean, 2)} · median ${signed(r.median, 2)} · pairs > 0 ${pct(r.share_pos)}`));
+    for (const [helped, colour, dy] of [[true, C.ink, 38], [false, C.grey, 38 + rowGap]]) {
+      const q = nearRow(h, helped);
+      g.appendChild(el("line", {x1: x(q.ci_low), x2: x(q.ci_high), y1: y + dy, y2: y + dy, stroke: colour, "stroke-width": 3}));
+      for (const v of [q.ci_low, q.ci_high]) g.appendChild(el("line", {x1: x(v), x2: x(v), y1: y + dy - 5, y2: y + dy + 5, stroke: colour, "stroke-width": 3}));
+      g.appendChild(el("circle", {cx: x(q.mean), cy: y + dy, r: 6.5, fill: colour}));
+    }
+    g.appendChild(el("rect", {class: "row-hit", x: 0, y, width: w, height: blockH}));
     g.addEventListener("mouseenter", () => {
       const b = nearRow(h, false);
       tip.innerHTML = `<b>${sec(h)}</b><br>commits: ${signed(r.mean, 2)} (${signed(r.ci_low, 2)} to ${signed(r.ci_high, 2)}), n${NB}=${NB}${r.n}`
         + `<br>stays home: ${signed(b.mean, 2)} (${signed(b.ci_low, 2)} to ${signed(b.ci_high, 2)}), n${NB}=${NB}${b.n}`;
       tip.style.display = "block";
       tip.style.left = Math.max(0, Math.min(w - 260, left)) + "px";
-      tip.style.top = (y + rowH + 2) + "px";
+      tip.style.top = (y + blockH + 2) + "px";
       g.classList.add("on");
     });
     g.addEventListener("mouseleave", () => { tip.style.display = "none"; g.classList.remove("on"); });
     svg.appendChild(g);
+    guides(y + 28, y + blockH + (i === hs.length - 1 ? 4 : 0));
   });
-  const axisY = top + hs.length * rowH + 4;
-  svg.appendChild(el("line", {x1: x(0), x2: x(0), y1: top - 4, y2: axisY, stroke: C.court}));
-  svg.appendChild(el("line", {x1: x(rot), x2: x(rot), y1: top - 4, y2: axisY, stroke: C.ink, "stroke-dasharray": "5 3"}));
-  svg.appendChild(el("text", {x: x(rot) - 4, y: axisY - 6, "text-anchor": "end", class: "small"}, "one rotation"));
+  const axisY = top + hs.length * blockH + 4;
+  // the two labels sit in the band over the plot, each right-aligned on its line, so they never meet
+  for (const [id, v, name, edge] of [["result-rot", rot, "one rotation", x(rot) - 6], ["result-bound", bound, "the bound", x(bound) - 6]]) {
+    svg.appendChild(el("text", {x: edge, y: 14, "text-anchor": "end", class: "small"}, name));
+    svg.appendChild(el("text", {id, "data-value": v, x: edge, y: 47, "text-anchor": "end", class: "val"}, signed(v, 2) + NB + "ft"));
+  }
   svg.appendChild(el("line", {x1: left, x2: right, y1: axisY, y2: axisY, stroke: C.court}));
   for (const t of ticks(lo, hi, 3)) {
-    svg.appendChild(el("text", {x: x(t), y: axisY + 16, "text-anchor": "middle", class: "small"}, t === 0 ? "0" : signed(t, 1)));
+    svg.appendChild(el("text", {x: x(t), y: axisY + 20, "text-anchor": "middle", class: "small"}, t === 0 ? "0" : signed(t, 1)));
   }
-  svg.appendChild(el("text", {x: (left + right) / 2, y: axisY + 30, "text-anchor": "middle", class: "small"}, "feet"));
+  svg.appendChild(el("text", {x: (left + right) / 2, y: axisY + 38, "text-anchor": "middle", class: "small"}, "feet"));
 }
 
 /* ==========================================================================
@@ -2848,6 +2886,7 @@ function renderStatic() {
     + ` (${lq("share_with_helper", pct(L.share_with_helper))} of drives; of the`
     + ` ${q(D.vectors.n, D.vectors.n.toLocaleString("en"), "help_vectors.csv", "rows")} defenders off the ball,`
     + ` ${lq("helper_rate", pct(L.helper_rate, 1))} are one).</p>`
+    + `<details class="fold"><summary>The map in numbers: where helpers start, and the empty corner</summary>`
     + `<p>Of the helpers, ${lq("helper_above_ball", pct(L.helper_above_ball))} start farther from the hoop line than`
     + ` where the ball goes, where a plain sink counts as movement toward it; a defender is the helper`
     + ` ${bq(B.toward, "rate", pct(B.toward.rate), towardRow)} of the time (${bq(B.toward, "rate_low", pct(B.toward.rate_low), towardRow)}`
@@ -2860,7 +2899,7 @@ function renderStatic() {
     + ` there; each is the helper ${bq(B.corner, "rate", pct(B.corner.rate), cornerRow)} of the time`
     + ` (${bq(B.corner, "rate_low", pct(B.corner.rate_low), cornerRow)} to ${bq(B.corner, "rate_high", pct(B.corner.rate_high), cornerRow)}),`
     + ` against ${bq(B.middle, "rate", pct(B.middle.rate), middleRow)} in the middle: the corner is empty,`
-    + ` and too few stand there to say whether it helps less.</p>`;
+    + ` and too few stand there to say whether it helps less.</p></details>`;
   at("wind-limit").innerHTML = `This says where defenders stand and where they go; it does not say`
     + ` where help comes from. Part of the ${lq("share_with_helper", pct(L.share_with_helper))} is the defence's`
     + ` common retreat seen from above the ball; the helper keeps its definition and the qualifier`
@@ -2874,14 +2913,14 @@ function renderStatic() {
       + ` start outside the frame cache and ${q(tb.status.no_horizon || 0, tb.status.no_horizon || 0, HT, "status=no_horizon")}`
       + ` have no ${HS} horizon. <span class="src">(help_table.csv, status)</span>`,
     `The drive frame mirrors each drive so the handler's lateral motion goes to +y; on near-straight`
-      + ` drives that mirror is close to arbitrary. The provider's direction agrees with it on`
+      + ` drives that mirror is close to arbitrary.¦The provider's direction agrees with it on`
       + ` ${q(dir.left.agree, dir.left.agree, HT, "provider_direction=left and flip=1", "status=ok")} of`
       + ` ${q(dir.left.n, dir.left.n, HT, "provider_direction=left", "status=ok")} left-labelled and`
       + ` ${q(dir.right.agree, dir.right.agree, HT, "provider_direction=right and flip=-1", "status=ok")} of`
       + ` ${q(dir.right.n, dir.right.n, HT, "provider_direction=right", "status=ok")} right-labelled drives: no`
       + ` validation. Nothing on this page depends on which side is which. <span class="src">(help_table.csv,`
       + ` provider_direction and flip)</span>`,
-    `Players stand on their tracked (x, y): bodies in the broadcast view, tokens from above. The`
+    `Players stand on their tracked (x, y): bodies in the broadcast view, tokens from above.¦The`
       + ` bundle has no bodies, no pose, no facing; the bodies' stride, facing and hands are drawn from`
       + ` (x, y) and the ball, their skin, hair and kits (and the crowd) are decoration, and nothing is`
       + ` measured from any of them. The`
@@ -2889,7 +2928,7 @@ function renderStatic() {
       + ` the tables behind the numbers include extrapolated positions: ${q(D.vectors.detected_both, pct(D.vectors.detected_both, 1), "help_vectors.csv", "detected0 and detected1")}`
       + ` of the defenders off the ball are detected at both ends of the first second. <span class="src">(help_vectors.csv,`
       + ` detected0, detected1)</span>`,
-    `The ball is drawn at the height the provider gives. That height is a smoothed curve: a sibling`
+    `The ball is drawn at the height the provider gives.¦That height is a smoothed curve: a sibling`
       + ` audit of this bundle found its bounces fall slower than gravity allows. Nothing on this page`
       + ` is measured from it; every measure is on the floor.`,
     `The absence is measured against a placebo, not as a rotation away from him:`
@@ -2902,21 +2941,25 @@ function renderStatic() {
     `The corner is empty (${bq(B.corner, "defender_share", pct(B.corner.defender_share, 1), cornerRow)} of defenders),`
       + ` not measurably stingy (${bq(B.corner, "rate", pct(B.corner.rate), cornerRow)} with a 95% interval of`
       + ` ${bq(B.corner, "rate_low", pct(B.corner.rate_low), cornerRow)} to ${bq(B.corner, "rate_high", pct(B.corner.rate_high), cornerRow)}`
-      + ` on ${bq(B.corner, "n_defenders", B.corner.n_defenders, cornerRow)} defenders). The page claims nothing about`
+      + ` on ${bq(B.corner, "n_defenders", B.corner.n_defenders, cornerRow)} defenders).¦The page claims nothing about`
       + ` where help comes from. <span class="src">(help_base_rate.csv)</span>`,
     `What follows the pass (the X-out) cannot be judged here: ${q(co.n, co.n, CO, "n", "helped=True;receiver_is_left=True")}`
       + ` provider closeouts land on the man left in the pooled helper's drives; the closer is the helper`
-      + ` ${q(co.closer_own_share, pct(co.closer_own_share), CO, "closer_own_share", "helped=True;receiver_is_left=True")} of the time.`
+      + ` ${q(co.closer_own_share, pct(co.closer_own_share), CO, "closer_own_share", "helped=True;receiver_is_left=True")} of the time.¦`
       + ` One closeout moves the share by ${(100 / co.n).toFixed(1)} points. <span class="src">(second_help_closeouts.csv)</span>`,
     `Intent is never claimed: "helper", "the man he left", "covers" and "nearest" name measured`
       + ` vectors and distances.`,
-    `A 3D viewer of this bundle already exists. The 3D here is the hook; the finding is in the`
+    `A 3D viewer of this bundle already exists.¦The 3D here is the hook; the finding is in the`
       + ` top-down view, where "toward" can be judged by eye.`,
   ];
-  at("limits-list").innerHTML = items.map(t => `<li>${t}</li>`).join("");
+  /* The first sentence of each limit stays on the page as the line you tap; the rest folds under it. */
+  at("limits-list").innerHTML = items.map(t => {
+    const [first, rest] = t.split("¦");
+    return rest === undefined ? `<li>${t}</li>` : `<li><details class="more"><summary>${first}</summary>${rest}</details></li>`;
+  }).join("");
 
   const rec = D.record[0];
-  at("footer").innerHTML = `<h3>What ships</h3><p><code>scbasket.wind</code>, <code>scbasket.rotation</code>,`
+  at("footer").innerHTML = `<details class="fold"><summary>What ships, how to run it, the licences, the build</summary><h3>What ships</h3><p><code>scbasket.wind</code>, <code>scbasket.rotation</code>,`
     + ` <code>scripts/help_wind.py</code>, <code>scripts/second_help.py</code>, <code>scripts/wind_scenes.py</code>,`
     + ` <code>scripts/wind_html.py</code> (this page), <code>scripts/drive_wind_page.py</code> (its console check),`
     + ` the <code>reports/*.csv</code> and <code>reports/wind_scenes.json</code> it reads.</p>`
@@ -2925,7 +2968,7 @@ function renderStatic() {
     + ` licence and inlined in this file: the page makes no request. The players' body is Quaternius'`
     + ` Universal Animation Library mannequin, CC0, vendored in <code>vendor/players</code> with the script`
     + ` that trimmed it and inlined here too.</p>`
-    + `<h3>Built</h3><p>${esc(D.built)}` + (rec ? `, on top of commit <code>${esc(rec.sha)}</code>: “${esc(rec.subject)}”` : "") + `.</p>`
+    + `<h3>Built</h3><p>${esc(D.built)}` + (rec ? `, on top of commit <code>${esc(rec.sha)}</code>: “${esc(rec.subject)}”` : "") + `.</p></details>`
     + `<h3>Data</h3><p>Tracking: SkillCorner's open ACB basketball data,`
     + ` <a href="https://github.com/SkillCorner/opendata-basketball">github.com/SkillCorner/opendata-basketball</a>.</p>`;
 }
