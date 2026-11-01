@@ -12,11 +12,16 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from wind_video import (  # noqa: E402
+    BOUND_AT,
+    FIGURE_2,
+    INTERVAL_AT,
+    ROTATION_AT,
     SCRIPT,
     caption_cells,
     caption_text,
     check_slide_numbers,
-    crop_index,
+    figure_geometry,
+    lerp_row,
     parse_script,
     plan_crops,
 )
@@ -68,10 +73,34 @@ def test_the_old_61_second_headers_are_refused() -> None:
         parse_script(spoiled)
 
 
-def test_scene_5_cuts_from_the_court_panel_to_the_intervals() -> None:
-    assert crop_index(0.0) == 0
-    assert crop_index(4.8) == 0
-    assert crop_index(4.9) == 1
+def test_scene_5_beats_follow_the_voice_in_order() -> None:
+    assert 4.0 < INTERVAL_AT < 5.2 < ROTATION_AT < 11.95 < BOUND_AT < 15.59
+
+
+def test_the_rotation_value_is_a_cell_and_a_stale_one_is_refused() -> None:
+    cells = caption_cells()
+    assert check_slide_numbers(f"one rotation {cells['one rotation']:+.2f} ft", cells) == ["1.35"]
+    with pytest.raises(ValueError, match="no cell"):
+        check_slide_numbers("one rotation +1.53 ft", cells)
+
+
+def test_figure_2_pixels_agree_with_the_csv_and_a_spoiled_cell_is_refused() -> None:
+    from PIL import Image
+
+    fig = Image.open(FIGURE_2).convert("RGB")
+    cells = caption_cells()
+    geo = figure_geometry(fig, cells)
+    assert abs(geo["scale"] * cells["one rotation"] - (geo["dash"] - geo["zero"])) < 1e-6
+    with pytest.raises(ValueError, match="CI top"):
+        figure_geometry(fig, {**cells, "ci high": cells["ci high"] + 0.1})
+
+
+def test_the_bars_interpolate_between_tracking_frames() -> None:
+    row = [0.0, 1.0, 3.0]
+    assert lerp_row(row, 0.0) == 0.0
+    assert lerp_row(row, 0.04) == 1.0
+    assert abs(lerp_row(row, 0.06) - 2.0) < 1e-9
+    assert lerp_row(row, 9.0) == 3.0
 
 
 def test_crops_contain_what_they_must_and_never_zoom_past_2x() -> None:
