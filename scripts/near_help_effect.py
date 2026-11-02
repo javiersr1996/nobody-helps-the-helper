@@ -64,8 +64,14 @@ def reading(low: float, high: float, sign: int) -> str:
 def drive_rows(ds: Dataset, game: int, cache: Path) -> list[dict]:
     frames = get_or_build(ds, game, cache)
     ev = ds.events(game)
+    return effect_rows(frames, ev, drive_kinds(frames, ev["drives"],
+                                               help_table(frames, ev["drives"])), game)
+
+
+def effect_rows(frames, ev: dict, kinds: pd.DataFrame, game: int) -> list[dict]:
+    """One row per drive of `kinds` in either group; `ev` holds the game's event tables."""
     drives, shots, fts, passes = ev["drives"], ev["shots"], ev["free_throws"], ev["passes"]
-    kinds = drive_kinds(frames, drives, help_table(frames, drives)).set_index("drive_id")
+    kinds = kinds.set_index("drive_id")
     xy = frames.xy.astype(np.float64)
     rows = []
     for d in drives.itertuples(index=False):
