@@ -68,7 +68,7 @@ import pandas as pd
 
 from scbasket.court import CORNER_LINE_Y_FT, FIBA, HOOP_X, THREE_RADIUS_FT
 from scbasket.frames import FPS
-from scbasket.help_kinds import NEAR_STAY_FT
+from scbasket.help_kinds import NEAR_STAY_FT, NEAR_STEP_FT, OUTCOME_FRAMES
 from scbasket.rotation import HEADLINE_HORIZON
 from scbasket.wind import HELP_FT, HORIZON_S
 
@@ -690,11 +690,356 @@ def figure_2(drives: pd.DataFrame, kinds: pd.DataFrame, pooled: pd.DataFrame,
     build(build(40.0, None), path)  # the first pass only measures the height it needs
 
 
+#: The coach's chain (20.k), in his order. measure, the link in plain words, the factor to the
+#: unit drawn, the unit, the sign the coach expects of committed minus reference, the plain
+#: reading when the interval clears 0 the expected way / does not clear it / clears it the
+#: other way, and what is quietly said about when the measure was fixed.
+FIXED_IN_GIT = "fixed in git before the run (63ffcb2)"
+CHAIN = (
+    ("rim", "Rim shot denied", 100.0, "percentage points of drives ending at the rim", -1,
+     ("takes away the rim shot", "the rim shot stays", "gives more rim shots"),
+     "seen before this test"),
+    ("passes", "A pass more", 1.0, "passes before the first shot", 1,
+     ("adds a pass", "no extra pass", "takes a pass away"), FIXED_IN_GIT),
+    ("secs", "Seconds burned", 1.0, "seconds, drive start to the shot", 1,
+     ("burns seconds", "no seconds burned", "the shot comes sooner"), FIXED_IN_GIT),
+    ("clock", "Shot clock at the shot", 1.0, "seconds left on the shot clock", -1,
+     ("leaves less shot clock", "no shot clock taken", "leaves more shot clock"),
+     FIXED_IN_GIT),
+    ("xpts", "Expected points", 1.0, "points per drive", -1,
+     ("a worse shot", "the same expected points", "a better shot"), "secondary"),
+)
+CHAIN_WIDTH_IN, CHAIN_ROW_IN = 8.6, 0.95
+KICKOUT_END = "kickout"
+
+
+def chain_rows(summary: pd.DataFrame) -> list[dict]:
+    """The chain's five rows from the summary's `all` stratum: value, interval and n in the
+    unit drawn, the reading and its words."""
+    from near_help_effect import reading
+
+    rows = []
+    for measure, link, scale, unit, sign, words, when in CHAIN:
+        r = summary[(summary["stratum"] == "all") & (summary["measure"] == measure)]
+        if len(r) != 1:
+            raise ValueError(f"expected one 'all' row for {measure}, found {len(r)}")
+        r = r.iloc[0]
+        state = reading(r["ci_low"], r["ci_high"], sign)
+        rows.append({"measure": measure, "link": link, "unit": unit, "sign": sign,
+                     "diff": r["diff"] * scale, "low": r["ci_low"] * scale,
+                     "high": r["ci_high"] * scale, "n_committed": int(r["n_committed"]),
+                     "n_ref": int(r["n_ref"]), "state": state, "when": when,
+                     "words": words[("SUPPORTS", "OPEN", "AGAINST").index(state)]})
+    return rows
+
+
+def nice_limit(x: float) -> float:
+    """The smallest 1, 2, 2.5 or 5 times a power of ten that is at least x."""
+    step = 10 ** np.floor(np.log10(x))
+    return next(m * step for m in (1, 2, 2.5, 5, 10) if m * step >= x)
+
+
+def chain_figure(summary: pd.DataFrame, n_games: int, n_shots: int, path: Path) -> dict:
+    """Figure A: the coach's chain, one row a link, committed near help minus the reference.
+
+    Returns what each row's dot and interval hold, READ BACK from the drawn lines, in the unit
+    drawn (the caller asserts them against the summary).
+    """
+    rows = chain_rows(summary)
+    n_c, n_r = rows[0]["n_committed"], rows[0]["n_ref"]
+    header_h, foot_h = 1.6, 1.0
+    height = header_h + CHAIN_ROW_IN * len(rows) + foot_h
+    fig = plt.figure(figsize=(CHAIN_WIDTH_IN, height))
+    inches = fig.dpi_scale_trans
+    w = CHAIN_WIDTH_IN
+
+    def text(x, y, s, **kw):
+        kw.setdefault("fontsize", TEXT_PT)
+        kw.setdefault("color", INK)
+        return fig.text(x, height - y, s, transform=inches, **kw)
+
+    text(MARGIN_IN, 0.2, "Does the help make the attack work harder for its shot?", va="top",
+         weight="bold", fontsize=13)
+    text(MARGIN_IN, 0.55, textwrap.fill(
+        f"Drives where the defender nearest the ball steps in and stays ({n_c}), minus drives "
+        f"where he stays home ({n_r}), in {n_games} Liga ACB games. A coach expects the help to "
+        f"cost the attack in each of these five links, in this order.", 100),
+        va="top", linespacing=LINE_SPACING)
+    text(MARGIN_IN, 1.28, "Dot: the difference. Line: 95 % interval, resampling the games. "
+         "Shaded: where the coach expects it to fall.", va="top", fontsize=TEXT_PT - 1,
+         color=COURT)
+    drawn = {}
+    for i, r in enumerate(rows):
+        top = header_h + i * CHAIN_ROW_IN
+        mid = top + 0.5
+        text(MARGIN_IN, mid - 0.1, f"{i + 1}. {r['link']}", va="center", weight="bold")
+        text(MARGIN_IN, mid + 0.17,
+             f"{r['n_committed']} vs {r['n_ref']} drives" + (" with a shot" if r["measure"]
+                                                             in ("secs", "clock") else ""),
+             va="center", fontsize=TEXT_PT - 1.5, color=COURT)
+        limit = nice_limit(1.15 * max(abs(r["low"]), abs(r["high"])))
+        ax = fig.add_axes([2.55 / w, 1 - (mid + 0.12) / height, 3.1 / w, 0.24 / height])
+        ax.set_xlim(-limit, limit)
+        ax.set_ylim(-1, 1)
+        ax.axvspan(*((0, limit) if r["sign"] > 0 else (-limit, 0)), color=PALE, alpha=0.55,
+                   linewidth=0)
+        ax.axvline(0, color=COURT, linewidth=1.0)
+        (line,) = ax.plot([r["low"], r["high"]], [0, 0], color=INK, linewidth=2.2,
+                          solid_capstyle="butt", gid="ci")
+        (dot,) = ax.plot([r["diff"]], [0], "o", color=INK, markersize=8, gid="dot")
+        ax.set_yticks([])
+        ax.set_xticks([-limit, 0, limit])
+        ax.set_xticklabels([f"{t:g}" for t in (-limit, 0, limit)])
+        ax.tick_params(labelsize=TEXT_PT - 2, length=3, colors=COURT)
+        ax.set_xlabel(r["unit"], fontsize=TEXT_PT - 2, color=COURT, labelpad=2)
+        for spine in ("top", "right", "left"):
+            ax.spines[spine].set_visible(False)
+        ax.spines["bottom"].set_color(COURT)
+        ax.text(0.5, 1.3, f"{r['diff']:+.2f}  ({r['low']:+.2f} to {r['high']:+.2f})"
+                .replace("-", "−"), transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=TEXT_PT - 1, color=INK)
+        text(5.85, mid - 0.1, r["words"], va="center", weight="bold")
+        text(5.85, mid + 0.17, r["when"], va="center", fontsize=TEXT_PT - 1.5, color=COURT)
+        low, high = line.get_xdata()
+        drawn[r["measure"]] = {"diff": float(dot.get_xdata()[0]), "low": float(low),
+                               "high": float(high), "n_committed": r["n_committed"],
+                               "n_ref": r["n_ref"]}
+    text(MARGIN_IN, height - foot_h + 0.1, textwrap.fill(
+        f"Help: the off-ball defender nearest the ball moves {NEAR_STEP_FT:g} ft or more toward "
+        f"the ball handler and is not back where his man started {OUTCOME_FRAMES / FPS:g} s "
+        f"later. Reference: he stays home. The first shot of the chance, counted from the "
+        f"start of the drive. Expected points: the provider's shot score as a make probability "
+        f"(checked on {n_shots:,} shots).", 120),
+        va="top", fontsize=TEXT_PT - 1.5, color=COURT, linespacing=LINE_SPACING)
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return drawn
+
+
+def kickout_three_candidates(ev: dict, kinds: pd.DataFrame, game: int) -> list[dict]:
+    """Committed near helps, in the game's drive order, whose first shot is a three after a
+    kick-out: the drive ends in a kick-out and the chance's first shot from its start is a
+    three taken by the man the handler passed to, after a pass from the handler to him."""
+    committed = set(kinds.loc[kinds["near_committed"], "drive_id"])
+    shots, passes = ev["shots"], ev["passes"]
+    found = []
+    for d in ev["drives"].itertuples(index=False):
+        if d.id not in committed or d.endType != KICKOUT_END:
+            continue
+        mine = shots[(shots["chanceId"] == d.chanceId) & (shots["startFrame"] >= d.startFrame)]
+        if not len(mine):
+            continue
+        s = mine.sort_values("startFrame").iloc[0]
+        if not bool(s["three"]):
+            continue
+        p = passes[(passes["chanceId"] == d.chanceId) & (passes["startFrame"] >= d.startFrame)
+                   & (passes["startFrame"] < s["startFrame"])
+                   & (passes["passerId"] == d.ballhandlerId)
+                   & (passes["receiverId"] == s["shooterId"])]
+        if not len(p):
+            continue
+        found.append({"game": int(game), "drive_id": d.id, "start_frame": int(d.startFrame),
+                      "shot_frame": int(s["startFrame"]), "shooter_id": int(s["shooterId"]),
+                      "handler_id": int(d.ballhandlerId),
+                      "pass_frame": int(p.sort_values("startFrame").iloc[0]["startFrame"]),
+                      "closest_def_dist": float(s["closestDefDist"]),
+                      "closest_def_id": int(s["closestDefId"]),
+                      "made": bool(s["outcome"]), "shot_clock": float(s["shotClock"])})
+    return found
+
+
+def first_candidates(ds, cache: Path, n: int = 10) -> tuple[list[dict], dict]:
+    """The first `n` candidates over `ds.game_ids` in order, and each candidate's game frames
+    and `near_committed_table` (keyed by game) so the chosen one can be drawn."""
+    from wind_scenes import near_committed_table
+
+    from scbasket.frames import get_or_build
+    from scbasket.help_kinds import drive_kinds
+    from scbasket.wind import help_table
+
+    out, context = [], {}
+    for game in ds.game_ids:
+        frames = get_or_build(ds, game, cache)
+        ev = ds.events(game)
+        table = help_table(frames, ev["drives"])
+        kinds = drive_kinds(frames, ev["drives"], table)
+        for c in kickout_three_candidates(ev, kinds, game):
+            out.append(c)
+            context[game] = (frames, near_committed_table(frames, ev["drives"], table))
+            if len(out) == n:
+                return out, context
+    return out, context
+
+
+def drive_figure(frames, near: pd.DataFrame, cand: dict, effect: pd.DataFrame,
+                 path: Path) -> dict:
+    """Figure B: one drive drawn top-down from the drive's start to the shot, in the drive
+    frame: the help step, the man left, the kick-out pass, the shooter's nearest defender at the
+    shot with the distance (read from `near_help_effect.csv`). Returns the numbers drawn."""
+    from scbasket.frames import N_SIDE
+    from scbasket.wind import _row_of
+
+    row = near[near["drive_id"] == cand["drive_id"]].iloc[0]
+    e = effect[effect["drive_id"] == cand["drive_id"]].iloc[0]
+    r0 = _row_of(frames.frame_idx, cand["start_frame"])
+    r1 = _row_of(frames.frame_idx, cand["shot_frame"])
+    rp = _row_of(frames.frame_idx, cand["pass_frame"])
+    if frames.frame_idx[r1] - frames.frame_idx[r0] != r1 - r0:
+        raise ValueError("the drive's window is not contiguous in the frames")
+    mirror = np.array([1.0, float(row["flip"])])
+    xy = frames.xy[r0:r1 + 1].astype(np.float64) * mirror
+    handler, left = int(row["handler_slot"]), int(row["left_slot"])
+    helper = N_SIDE + int(row["helper_def_slot"])
+    off_ids, def_ids = frames.off_ids[r1], frames.def_ids[r1]
+    shooter = int(np.flatnonzero(off_ids == cand["shooter_id"])[0])
+    shooter_def = N_SIDE + int(np.flatnonzero(def_ids == cand["closest_def_id"])[0])
+    seconds = (r1 - r0) / FPS
+    track_ft = float(np.linalg.norm(xy[-1, shooter] - xy[-1, shooter_def]))
+    drawn = {"open_ft": float(e["open"]), "help_step_ft": float(row["helper_help_move"]),
+             "seconds_to_shot": seconds, "shot_clock": cand["shot_clock"],
+             "tracking_ft": track_ft}
+    cast = {handler: (INK, 2.2), left: (INK, 1.6), shooter: (BLUE, 2.4),
+            shooter_def: (PURPLE, 1.8), helper: (ORANGE, 3.0)}  # a slot keeps its last role
+    fig_h = 9.0
+    fig = plt.figure(figsize=(FIG2_WIDTH_IN, fig_h))
+    inches = fig.dpi_scale_trans
+    ax = fig.add_axes([0.1 / FIG2_WIDTH_IN, 0.2 / fig_h, (FIG2_WIDTH_IN - 0.2) / FIG2_WIDTH_IN,
+                       0.8])
+    draw_court(ax, sides=False)
+    allx, ally = to_plot(xy[..., 0], xy[..., 1])
+    ax.set_ylim(ax.get_ylim()[0], max(FIG1_TOP_FT, float(ally.max()) + 2.0))
+    on_court = {"fontsize": TEXT_PT, "zorder": 7,
+                "bbox": {"boxstyle": "round,pad=0.15", "facecolor": "white", "edgecolor": "none",
+                         "alpha": 0.85}}
+    for slot in range(2 * N_SIDE):
+        if slot in cast:
+            continue
+        px, py = to_plot(xy[:, slot, 0], xy[:, slot, 1])  # the others: start and end only
+        ax.scatter(px[:1], py[:1], s=22, facecolor="white", edgecolor=PALE, zorder=2)
+        ax.scatter(px[-1:], py[-1:], s=22, color=PALE, zorder=2)
+    for slot, (colour, width) in cast.items():
+        px, py = to_plot(xy[:, slot, 0], xy[:, slot, 1])
+        ax.plot(px, py, color=colour, linewidth=width, solid_capstyle="round", zorder=3)
+        ax.scatter(px[:1], py[:1], s=28, facecolor="white", edgecolor=colour, linewidth=1.4,
+                   zorder=4)
+        ax.scatter(px[-1:], py[-1:], s=40, color=colour, zorder=4)
+    # The kick-out: from the handler to the shooter, both where they are as the pass starts.
+    (hx, hy), (sx, sy) = (to_plot(*xy[rp - r0, s]) for s in (handler, shooter))
+    ax.annotate("", xy=(sx, sy), xytext=(hx, hy), zorder=5,
+                arrowprops={"arrowstyle": "-|>", "color": INK, "linewidth": 1.4,
+                            "mutation_scale": 14, "shrinkA": 4, "shrinkB": 4})
+    # The shooter's nearest defender at the shot, and the distance the provider records.
+    (ax_, ay_), (dx, dy) = (to_plot(*xy[-1, s]) for s in (shooter, shooter_def))
+    dcol = cast[shooter_def][0]
+    ax.plot([ax_, dx], [ay_, dy], color=dcol, linewidth=1.4, linestyle="--", zorder=4)
+    ax.text((ax_ + dx) / 2, (ay_ + dy) / 2 - 1.0, f"{drawn['open_ft']:.1f} ft", color=INK,
+            weight="bold", ha="center", va="top", **on_court)
+    ends = {s: to_plot(*xy[-1, s]) for s in cast}
+    starts = {s: to_plot(*xy[0, s]) for s in cast}
+    ax.text(starts[handler][0] + 1.0, starts[handler][1], "ball handler", color=INK, ha="left",
+            va="center", **on_court)
+    ax.text(starts[helper][0] - 1.0, starts[helper][1] - 0.6, "helper",
+            color=ORANGE, weight="bold", ha="right", va="top", linespacing=1.1, **on_court)
+    if shooter == left:
+        ax.text(ends[left][0] + 0.8, ends[left][1] - 1.4, "the man he left,\nshoots", color=BLUE,
+                weight="bold", ha="left", va="top", linespacing=1.1, **on_court)
+    else:
+        ax.text(starts[left][0] - 1.0, starts[left][1] + 0.8, "the man\nhe left", color=INK,
+                weight="bold", ha="right", va="bottom", linespacing=1.1, **on_court)
+        ax.text(ends[shooter][0] + 0.8, ends[shooter][1] - 1.4, "shooter", color=BLUE,
+                weight="bold", ha="left", va="top", **on_court)
+    if shooter_def != helper:
+        ax.text(ends[shooter_def][0] - 0.8, ends[shooter_def][1] + 1.2, "his nearest defender",
+                color=PURPLE, ha="right", va="bottom", **on_court)
+    (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
+    court_h = (FIG2_WIDTH_IN - 0.2) * (y1 - y0) / (x1 - x0)
+    top = 1.35
+    height = top + court_h + 1.2
+    fig.set_size_inches(FIG2_WIDTH_IN, height)
+    ax.set_position([0.1 / FIG2_WIDTH_IN, 1.05 / height, (FIG2_WIDTH_IN - 0.2) / FIG2_WIDTH_IN,
+                     court_h / height])
+
+    def put(y, s, **kw):
+        kw.setdefault("fontsize", TEXT_PT)
+        kw.setdefault("color", INK)
+        fig.text(MARGIN_IN, height - y, textwrap.fill(s, WRAP_CHARS), transform=inches,
+                 va="top", linespacing=LINE_SPACING, **kw)
+
+    put(0.2, "One drive, chosen by rule: the help, the kick-out, the three", weight="bold",
+        fontsize=12.5)
+    put(0.55, f"The defender nearest the ball steps {drawn['help_step_ft']:.1f} ft toward the "
+        f"ball handler. The handler kicks the ball out, and {seconds:.1f} s after the drive "
+        f"started the three goes up with {cand['shot_clock']:.1f} s on the shot clock. Hollow: "
+        f"where each player starts; filled: where he is at the shot. Pale: the other four.")
+    put(height - 0.95, f"Chosen by rule, not by look: the first committed near help, in game "
+        f"order, whose first shot is a three after a kick-out. Drive {cand['drive_id']}; the "
+        f"shooter's nearest defender"
+        + (", the helper himself," if helper == shooter_def else "")
+        + f" is {drawn['open_ft']:.1f} ft away when he shoots.",
+        fontsize=TEXT_PT - 1.5, color=COURT)
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return drawn
+
+
+def check_chain(drawn: dict, summary: pd.DataFrame) -> None:
+    """Refuse a chain figure whose drawn dots, intervals or n differ from the summary's `all`
+    rows (the values come back off the drawn lines, not off the rows that fed them)."""
+    for measure, _, scale, *_ in CHAIN:
+        r = summary[(summary["stratum"] == "all") & (summary["measure"] == measure)].iloc[0]
+        want = {"diff": r["diff"] * scale, "low": r["ci_low"] * scale,
+                "high": r["ci_high"] * scale}
+        for key, value in want.items():
+            if abs(drawn[measure][key] - value) > 1e-9:
+                raise ValueError(f"{measure} {key}: drawn {drawn[measure][key]}, summary {value}")
+        if (drawn[measure]["n_committed"], drawn[measure]["n_ref"]) != (
+                int(r["n_committed"]), int(r["n_ref"])):
+            raise ValueError(f"{measure}: denominators differ from the summary")
+
+
+def new_figures(args) -> int:
+    """The coach's chain and the one-drive figure, under new names (20.p, steps 2 and 3)."""
+    from scbasket.io import Dataset
+
+    root = Path(__file__).resolve().parents[1]
+    summary = pd.read_csv(args.reports / "near_help_effect_summary.csv")
+    effect = pd.read_csv(args.reports / "near_help_effect.csv")
+    args.out.mkdir(parents=True, exist_ok=True)
+    calibration = pd.read_csv(args.reports / "shot_quality_calibration.csv")
+    n_shots = int(calibration.loc[calibration["group"].str.startswith("decile"), "n"].sum())
+    drawn = chain_figure(summary, int(effect["game"].nunique()), n_shots,
+                         args.out / "help_chain_links.png")
+    check_chain(drawn, summary)
+    print("chain figure, read back off the drawn lines (unit drawn):")
+    for measure, d in drawn.items():
+        print(f"  {measure:7s} {d['diff']:+.4f} ({d['low']:+.4f} to {d['high']:+.4f}) "
+              f"n {d['n_committed']}/{d['n_ref']}")
+    ds = Dataset(root / "data" / "raw" / "opendata-basketball")
+    cands, context = first_candidates(ds, root / "data" / "interim")
+    print("first ten candidates (committed near help, first shot a three after a kick-out):")
+    for i, c in enumerate(cands, start=1):
+        print(f"  {i:2d} {c['drive_id']} shooter {c['shooter_id']} open {c['closest_def_dist']:.2f}"
+              f" ft, {(c['shot_frame'] - c['start_frame']) / FPS:.1f} s")
+    chosen = cands[0]
+    frames, near = context[chosen["game"]]
+    d = drive_figure(frames, near, chosen, effect, args.out / "help_one_drive_kickout_three.png")
+    if abs(d["open_ft"] - chosen["closest_def_dist"]) > 1e-9:
+        raise ValueError("the distance drawn is not the shot event's closestDefDist")
+    print(f"drive figure: {chosen['drive_id']}, {d['open_ft']:.3f} ft drawn (tracking "
+          f"{d['tracking_ft']:.2f} ft), help step {d['help_step_ft']:.2f} ft, "
+          f"{d['seconds_to_shot']:.2f} s, shot clock {d['shot_clock']:.2f}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reports", type=Path, default=Path("reports"))
     parser.add_argument("--out", type=Path, default=Path("reports/figures"))
+    parser.add_argument("--new", action="store_true",
+                        help="only the coach's chain and the one-drive figure of 20.p")
     args = parser.parse_args()
+    if args.new:
+        return new_figures(args)
     for name, script in (("help_table.csv", "help_wind"), ("help_vectors.csv", "help_wind"),
                          ("help_base_rate.csv", "help_wind"), ("help_field.csv", "help_wind"),
                          ("second_help_contrast.csv", "second_help"),
