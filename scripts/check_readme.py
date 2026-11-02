@@ -54,10 +54,6 @@ def span(pair: tuple[float, float]) -> str:
     return f"{pair[0]:+.2f} to {pair[1]:+.2f}"
 
 
-def points(x: float) -> str:
-    return f"{100 * x:.1f} points"
-
-
 def span_points(pair: tuple[float, float]) -> str:
     return f"{100 * pair[0]:+.1f} to {100 * pair[1]:+.1f}"
 
@@ -108,6 +104,16 @@ def hmm_agreement(df: pd.DataFrame, series: str) -> float:
 def outcome_reached(df: pd.DataFrame) -> pd.Series:
     """man_left_outcome_summary.csv: the ball reaches the man left, near help vs stays home."""
     return one(df, comparison="help_vs_reference", window="step", quantity="reached")
+
+
+def clearance(df: pd.DataFrame, quantity: str) -> pd.Series:
+    """man_left_clearance.csv: the man left's clearance, committed minus reference, at 1.5 s."""
+    return one(df, quantity=quantity, horizon=HEADLINE / 25)
+
+
+def ci_of_diff(row: pd.Series) -> tuple[float, float]:
+    """The difference's 95 % interval, resampling games (the script's primary)."""
+    return float(row["ci_low_diff"]), float(row["ci_high_diff"])
 
 
 @dataclass(frozen=True)
@@ -248,9 +254,6 @@ SOURCES: tuple[Source, ...] = (
     Source("toward his man ", KINDS, lambda d: near(d, "contrast", "long", 1.52)["mean"], sft,
            False),
     Source("more (CI ", KINDS, lambda d: ci_of(near(d, "contrast", "long", 1.52)), span, False),
-    # The rotation after the pass (second_help_closeouts.csv).
-    Source("n = ", "second_help_closeouts.csv",
-           lambda d: int(one(d, helped=True, receiver_is_left=True)["n"]), plain, False),
     # The HMM cross-check of the provider's matchups (hmm_matchups_summary.csv).
     Source("agrees on the man left in ", "hmm_matchups_summary.csv",
            lambda d: hmm_agreement(d, "hmm"), pct0),
@@ -260,12 +263,19 @@ SOURCES: tuple[Source, ...] = (
            lambda d: float(one(d, section="agreement", config="baseline", group="committed",
                                series="closest_attacker")["value"]), pct0, False),
     # The outcome of the man left (man_left_outcome_summary.csv): near help vs stays home.
-    Source("the ball reaches the man left in ", "man_left_outcome_summary.csv",
+    # The man left's clearance (man_left_clearance.csv): committed vs stays home, at 1.5 s.
+    Source("is no more open: at 1.5 s his nearest defender is ", "man_left_clearance.csv",
+           lambda d: clearance(d, "level")["diff"], sft),
+    Source("farther than in the reference (CI ", "man_left_clearance.csv",
+           lambda d: ci_of_diff(clearance(d, "level")), span, False),
+    Source("he started closer (gain ", "man_left_clearance.csv",
+           lambda d: clearance(d, "gain")["diff"], sft, False),
+    Source("(gain +0.82 ft, CI ", "man_left_clearance.csv",
+           lambda d: ci_of_diff(clearance(d, "gain")), span, False),
+    Source("the ball reaches him in ", "man_left_outcome_summary.csv",
            lambda d: outcome_reached(d)["mean_a"], pct1),
-    Source("the ball reaches the man left in **12.9 %**, against ", "man_left_outcome_summary.csv",
+    Source("the ball reaches him in **12.9 %**, against ", "man_left_outcome_summary.csv",
            lambda d: outcome_reached(d)["mean_b"], pct1),
-    Source("The gap, ", "man_left_outcome_summary.csv",
-           lambda d: outcome_reached(d)["diff"], points, False),
     Source("are resampled (CI ", "man_left_outcome_summary.csv",
            lambda d: (outcome_reached(d)["ci_low_diff_drive"],
                       outcome_reached(d)["ci_high_diff_drive"]), span_points, False),
