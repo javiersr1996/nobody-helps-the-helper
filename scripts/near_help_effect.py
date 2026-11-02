@@ -14,7 +14,9 @@ PRIMARY (not looked at before this commit; expected direction in brackets)
   secs        seconds from the drive's start to the first shot's start frame     [committed more]
   clock       the provider's shot clock at the first shot                        [committed less]
 SEEN BEFORE (2026-11-02 probe, reported, not read): rim (endType shotNearBasket), quality (the
-  provider's shotQuality, "a 0-100 score" per its dictionary), three, points.
+  provider's shotQuality, "a 0-100 score" per its dictionary), three, points, open (the first
+  shot's closestDefDist: nearest defender at release, feet; its games_expected_dir counts games
+  where committed is LESS open, the coach's expectation, so more open is the AGAINST side).
 SECONDARY
   late        first shot with 4 s or less on the shot clock                      [committed more]
   xpts        quality / 100 x the shot's value, 0 when the chance has no shot. ASSUMES the score
@@ -51,8 +53,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "raw" / "opendata-basketball"
 LATE_S = 4.0
 PRIMARY = {"passes": 1, "secs": 1, "clock": -1}  # expected sign of committed minus reference
+SEEN_SIGN = {"open": -1}  # seen-before measures are not read; only the games count has a sign
 MEASURES = ["passes", "secs", "clock", "rim", "quality", "three", "points", "late", "xpts",
-            "drive_clock"]
+            "drive_clock", "open"]
 
 
 def reading(low: float, high: float, sign: int) -> str:
@@ -102,13 +105,15 @@ def effect_rows(frames, ev: dict, kinds: pd.DataFrame, game: int) -> list[dict]:
                                   - np.linalg.norm(xy[r0 + HEADLINE_HORIZON, h] - HOOP))
                             if reach else np.nan),
                "secs": np.nan, "clock": np.nan, "quality": np.nan, "three": np.nan,
-               "late": np.nan, "xpts": 0.0}
+               "late": np.nan, "xpts": 0.0, "open": np.nan}
         if len(first):
             f = first.iloc[0]
             q = float(f["shotQuality"]) if pd.notna(f["shotQuality"]) else np.nan
             clock = float(f["shotClock"]) if pd.notna(f["shotClock"]) else np.nan
-            row.update(secs=(int(f["startFrame"]) - int(d.startFrame)) / FPS, clock=clock,
-                       quality=q, three=float(bool(f["three"])),
+            dist = float(f["closestDefDist"]) if pd.notna(f["closestDefDist"]) else np.nan
+            row.update(open=dist, clock=clock, quality=q,
+                       secs=(int(f["startFrame"]) - int(d.startFrame)) / FPS,
+                       three=float(bool(f["three"])),
                        late=float(clock <= LATE_S) if not np.isnan(clock) else np.nan,
                        xpts=q / 100 * (3 if bool(f["three"]) else 2))
         rows.append(row)
@@ -133,7 +138,7 @@ def summarise(df: pd.DataFrame) -> pd.DataFrame:
             if stratum == "all" and m in PRIMARY:
                 row["reading"] = reading(row["ci_low"], row["ci_high"], PRIMARY[m])
             per_game = sub.groupby(["game", "group"])[m].mean().unstack()
-            sign = PRIMARY.get(m, 1)
+            sign = PRIMARY.get(m, SEEN_SIGN.get(m, 1))
             row["games_expected_dir"] = int((np.sign(per_game["committed"] - per_game["ref"])
                                              == sign).sum())
             out.append(row)

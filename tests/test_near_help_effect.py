@@ -40,6 +40,7 @@ def test_a_primary_reads_supports_only_when_its_interval_clears_zero_the_expecte
     assert reading(-0.25, 1.27, -1) == "OPEN"
     assert reading(0.0, 0.5, 1) == "OPEN"  # touching zero is not clearing it
     assert PRIMARY == {"passes": 1, "secs": 1, "clock": -1}
+    assert "open" in MEASURES and "open" not in PRIMARY  # seen before: reported, not read
 
 
 def _frames(n: int = 300) -> SimpleNamespace:
@@ -62,14 +63,15 @@ def _events() -> dict:
         "shotClock": [18.0, np.nan, 9.0, 9.0, 9.0],
     })
     shots = pd.DataFrame([
-        # chanceId, startFrame, outcome, three, shotQuality, shotClock
-        ("c1", START - 5, True, False, 70.0, 20.0),     # before the drive: out of everything
-        ("c9", START + 10, True, False, 70.0, 20.0),    # another chance: out
-        ("c1", START + 50, True, True, 40.0, 6.0),      # the first shot
-        ("c1", START + 80, True, False, 60.0, 3.0),     # the second: its points only
-        ("c3", START + 230, False, False, 50.0, 4.0),   # on the late threshold
-        ("c4", START + 230, False, True, np.nan, np.nan),  # no score, no clock
-    ], columns=["chanceId", "startFrame", "outcome", "three", "shotQuality", "shotClock"])
+        # chanceId, startFrame, outcome, three, shotQuality, shotClock, closestDefDist
+        ("c1", START - 5, True, False, 70.0, 20.0, 1.0),     # before the drive: out of everything
+        ("c9", START + 10, True, False, 70.0, 20.0, 2.0),    # another chance: out
+        ("c1", START + 50, True, True, 40.0, 6.0, 4.5),      # the first shot
+        ("c1", START + 80, True, False, 60.0, 3.0, 9.0),     # the second: its points only
+        ("c3", START + 230, False, False, 50.0, 4.0, 2.5),   # on the late threshold
+        ("c4", START + 230, False, True, np.nan, np.nan, np.nan),  # no score, no clock, no distance
+    ], columns=["chanceId", "startFrame", "outcome", "three", "shotQuality", "shotClock",
+                "closestDefDist"])
     fts = pd.DataFrame([("c1", START + 90, True), ("c1", START + 91, False),
                         ("c1", START - 1, True), ("c9", START + 90, True)],
                        columns=["chanceId", "frame", "outcome"])
@@ -100,6 +102,14 @@ def test_the_first_shot_of_the_chance_from_the_drives_start_sets_the_outcomes():
     assert (d1["clock"], d1["quality"], d1["three"], d1["late"]) == (6.0, 40.0, 1.0, 0.0)
     assert d1["xpts"] == pytest.approx(0.40 * 3)
     assert d1["rim"] == 0.0 and d1["drive_clock"] == 18.0
+
+
+def test_open_is_the_first_shots_nearest_defender_distance_at_release():
+    rows = _rows()
+    assert rows.loc["d1", "open"] == 4.5  # not the earlier shot (1.0), another chance's (2.0)
+    assert rows.loc["d3", "open"] == 2.5  # nor the chance's second shot (9.0)
+    assert np.isnan(rows.loc["d2", "open"])  # no shot: no distance
+    assert np.isnan(rows.loc["d4", "open"])  # a shot with no distance recorded
 
 
 def test_passes_count_from_the_drives_start_to_the_first_shot_in_the_same_chance():
@@ -155,7 +165,7 @@ def _table(n_games: int = 6, per_group: int = 6) -> pd.DataFrame:
                              "passes": 2.0 if c else 1.0, "secs": secs,
                              "clock": 10.0 if c else 8.0, "rim": float(i % 2),
                              "quality": 40.0, "three": 0.0, "points": 2.0, "late": 0.0,
-                             "xpts": 0.8, "drive_clock": 12.0})
+                             "xpts": 0.8, "drive_clock": 12.0, "open": 4.0})
     return pd.DataFrame(rows)
 
 
@@ -174,6 +184,7 @@ def test_the_summary_counts_games_in_the_expected_direction_with_the_clocks_sign
     assert s.loc[("all", "passes"), "games_expected_dir"] == 6
     assert s.loc[("all", "clock"), "games_expected_dir"] == 0  # 10 > 8, expected less
     assert s.loc[("all", "secs"), "games_expected_dir"] == 3   # the even games
+    assert s.loc[("all", "open"), "games_expected_dir"] == 0  # flat 4 = 4: none LESS open
     row = s.loc[("all", "passes")]
     assert (row["committed"], row["ref"], row["diff"]) == (2.0, 1.0, 1.0)
     assert (row["ci_low"], row["ci_high"]) == (1.0, 1.0)
