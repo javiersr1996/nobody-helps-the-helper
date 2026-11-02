@@ -15,10 +15,12 @@ from wind_video import (  # noqa: E402
     BOUND_AT,
     FIGURE_2,
     INTERVAL_AT,
+    README,
     ROTATION_AT,
     SCRIPT,
     caption_cells,
     caption_text,
+    check_against_readme,
     check_slide_numbers,
     figure_geometry,
     lerp_row,
@@ -39,9 +41,9 @@ def test_real_script_windows_are_contiguous_and_a_minute() -> None:
 
 
 def test_a_gap_between_windows_is_refused() -> None:
-    spoiled = TEXT.replace("[0:06-0:14]", "[0:07-0:14]")
+    spoiled = TEXT.replace("[0:05-0:13]", "[0:06-0:13]")
     assert spoiled != TEXT
-    with pytest.raises(ValueError, match="starts at 7"):
+    with pytest.raises(ValueError, match="starts at 6"):
         parse_script(spoiled)
 
 
@@ -74,7 +76,26 @@ def test_the_old_61_second_headers_are_refused() -> None:
 
 
 def test_scene_5_beats_follow_the_voice_in_order() -> None:
-    assert 4.0 < INTERVAL_AT < 5.2 < ROTATION_AT < 11.95 < BOUND_AT < 15.59
+    # v11 guide voice: "the three move" 2.95 s, "One rotation" 7.22 s, "the data rule out" 11.97 s
+    assert 2.0 < INTERVAL_AT < 2.95 < ROTATION_AT < 7.22 < BOUND_AT < 11.97
+
+
+def test_the_voice_says_what_the_readme_says() -> None:
+    check_against_readme(parse_script(TEXT), README.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "named"),
+    [("other off-ball", "other", "off-ball attackers"),
+     ("In 246 drives", "In 247 drives", "247"),
+     ("as a default", "by default", "as a default"),
+     ("any tracking data", "all tracking data", "any tracking data")],
+)
+def test_a_voice_that_leaves_the_readme_is_refused(old: str, new: str, named: str) -> None:
+    spoiled = TEXT.replace(old, new)
+    assert spoiled != TEXT
+    with pytest.raises(ValueError, match=named):
+        check_against_readme(parse_script(spoiled), README.read_text(encoding="utf-8"))
 
 
 def test_the_rotation_value_is_a_cell_and_a_stale_one_is_refused() -> None:

@@ -239,7 +239,9 @@ def caption_cells() -> dict[str, float]:
              & np.isclose(df.horizon, 1.52)]
     if len(one) != 1:
         raise ValueError("help_kinds_summary.csv: no single one_rotates scale row at 1.52 s")
+    long = df[(df.measure == "count") & (df.kind == "flag") & (df.variant == "long")]
     return {"flagged drives": float(r.n), "resolved drives": float(n_all.n.iloc[0]),
+            "long help": float(long.n.iloc[0]),
             "mean": float(r["mean"]), "ci low": float(r.ci_low), "ci high": float(r.ci_high),
             "one rotation": float(one.iloc[0]["mean"]), "horizon": float(r.horizon)}
 
@@ -258,6 +260,35 @@ def check_slide_numbers(text: str, cells: dict[str, float]) -> list[str]:
     return found
 
 
+README = ROOT / "README.md"
+#: The phrases that define the measure, spoken in the README's own words (owner, 2026-11-02:
+#: the video and the README must say the same thing the same way).
+README_PHRASES = (
+    "off-ball defender nearest the ball", "toward the handler",  # scene 2, line 11
+    "the other off-ball attackers",  # scene 4, line 11
+    "no more toward the man left than toward the others", "rule out more than", "about a tenth",  # 5, l. 21
+    "does not show up as a default",  # scene 6, line 5
+    "the measure runs on any tracking data with matchups",  # scene 6, line 5
+)
+UNSIGNED = re.compile(r"\d+(?:\.\d+)?")
+
+
+def check_against_readme(scenes: list[Scene], readme: str) -> None:
+    """Every number spoken is in the README and each defining phrase is said as the README says
+    it (case aside). Raises ValueError naming the first that is not."""
+    spoken = " ".join(s.line for s in scenes).lower()
+    readme = readme.lower()
+    known = set(UNSIGNED.findall(readme))
+    for tok in UNSIGNED.findall(spoken):
+        if tok not in known:
+            raise ValueError(f"the voice says {tok}, which the README does not")
+    for phrase in README_PHRASES:
+        if phrase not in readme:
+            raise ValueError(f"the README no longer says {phrase!r}")
+        if phrase not in spoken:
+            raise ValueError(f"the voice does not say {phrase!r} as the README does")
+
+
 def caption_text() -> str:
     c = caption_cells()
     text = (f"{c['flagged drives']:.0f} of {c['resolved drives']:.0f} drives have a near help"
@@ -270,13 +301,13 @@ def caption_text() -> str:
 
 #: Seconds into each scene at which something comes in, read off the guide voice's word boundaries
 #: (edge-tts, en-GB-RyanNeural), each 0.2 s before the word, since another voice will be slower or
-#: faster and an early cut is the safer. Scene 4 ("One of them heads his way" starts 0.10 s in;
-#: "his nearest defender" 3.65 s), scene 5 ("Against a placebo" 5.20 s; "If one of them rotated"
-#: 11.95 s; "the data rule out" 15.59 s), scene 6 (the closing card from "Check your own team",
-#: 8.70 s: the repo is on screen as the voice says the measure is open).
-BARS_IN, LINE_IN = 0.0, 3.45
-INTERVAL_AT, ROTATION_AT, BOUND_AT = 4.98, 11.73, 15.37
-CARD_AT = 8.5
+#: faster and an early cut is the safer. Scene 4 (the bars from "One of them heads his way", 0.10 s
+#: in), scene 5 ("the three move" 2.95 s; "One rotation" 7.22 s; "the data rule out" 11.97 s),
+#: scene 6 (the closing card from "Check your own defence", 7.12 s, so the repo is on screen as the
+#: voice says the measure runs on any tracking data).
+BARS_IN = 0.0
+INTERVAL_AT, ROTATION_AT, BOUND_AT = 2.73, 7.00, 11.75
+CARD_AT = 6.90
 FADE = 0.3  # seconds a label or the bars take to come in
 DISSOLVE = 6  # frames of dissolve between the count card and the interval panel
 DRIFT = 0.10  # scene 1: how far along the page's own rise (0 to 1) the camera drifts in 6 s
@@ -310,7 +341,7 @@ def ease(sec: float, t0: float, fade: float = FADE) -> float:
 # ---------------------------------------------------------------- scene 4: the bars, large
 
 PANEL = (1350, 24, 1890)  # x0, y0, x1 of the bars card, top right, clear of the hoop and the tags
-RESULT_PANEL = (1190, 24, 1890)  # the scene 6 number card
+RESULT_PANEL = (1050, 24, 1890)  # the scene 6 number card, wide enough for README line 11 at 34 px
 BAR_SCALE = 14  # px per foot, zero at x0 + 250
 
 
@@ -415,6 +446,7 @@ def count_card(cells: dict[str, float]):
     d.text((W / 2, 40), lines[0], font=font(430), fill=INK, anchor="mt")
     d.text((W / 2, 520), lines[1], font=font(120), fill=INK, anchor="mt")
     d.text((W / 2, 668), lines[2], font=font(120), fill=INK, anchor="mt")
+    d.text((W / 2, 808), "in ten SkillCorner basketball games", font=font(56), fill="#555555", anchor="mt")
     x0, x1, y = 210, 1710, 900
     d.rectangle((x0, y, x1, y + 70), fill="#d9d9d9")
     d.rectangle((x0, y, x0 + (x1 - x0) * n / tot, y + 70), fill=AMBER)
@@ -444,13 +476,14 @@ def interval_card(sec: float, fig, cells: dict[str, float], geo: dict, caption: 
     # at the voice, so the figure's own label (figure px) is covered and the name is written once
     d.rectangle((ox + (650 - x0) * s, PLOT_TOP + (2093 - y0) * s, ox + (832 - x0) * s,
                  PLOT_TOP + (2128 - y0) * s), fill="white")
-    head = "Three other defenders, toward the man left, minus the placebo"
+    # figure 2's "minus the placebo", said as README line 11 defines it: the voice never names it
+    head = "Three other defenders: toward the man left, minus toward the other off-ball attackers"
     d.text((W / 2, 14), head, font=fit_font(d, head, 1800, 54), fill=INK, anchor="mt")
     f40 = font(40)
     d.ellipse((ox + 40, 92, ox + 64, 116), fill="#2b2b2b")
     d.text((ox + 78, 104), "near help", font=f40, fill=INK, anchor="lm")
     d.ellipse((ox + 330, 92, ox + 354, 116), fill="#9a9a9a")
-    d.text((ox + 368, 104), "reference: the nearest stays home", font=f40, fill=INK, anchor="lm")
+    d.text((ox + 368, 104), "reference: no near help (the nearest stays home)", font=f40, fill=INK, anchor="lm")
     top, bottom = PLOT_TOP, PLOT_TOP + (y1 - y0) * s - 100  # above the tick labels
     ry = Y(geo["row15"])
     a_band = ease(sec, INTERVAL_AT)
@@ -515,13 +548,31 @@ def result_overlay(img, cells: dict[str, float], alpha: float):
     check_slide_numbers(" ".join((t1, t2, t3)), cells)
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    d.rectangle((x0, y0, x1, y0 + 290), fill=(255, 255, 255, 240), outline=(190, 184, 172, 255), width=2)
+    d.rectangle((x0, y0, x1, y0 + 336), fill=(255, 255, 255, 240), outline=(190, 184, 172, 255), width=2)
     d.text((x0 + 28, y0 + 14), minus(t1), font=font(140), fill=INK, anchor="lt")
     d.text((x0 + 28, y0 + 178), minus(t2), font=font(44), fill=INK, anchor="lt")
     d.text((x0 + 28, y0 + 236), t3, font=font(34), fill="#555555", anchor="lt")
+    d.text((x0 + 28, y0 + 282), "Negative means more toward the others.", font=font(34), fill="#555555",
+           anchor="lt")  # README line 11, word for word
     if alpha < 1.0:
         layer.putalpha(layer.getchannel("A").point(lambda v: round(v * alpha)))
     return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+
+
+def limit_band(img, cells: dict[str, float]):
+    """Scene 6's limit, next to the claim (v10: out of the voice, on screen in README line 43's words)."""
+    from PIL import ImageDraw
+
+    text = (f"Long help, when the defender farthest from the ball jumps into the drive's path: "
+            f"{cells['long help']:.0f} of {cells['resolved drives']:.0f} drives, too few to test")
+    check_slide_numbers(text, cells)
+    img = img.copy()
+    d = ImageDraw.Draw(img)
+    view_h = H - BAND
+    d.rectangle((0, view_h, W, H), fill="white")
+    d.rectangle((0, view_h, W, view_h + 5), fill=AMBER)
+    d.text((W / 2, view_h + (BAND + 5) / 2), text, font=fit_font(d, text, 1800, 38), fill=INK, anchor="mm")
+    return img
 
 
 CLOSING = {
@@ -562,8 +613,10 @@ def page_specs(scene: Scene, th: float, hook, w_h: float, w_end: float, t_end: f
              "expect": "broadcast", "p": None, "clock": (scene.start * FPS + k) / FPS,
              "bars": 0.0}
         if scene.n == 1:
-            # a slow drift of the page's own camera along its rise, the help not yet on screen
-            s.update(act="drift", t=0.0, top=1.0, p=DRIFT * (k + 1) / n, expect="rising")
+            # the whole drive once, 0 to the measure's frame at a quarter speed, under a slow drift
+            # of the page's own camera along its rise (v10: three judges of three rounds read a
+            # still at t = 0 as a slide); scene 2 replays it slowly up to the help
+            s.update(act="drift", t=t_end * k / (n - 1), top=1.0, p=DRIFT * (k + 1) / n, expect="rising")
         elif scene.n == 2:
             s.update(t=hook(w_h * k / n), top=max(0.0, 1 - k / 15))
         elif scene.n == 3:
@@ -571,7 +624,7 @@ def page_specs(scene: Scene, th: float, hook, w_h: float, w_end: float, t_end: f
         elif scene.n == 4:
             clip, hold, fl = 110, 8, 65
             sec = k / FPS
-            s.update(bars=ease(sec + 1 / FPS, BARS_IN), line=ease(sec + 1 / FPS, LINE_IN, 0.2))
+            s.update(bars=ease(sec + 1 / FPS, BARS_IN))
             if k < clip:
                 s.update(t=hook(w_h + (w_end - w_h) * (k + 1) / clip), ring=1.0)
             elif k < clip + hold:
@@ -793,7 +846,7 @@ def capture(scenes: list[Scene], frames_dir: Path, only: set[int] | None, stats_
                 if sc.n == 6:
                     if k < 10:
                         img = Image.blend(last_slide.convert("RGB"), img, (k + 1) / 10)
-                    img = result_overlay(img, cells, min(1.0, (k + 1) / 10))
+                    img = limit_band(result_overlay(img, cells, min(1.0, (k + 1) / 10)), cells)
                     c_k = k - round(CARD_AT * FPS)
                     if c_k >= 0:
                         img = Image.blend(img, closing, min(1.0, (c_k + 1) / 8))
@@ -904,6 +957,7 @@ def main() -> int:
     ap.add_argument("--keep-frames", action="store_true")
     args = ap.parse_args()
     scenes = parse_script(SCRIPT.read_text(encoding="utf-8"))
+    check_against_readme(scenes, README.read_text(encoding="utf-8"))
     only = {int(x) for x in args.scenes.split(",") if x} or None
     frames_dir = args.out / "wind_frames"
     shutil.rmtree(frames_dir, ignore_errors=True)
