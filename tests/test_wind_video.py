@@ -42,14 +42,14 @@ def test_real_script_windows_are_contiguous_and_a_minute() -> None:
 
 
 def test_a_gap_between_windows_is_refused() -> None:
-    spoiled = TEXT.replace("[0:05-0:13]", "[0:06-0:13]")
+    spoiled = TEXT.replace("[0:04-0:11]", "[0:05-0:11]")
     assert spoiled != TEXT
-    with pytest.raises(ValueError, match="starts at 6"):
+    with pytest.raises(ValueError, match="starts at 5"):
         parse_script(spoiled)
 
 
 def test_a_cut_of_the_wrong_length_is_refused() -> None:
-    spoiled = TEXT.replace("[0:45-1:00]", "[0:45-1:20]")
+    spoiled = TEXT.replace("[0:42-1:00]", "[0:42-1:20]")
     assert spoiled != TEXT
     with pytest.raises(ValueError, match="add up to 80"):
         parse_script(spoiled)
@@ -70,7 +70,7 @@ def test_a_number_not_in_the_csv_is_refused(bad: str) -> None:
 
 
 def test_the_old_61_second_headers_are_refused() -> None:
-    spoiled = TEXT.replace("[0:45-1:00]", "[0:45-1:01]")
+    spoiled = TEXT.replace("[0:42-1:00]", "[0:42-1:01]")
     assert spoiled != TEXT
     with pytest.raises(ValueError, match="add up to 61"):
         parse_script(spoiled)
@@ -87,11 +87,11 @@ def test_the_voice_says_what_the_readme_says() -> None:
 
 @pytest.mark.parametrize(
     ("old", "new", "named"),
-    [("other off-ball", "other", "off-ball attackers"),
-     ("in 246 drives", "in 247 drives", "247"),
-     ("a coach expects", "a coach would expect", "what a coach expects"),
-     ("is no more open", "is not more open", "no more open"),
-     ("any tracking data", "all tracking data", "any tracking data")],
+    [("can step in", "steps in", "can step in"),
+     ("In 246 drives", "In 247 drives", "247"),
+     ("the easy shot,", "the open shot,", "easy shot"),
+     ("drives with a shot,", "drives with shots,", "drives with a shot"),
+     ("the rim attempt turns", "the rim shot turns", "rim attempt turns")],
 )
 def test_a_voice_that_leaves_the_readme_is_refused(old: str, new: str, named: str) -> None:
     spoiled = TEXT.replace(old, new)

@@ -1,7 +1,8 @@
 # Run it
 
-Both blocks are moved unchanged from the README. The build stamps the page and the docx with the
-current git HEAD, so after a run three tracked files show as modified; that is expected.
+Both blocks came from the README; the claim's three scripts joined the full pipeline on
+2026-11-02. The build stamps the page and the docx with the current git HEAD, so after a run
+three tracked files show as modified; that is expected.
 
 ### From the committed CSVs (no dataset needed)
 
@@ -26,4 +27,7 @@ uv run python scripts/help_kinds.py
 uv run python scripts/near_robustness.py
 uv run python scripts/matchup_check.py
 uv run python scripts/wind_scenes.py
+uv run python scripts/shot_quality_calibration.py
+uv run python scripts/near_help_effect.py
+uv run --extra figures python scripts/help_figures.py --new   # the README's two figures
 ```

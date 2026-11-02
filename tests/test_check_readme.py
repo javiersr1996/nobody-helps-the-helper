@@ -30,6 +30,26 @@ def test_changed_bold_number_fails(tmp_path: Path) -> None:
     assert "+0.12 ft" in failed[0][1] and "+0.13 ft" in failed[0][1]
 
 
+def test_changed_plain_number_fails(tmp_path: Path) -> None:
+    text = README.read_text(encoding="utf-8")
+    assert "it comes 3.47 s after" in text  # the opening's time link, in plain text
+    copy = tmp_path / "README.md"
+    copy.write_text(text.replace("it comes 3.47 s after", "it comes 3.48 s after"),
+                    encoding="utf-8")
+    failed = [name for ok, name, _ in run(copy) if not ok]
+    assert failed == ["plain after 'it comes ' <- near_help_effect_summary.csv"]
+
+
+def test_a_longer_number_behind_the_anchor_fails(tmp_path: Path) -> None:
+    text = README.read_text(encoding="utf-8")
+    old = "against 199 where he stays home"
+    assert old in text
+    copy = tmp_path / "README.md"
+    copy.write_text(text.replace(old, "against 1990 where he stays home"), encoding="utf-8")
+    failed = [name for ok, name, _ in run(copy) if not ok]
+    assert failed == ["plain after 'does not go back, against ' <- near_help_effect_summary.csv"]
+
+
 def test_code_tokens_count_toward_the_rendered_limit(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
     copy = tmp_path / "README.md"

@@ -1,49 +1,46 @@
-# Who helps the helper?
+# What does a help take away?
 
-Coaches teach that when a defender leaves his man to stop a drive, the next one covers that man ("help the helper"). To our knowledge it has not been measured from tracking. This repository measures it (`scbasket`): for each of the other three defenders, his move toward the man left minus toward the other off-ball attackers. The measure runs on any tracking data with matchups.
+When a drive beats its defender, the off-ball defender nearest the ball can step in. Coaches expect that help to take away the easy shot and make the attack work for the next one: more passes, more seconds off the clock, a worse shot. We fixed that expectation in git before computing it (`63ffcb2`) and measured it on ten SkillCorner games of the Liga ACB: 246 drives where the near helper steps in and does not go back, against 199 where he stays home. The help takes away the rim: 33 % of those drives end at the basket, against 44 % (CI -17 to -4 points). It adds a pass in about one drive in five (+0.19, CI +0.05 to +0.33; 8 of 10 games). It does not take away time: on the 213 and 169 drives with a shot, it comes 3.47 s after the drive starts in both groups (CI -0.46 to +0.38). And it does not take away value: 0.77 expected points per drive against 0.76 (CI -0.06 to +0.09), the provider's shot score checked as a make probability. The rim attempt turns into a three, and the drive is worth the same.
 
-On near help it reads what a coach expects. When the off-ball defender nearest the ball steps in and does not go back (246 of 618 drives, ten SkillCorner basketball games), he is still the man left's nearest defender in 56 % at 1.5 s (70 % when he stays home), and none of the other three, on average, moves toward him more than toward the others: the data rule out more than about a tenth of one rotation, and the man left is no more open. On long help, where a coach expects one, it leans the taught way on too few drives to tell: when the defender farthest from the ball jumps into the drive's path, the other three move toward his man +1.44 ft more than when he stays home (CI -0.33 to +2.98), on 7 drives; with a wider path, +1.50 ft on 21; with a 4 ft move instead of the path, -0.36 ft on 36. The next test: the NBA, whose defensive three seconds should push help farther out.
-
-A PySport x SkillCorner Analytics Cup 2.0 entry. Everything is a displacement or a distance; nothing says why anyone moved. The page: [javiersr1996.github.io/nobody-helps-the-helper](https://javiersr1996.github.io/nobody-helps-the-helper/).
+A PySport x SkillCorner Analytics Cup 2.0 entry. The page: [javiersr1996.github.io/nobody-helps-the-helper](https://javiersr1996.github.io/nobody-helps-the-helper/).
 
 ## How it is measured
 
-A help: the off-ball defender nearest the ball moves at least 2 ft toward the handler within 1.0 s and, at 2.0 s, stands more than 1 ft farther from where his man started than at the start (he did not go back). There are **246 of 618** drives like that. The man left is the attacker he guarded at the start, per the provider's matchups. For each of the other three: his move toward the man left minus toward the placebo (the other off-ball attackers, not his own man). Negative means more toward the others.
+The help: the off-ball defender nearest the ball moves at least 2 ft toward the handler within 1.0 s and, at 2.0 s, stands more than 1 ft farther from where his man started than at the start: **246 of 618** drives. The reference: he moves less than 1 ft toward the handler (199 drives).
 
-The reference: the nearest defender moves less than 1 ft toward the handler (199 drives).
+From the drive's start to the first shot of the same chance: the passes (to the chance's end without one), the seconds, and the shot clock at the shot, three measures fixed in git, with the coach's expected direction, before computing. Each reads SUPPORTS if its 95 % interval (games resampled) excludes 0 the expected way, AGAINST if the other way, OPEN otherwise. The rim, the three, the score and the points were seen in an earlier probe: reported, not read.
 
-![Figure 1: one drive and how the measure works](reports/figures/wind_figure_1_one_drive.png)
-
-*Figure 1. One drive, chosen by a fixed rule, and how the measure reads it.*
+Expected points, secondary: the provider's 0-100 shot score / 100 times the shot's value, 0 without a shot; 3 drives with an unscored shot left out. Undocumented as a make probability, it reads as one on 1,433 scored shots: 0.432 predicted against 0.417 made, slope 1.00 (`reports/shot_quality_calibration.csv`).
 
 ## The result
 
-At 1.5 s the mean difference of the other three is **-0.22 ft** (CI **-0.58 to +0.13**): no more toward the man left than toward the others. The interval's top is the bound: the data rule out more than **+0.13 ft**. The helpers' mean step toward the handler is 4.7 ft; had one of the three moved toward the man left as far as his own helper stepped, the mean would read **+1.35 ft**. The bound is 0.098 of that, about a tenth. At 1.0 s -0.22 ft (CI -0.46 to +0.01), at 2.0 s -0.18 ft (CI -0.65 to +0.27).
+![Figure 1: the coach's chain](reports/figures/help_chain_links.png)
 
-Coaches teach it to one defender, on the pass. Two readings were fixed in git before running (`83e8d5d`): the defender nearest the hoop alone reads +0.21 ft (CI -0.33 to +0.73), and the one nearest the man left -1.11 ft (CI -1.78 to -0.47). A pass starts within 1.5 s in only **28 of 246** drives, too few to measure what follows.
+*Figure 1. The coach's chain: near help minus stays home.*
 
-The man left is no more open: at 1.5 s his nearest defender is **+0.46 ft** farther than in the reference (CI -0.13 to +1.06); he started closer (gain +0.82 ft, CI +0.19 to +1.46). From the help step to +3 s, after any near help (263 drives, back or not), the ball reaches him in **12.9 %**, against **8.5 %** (199), within noise once drives are resampled (CI -1.5 to +9.8 points).
+The help takes the rim (seen before) and adds a pass, and no link after that holds: passes read SUPPORTS (0.68 against 0.49), seconds OPEN, and the shot clock OPEN, the wrong way inside noise (8.8 against 8.4 s left, +0.41, CI -0.25 to +1.27). The first shot is a three in 25 % against 13 % (CI +6 to +19 points).
 
-![Figure 2: who covers the man the helper leaves](reports/figures/wind_figure_2_who_covers.png)
+## Why: who helps the helper?
 
-*Figure 2. The result, beside the reference and one rotation's size.*
+The help leaves a man: the attacker the helper guarded at the start. For each of the other three defenders, his move toward the man left minus toward the other off-ball attackers reads **-0.22 ft** at 1.5 s (CI -0.58 to +0.13): none of them, on average, moves toward the man left more than toward the others. The data rule out more than **+0.13 ft**, about a tenth of one rotation (**+1.35 ft**, one moving as far as his helper stepped). And the man left is no more open: at 1.5 s his nearest defender is +0.46 ft farther than in the reference (CI -0.13 to +1.06), though he started closer and gains +0.82 ft more (CI +0.19 to +1.46); that defender is the helper himself in 56 % (70 % when he stays home). Coaches teach the cover on the pass, which starts within 1.5 s in only **28 of 246** drives, too few to measure. The first shot's nearest defender stands 3.91 against 3.65 ft (+0.26, CI -0.23 to +0.79; 212 and 167 shots), seen before, not read.
+
+![Figure 2: one drive](reports/figures/help_one_drive_kickout_three.png)
+
+*Figure 2. One drive, by rule: the first help, in game order, whose first shot is a three after a kick-out. Its helper is the shooter's nearest defender, 3.6 ft away. Not the rule.*
 
 ## How solid it is
 
-Not pre-registered: these numbers were seen before the claim was written. The scope was narrowed to near help after the first near/long results (`bd6033b`, `6bebf5d`, `4b57ff5`). An adversarial review then found that the earlier split between helpers who stay in and who go back read where the man left stood at 2.0 s, the point the measure aims at; that claim, a contrast of **-0.63 ft** (CI -1.25 to -0.03), is withdrawn.
-
-The interval holds 0 in all **48** combinations of the three thresholds (CI tops +0.08 to +0.35), each game left out (means -0.34 to -0.12), games resampled (CI -0.51 to +0.11), no pass in the first 1.5 s (-0.21 ft) and every player detected (-0.13 ft). With targets fixed at the start, both groups lie below 0 (committed -0.81 ft, CI -1.15 to -0.48; reference -0.43 ft).
-
-No public metric we opened (NBA.com, Second Spectrum, BBall Index) measures this rotation; related work infers matchups (Franks et al. 2015; Keshri et al. 2019), detects drive-time defensive gaps (Supola et al. 2023) and links defensive role swaps to open shots (Lucey et al. 2014).
+Fixed before computing (`63ffcb2`) is not a strict pre-registration: the earlier probe used the same data. Resampling drives gives the same readings. Per game, passes go the expected way in 8 of 10, seconds in 3, the shot clock in 4. By terciles of the drive's depth, the point estimates put the rim down and the three up in all three, seconds and shot clock flat: strata chosen after, not read. An association, not a shown effect: committed drives also go deeper over the same 1.5 s (the handler gets 13.6 ft closer to the hoop, against 12.0). The why was seen before it was claimed, and narrowed to near help after seeing long help; its interval holds 0 in all **48** threshold combinations (CI tops +0.08 to +0.35), each game left out and games resampled (CI -0.51 to +0.11).
 
 ## Limits
 
-- Who guards whom is the provider's table, with no ground truth. A hidden Markov model in the manner of Franks et al. (2015) agrees on the man left in **79 %** of these drives (91 % one second earlier; the nearest attacker alone: 84 %); on the drives where they agree the absence holds.
+- Long help (the defender farthest from the ball jumps into the drive's path): 7 of 618 drives, too few to tell.
+- The man left is the provider's matchup; a hidden Markov model after Franks et al. (2015) agrees in **79 %** of these drives (the nearest attacker alone: 84 %), and where they agree the absence holds.
 - The frame mirrors by the handler's lateral motion; the provider's direction agrees on 67 % (left) and 72 % (right).
 
 ## What ships
 
-The entry's modules are `help_kinds`, `wind` and `rotation`; the rest is an earlier rebound study (`docs/bounce/`). `scripts/check_readme.py` recomputes every number here from its CSV.
+The claim: `scripts/near_help_effect.py` and `scripts/shot_quality_calibration.py`; the why: `wind` and `rotation`; both on `help_kinds`. `docs/bounce/` is an earlier rebound study. `scripts/check_readme.py` recomputes every number here.
 
 ## Run it
 
@@ -56,4 +53,4 @@ All commands: [docs/RUN.md](docs/RUN.md).
 
 ## Licence
 
-MIT, both ways: this repository (`LICENSE.md`) and SkillCorner's [opendata-basketball](https://github.com/SkillCorner/opendata-basketball), downloaded, not versioned here. Vendored: three.js (MIT) and the Quaternius mannequin (CC0), see `vendor/`.
+MIT, both ways: this repository (`LICENSE.md`) and SkillCorner's [opendata-basketball](https://github.com/SkillCorner/opendata-basketball), not versioned here. Vendored: three.js (MIT) and the Quaternius mannequin (CC0), see `vendor/`.

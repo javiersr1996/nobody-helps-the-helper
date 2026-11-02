@@ -1,4 +1,4 @@
-"""D2: the one-minute silent video of "Who helps the helper?", captured from the built page.
+"""D2: the one-minute silent video of "What does a help take away?", captured from the built page.
 
 Usage (needs the `page` and `figures` extras and the Playwright Chromium)::
 
@@ -263,13 +263,15 @@ def check_slide_numbers(text: str, cells: dict[str, float]) -> list[str]:
 README = ROOT / "README.md"
 #: The phrases that define the measure, spoken in the README's own words (owner, 2026-11-02:
 #: the video and the README must say the same thing the same way).
-README_PHRASES = (
-    "off-ball defender nearest the ball", "toward the handler",  # scene 2, line 11
-    "the other off-ball attackers",  # scene 4, line 11
-    "no more toward the man left than toward the others", "rule out more than", "about a tenth",  # 5, l. 21
-    "what a coach expects", "leans the taught way", "too few drives",  # scene 6, line 5 (v14)
-    "the man left is no more open",  # scene 6, lines 5 and 25
-    "the measure runs on any tracking data with matchups",  # scene 6, line 3
+README_PHRASES = (  # v15: the README's title, opening and why
+    "what does a help take away",  # scene 1, the title
+    "the off-ball defender nearest the ball can step in",  # scene 2, the opening's first sentence
+    "coaches expect that help to take away the easy shot",  # scene 3
+    "make the attack work for the next one: more passes, more seconds off the clock, a worse shot",
+    "where the near helper steps in and does not go back", "where he stays home",  # scene 5
+    "takes away the rim", "adds a pass in about one drive in five",  # scene 5
+    "drives with a shot, it comes", "after the drive starts in both groups",  # scene 6, the time
+    "the rim attempt turns into a three, and the drive is worth the same",  # scene 6, the close
 )
 UNSIGNED = re.compile(r"\d+(?:\.\d+)?")
 
@@ -305,11 +307,14 @@ def caption_text() -> str:
 #: faster and an early cut is the safer. v13: scene 4 (the bars from "each defender's move", 1.27 s,
 #: as the voice defines what they show), scene 5 ("the three move" 3.92 s; "One rotation" 8.18 s;
 #: "the data rule out" 12.95 s). v14, scene 6 (the man left's clearance from "the man left", 2.89 s;
-#: the closing card from "The measure runs", 10.31 s, so the repo and the package are on screen as
-#: the voice says the measure runs on any tracking data).
+#: the closing card from "The measure runs", 10.31 s). v15, scene 6, ESTIMATED at 2.6 words per
+#: second (no voice read yet): the second card from "And not the value", 8.08 s (it still draws
+#: v14's man-left card, which step (4) of 20.p turns into the value link), the closing card from
+#: "the rim attempt", 9.62 s, so the repo is on screen as the voice says the README's implication.
+#: The scene 4 and 5 cuts are v14's: the v15 lines no longer say their words (step (4) of 20.p).
 BARS_IN = 1.07
 INTERVAL_AT, ROTATION_AT, BOUND_AT = 3.72, 7.98, 12.75
-CLEAR_AT, CARD_AT = 2.69, 10.11
+CLEAR_AT, CARD_AT = 7.88, 9.42
 FADE = 0.3  # seconds a label or the bars take to come in
 DISSOLVE = 6  # frames of dissolve between the count card and the interval panel
 DRIFT = 0.10  # scene 1: how far along the page's own rise (0 to 1) the camera drifts in 6 s
@@ -616,7 +621,7 @@ def limit_band(img, cells: dict[str, float]):
 
 
 CLOSING = {
-    "title": "Who helps the helper?",
+    "title": "What does a help take away?",
     "entry": "A PySport x SkillCorner Analytics Cup 2.0 entry",
     "page": "javiersr1996.github.io/nobody-helps-the-helper",
     "repo": "github.com/javiersr1996/nobody-helps-the-helper",

@@ -1,7 +1,8 @@
 """Tracking-data measures on SkillCorner's open basketball data.
 
-The entry, "Who helps the helper?": when a defender leaves his man to stop a drive, does
-anyone move toward the man left? Its modules are `wind` (`help_table`: the drives and the
+The entry, "What does a help take away?": when the off-ball defender nearest the ball steps in
+on a drive, what changes in the rest of the chance (`scripts/near_help_effect.py`), and does
+anyone move toward the man he left? Its modules are `wind` (`help_table`: the drives and the
 helper's step), `help_kinds` (`drive_kinds`: near and long help) and `rotation`
 (`rotation_table`: the other three defenders against a placebo). `io` loads the data.
 
