@@ -186,7 +186,7 @@ SOURCES: tuple[Source, ...] = (
            lambda d: ci_of(near(d, "paired_diff", COMMIT, 1.52)), span),
     Source("the data rule out more than ", KINDS,
            lambda d: near(d, "paired_diff", COMMIT, 1.52)["ci_high"], sft),
-    Source("mean step toward the ball is ", KINDS,
+    Source("mean step toward the handler is ", KINDS,
            lambda d: near(d, "scale", COMMIT, 1.52, "helper_step")["mean"], ft1, False),
     Source("At 1.0 s ", KINDS, lambda d: near(d, "paired_diff", COMMIT, 1.0)["mean"], ft, False),
     Source("At 1.0 s -0.22 ft (CI ", KINDS,

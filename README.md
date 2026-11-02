@@ -18,7 +18,7 @@ The reference: the nearest defender moves less than 1 ft toward the handler (199
 
 ## The result
 
-At 1.5 s the mean difference of the other three is **-0.22 ft** (CI **-0.58 to +0.13**): no more toward the man left than toward the others. The interval's top is the bound: the data rule out more than **+0.13 ft**. The helpers' mean step toward the ball is 4.7 ft; had one of the three moved toward the man left as far as his own helper stepped, the mean would read **+1.35 ft**. The bound is 0.098 of that, about a tenth. At 1.0 s -0.22 ft (CI -0.46 to +0.01), at 2.0 s -0.18 ft (CI -0.65 to +0.27).
+At 1.5 s the mean difference of the other three is **-0.22 ft** (CI **-0.58 to +0.13**): no more toward the man left than toward the others. The interval's top is the bound: the data rule out more than **+0.13 ft**. The helpers' mean step toward the handler is 4.7 ft; had one of the three moved toward the man left as far as his own helper stepped, the mean would read **+1.35 ft**. The bound is 0.098 of that, about a tenth. At 1.0 s -0.22 ft (CI -0.46 to +0.01), at 2.0 s -0.18 ft (CI -0.65 to +0.27).
 
 Coaches teach it to one defender, on the pass. Two readings were fixed in git before running (`83e8d5d`): the defender nearest the hoop alone reads +0.21 ft (CI -0.33 to +0.73), and the one nearest the man left -1.11 ft (CI -1.78 to -0.47). A pass starts within 1.5 s in only **28 of 246** drives, too few to measure what follows.
 
