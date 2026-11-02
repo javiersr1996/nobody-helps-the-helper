@@ -21,6 +21,7 @@ from help_figures import (  # noqa: E402
     chain_figure,
     chain_rows,
     check_chain,
+    estimate_text,
     first_candidates,
     kickout_three_candidates,
     nice_limit,
@@ -83,6 +84,9 @@ def test_the_figure_draws_what_the_summary_holds_and_the_check_can_fail(tmp_path
     swapped = {**drawn, "xpts": {**drawn["xpts"], "low": drawn["xpts"]["high"]}}
     with pytest.raises(ValueError, match="xpts low"):
         check_chain(swapped, s)
+    bad_text = {**drawn, "passes": {**drawn["passes"], "estimate": "+0.19 (+0.05 to +0.34)"}}
+    with pytest.raises(ValueError, match="passes estimate"):
+        check_chain(bad_text, s)
     bad_n = {**drawn, "clock": {**drawn["clock"], "n_ref": 1}}
     with pytest.raises(ValueError, match="denominators"):
         check_chain(bad_n, s)
@@ -95,6 +99,20 @@ def test_the_shipped_summary_is_what_the_chain_draws(tmp_path):
     assert (drawn["passes"]["n_committed"], drawn["passes"]["n_ref"]) == (246, 199)
     assert (drawn["xpts"]["n_committed"], drawn["xpts"]["n_ref"]) == (245, 197)
     assert drawn["rim"]["diff"] == pytest.approx(-10.8878, abs=1e-3)
+    # the estimates as the README writes them, typed here from its text, read off the figure
+    assert {m: d["estimate"] for m, d in drawn.items()} == {
+        "rim": "-11 points (-17 to -4)", "passes": "+0.19 (+0.05 to +0.33)",
+        "secs": "+0.00 s (-0.46 to +0.38)", "clock": "+0.41 s (-0.25 to +1.27)",
+        "xpts": "+0.01 (-0.06 to +0.09)"}
+    verdicts = {r["measure"]: (r["verdict"], r["words"]) for r in chain_rows(s)}
+    assert verdicts["rim"] == ("As the coach expected", "takes the rim shot away")
+    assert verdicts["secs"] == ("Not as expected", "no seconds burned")
+    assert verdicts["xpts"] == ("Not as expected", "the same expected points")
+
+
+def test_an_estimate_is_signed_rounded_and_never_minus_zero():
+    assert estimate_text(-10.89, -17.3, -4.43, 0, " points") == "-11 points (-17 to -4)"
+    assert estimate_text(0.0024, -0.0004, 0.384, 2, " s") == "+0.00 s (+0.00 to +0.38)"
 
 
 def test_nice_limit_is_the_next_round_number_above():
@@ -146,3 +164,4 @@ def test_the_drive_picked_by_rule_and_the_distance_drawn(tmp_path):
     assert d["open_ft"] == pytest.approx(want)
     assert d["open_ft"] == pytest.approx(c["closest_def_dist"])
     assert d["tracking_ft"] == pytest.approx(d["open_ft"], abs=0.1)  # the tracking agrees
+    assert d["help_s"] == 1.0  # the help moment marked is the definition's 1.0 s
