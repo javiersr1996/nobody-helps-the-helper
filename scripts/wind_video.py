@@ -268,6 +268,7 @@ README_PHRASES = (
     "the other off-ball attackers",  # scene 4, line 11
     "no more toward the man left than toward the others", "rule out more than", "about a tenth",  # 5, l. 21
     "does not show up as a default",  # scene 6, line 5
+    "the man left is no more open",  # scene 6, line 27 (v13)
     "the measure runs on any tracking data with matchups",  # scene 6, line 5
 )
 UNSIGNED = re.compile(r"\d+(?:\.\d+)?")
@@ -301,13 +302,14 @@ def caption_text() -> str:
 
 #: Seconds into each scene at which something comes in, read off the guide voice's word boundaries
 #: (edge-tts, en-GB-RyanNeural), each 0.2 s before the word, since another voice will be slower or
-#: faster and an early cut is the safer. v12: scene 4 (the bars from "each defender's move", 3.44 s,
+#: faster and an early cut is the safer. v13: scene 4 (the bars from "each defender's move", 1.27 s,
 #: as the voice defines what they show), scene 5 ("the three move" 3.92 s; "One rotation" 8.18 s;
-#: "the data rule out" 12.95 s), scene 6 (the closing card from "The measure runs", 6.30 s, so the
-#: repo and the package are on screen as the voice says the measure runs on any tracking data).
-BARS_IN = 3.24
+#: "the data rule out" 12.95 s), scene 6 (the man left's clearance from "Yet the man left", 6.30 s;
+#: the closing card from "The measure runs", 9.21 s, so the repo and the package are on screen as
+#: the voice says the measure runs on any tracking data).
+BARS_IN = 1.07
 INTERVAL_AT, ROTATION_AT, BOUND_AT = 3.72, 7.98, 12.75
-CARD_AT = 6.10
+CLEAR_AT, CARD_AT = 6.10, 9.01
 FADE = 0.3  # seconds a label or the bars take to come in
 DISSOLVE = 6  # frames of dissolve between the count card and the interval panel
 DRIFT = 0.10  # scene 1: how far along the page's own rise (0 to 1) the camera drifts in 6 s
@@ -559,6 +561,44 @@ def result_overlay(img, cells: dict[str, float], alpha: float):
     return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
 
 
+CLEARANCE = REPORTS / "man_left_clearance.csv"
+
+
+def clearance_cells() -> dict[str, float]:
+    """The man left's clearance at 1.5 s, committed minus reference (games resampled), from
+    man_left_clearance.csv: the numbers README line 27 prints."""
+    df = pd.read_csv(CLEARANCE)
+    lv = df[(df.quantity == "level") & np.isclose(df.horizon, 1.52)]
+    if len(lv) != 1:
+        raise ValueError(f"{CLEARANCE.name}: no single level row at 1.52 s")
+    r = lv.iloc[0]
+    return {"level": float(r["diff"]), "ci low": float(r.ci_low_diff), "ci high": float(r.ci_high_diff),
+            "horizon": 1.52}
+
+
+def clearance_overlay(img, ccells: dict[str, float], alpha: float):
+    """v13, under the headline card from "Yet the man left": README line 27's claim and numbers."""
+    from PIL import Image, ImageDraw
+
+    x0, y0, x1 = RESULT_PANEL
+    y0 += 352
+    t1 = "The man left is no more open"
+    t2 = f"his nearest defender is {ccells['level']:+.2f} ft farther"
+    t3 = f"than in the reference (CI {ccells['ci low']:+.2f} to {ccells['ci high']:+.2f})"
+    check_slide_numbers(" ".join((t2, t3)), ccells)
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    w = x1 - x0 - 56
+    d.rectangle((x0, y0, x1, y0 + 176), fill=(255, 255, 255, 240), outline=(190, 184, 172, 255), width=2)
+    d.text((x0 + 28, y0 + 14), t1, font=fit_font(d, t1, w, 56), fill=INK, anchor="lt")
+    small = min(fit_font(d, t2, w, 34).size, fit_font(d, t3, w, 34).size)
+    d.text((x0 + 28, y0 + 84), minus(t2), font=font(small), fill="#555555", anchor="lt")
+    d.text((x0 + 28, y0 + 128), minus(t3), font=font(small), fill="#555555", anchor="lt")
+    if alpha < 1.0:
+        layer.putalpha(layer.getchannel("A").point(lambda v: round(v * alpha)))
+    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+
+
 def limit_band(img, cells: dict[str, float]):
     """Scene 6's limit, next to the claim (v10: out of the voice, on screen in README line 43's words)."""
     from PIL import ImageDraw
@@ -742,6 +782,7 @@ def capture(scenes: list[Scene], frames_dir: Path, only: set[int] | None, stats_
     th = help_step(js)
     fig = Image.open(FIGURE_2).convert("RGB")
     cells = caption_cells()
+    ccells = clearance_cells()
     caption = caption_text()
     geo = figure_geometry(fig, cells)
     scene0 = js["scenes"][0]
@@ -852,6 +893,8 @@ def capture(scenes: list[Scene], frames_dir: Path, only: set[int] | None, stats_
                     if k < 10:
                         img = Image.blend(last_slide.convert("RGB"), img, (k + 1) / 10)
                     img = limit_band(result_overlay(img, cells, min(1.0, (k + 1) / 10)), cells)
+                    if k / FPS >= CLEAR_AT:
+                        img = clearance_overlay(img, ccells, ease(k / FPS, CLEAR_AT))
                     c_k = k - round(CARD_AT * FPS)
                     if c_k >= 0:
                         img = Image.blend(img, closing, min(1.0, (c_k + 1) / 8))

@@ -22,6 +22,7 @@ from wind_video import (  # noqa: E402
     caption_text,
     check_against_readme,
     check_slide_numbers,
+    clearance_cells,
     figure_geometry,
     lerp_row,
     parse_script,
@@ -48,7 +49,7 @@ def test_a_gap_between_windows_is_refused() -> None:
 
 
 def test_a_cut_of_the_wrong_length_is_refused() -> None:
-    spoiled = TEXT.replace("[0:48-1:00]", "[0:48-1:20]")
+    spoiled = TEXT.replace("[0:46-1:00]", "[0:46-1:20]")
     assert spoiled != TEXT
     with pytest.raises(ValueError, match="add up to 80"):
         parse_script(spoiled)
@@ -69,7 +70,7 @@ def test_a_number_not_in_the_csv_is_refused(bad: str) -> None:
 
 
 def test_the_old_61_second_headers_are_refused() -> None:
-    spoiled = TEXT.replace("[0:48-1:00]", "[0:48-1:01]")
+    spoiled = TEXT.replace("[0:46-1:00]", "[0:46-1:01]")
     assert spoiled != TEXT
     with pytest.raises(ValueError, match="add up to 61"):
         parse_script(spoiled)
@@ -89,6 +90,7 @@ def test_the_voice_says_what_the_readme_says() -> None:
     [("other off-ball", "other", "off-ball attackers"),
      ("in 246 drives", "in 247 drives", "247"),
      ("as a default", "by default", "as a default"),
+     ("is no more open", "is not more open", "no more open"),
      ("any tracking data", "all tracking data", "any tracking data")],
 )
 def test_a_voice_that_leaves_the_readme_is_refused(old: str, new: str, named: str) -> None:
@@ -149,3 +151,11 @@ def test_the_caption_follows_the_csv_and_a_stale_one_is_refused(tmp_path, monkey
     assert caption_text() != real  # the bar reads the file
     with pytest.raises(ValueError, match="no cell"):
         check_slide_numbers(real, caption_cells())  # and the old text no longer matches it
+
+
+def test_the_clearance_card_types_only_its_csv_cells() -> None:
+    cells = clearance_cells()
+    text = f"{cells['level']:+.2f} ft (CI {cells['ci low']:+.2f} to {cells['ci high']:+.2f})"
+    assert check_slide_numbers(text, cells) == ["0.46", "-0.13", "1.06"]
+    with pytest.raises(ValueError, match="no cell"):
+        check_slide_numbers("+0.82 ft", cells)  # the gain is README line 27's, not the card's
