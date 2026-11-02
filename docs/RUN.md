@@ -29,5 +29,6 @@ uv run python scripts/matchup_check.py
 uv run python scripts/wind_scenes.py
 uv run python scripts/shot_quality_calibration.py
 uv run python scripts/near_help_effect.py
+uv run --extra figures python scripts/help_scenes.py   # the page's two drives (hook, contrast)
 uv run --extra figures python scripts/help_figures.py --new   # the README's two figures
 ```
