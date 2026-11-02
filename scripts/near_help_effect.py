@@ -18,7 +18,9 @@ SEEN BEFORE (2026-11-02 probe, reported, not read): rim (endType shotNearBasket)
 SECONDARY
   late        first shot with 4 s or less on the shot clock                      [committed more]
   xpts        quality / 100 x the shot's value, 0 when the chance has no shot. ASSUMES the score
-              reads as a make probability in percent, which the dictionary does not say
+              reads as a make probability in percent, which the dictionary does not say;
+              checked after the run by shot_quality_calibration.py (1433 shots: mean 0.432
+              against 0.417 made, slope 1.00)
   drive_clock the shot clock when the drive starts: a balance check, not an outcome
 
 Reading of each PRIMARY at 95 % (games resampled, `man_left_outcome.cluster_ci`, 4000 draws,
