@@ -46,7 +46,7 @@ def test_a_gap_between_windows_is_refused() -> None:
 
 
 def test_a_cut_of_the_wrong_length_is_refused() -> None:
-    spoiled = TEXT.replace("[0:51-1:00]", "[0:51-1:20]")
+    spoiled = TEXT.replace("[0:48-1:00]", "[0:48-1:20]")
     assert spoiled != TEXT
     with pytest.raises(ValueError, match="add up to 80"):
         parse_script(spoiled)
@@ -67,7 +67,7 @@ def test_a_number_not_in_the_csv_is_refused(bad: str) -> None:
 
 
 def test_the_old_61_second_headers_are_refused() -> None:
-    spoiled = TEXT.replace("[0:51-1:00]", "[0:51-1:01]")
+    spoiled = TEXT.replace("[0:48-1:00]", "[0:48-1:01]")
     assert spoiled != TEXT
     with pytest.raises(ValueError, match="add up to 61"):
         parse_script(spoiled)

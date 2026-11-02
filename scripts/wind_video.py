@@ -272,10 +272,11 @@ def caption_text() -> str:
 #: (edge-tts, en-GB-RyanNeural), each 0.2 s before the word, since another voice will be slower or
 #: faster and an early cut is the safer. Scene 4 ("One of them heads his way" starts 0.10 s in;
 #: "his nearest defender" 3.65 s), scene 5 ("Against a placebo" 5.20 s; "If one of them rotated"
-#: 11.95 s; "the data rule out" 15.59 s), scene 6 (the closing card for the last 3 s).
+#: 11.95 s; "the data rule out" 15.59 s), scene 6 (the closing card from "Check your own team",
+#: 8.70 s: the repo is on screen as the voice says the measure is open).
 BARS_IN, LINE_IN = 0.0, 3.45
 INTERVAL_AT, ROTATION_AT, BOUND_AT = 4.98, 11.73, 15.37
-CARD_AT = 6.0
+CARD_AT = 8.5
 FADE = 0.3  # seconds a label or the bars take to come in
 DISSOLVE = 6  # frames of dissolve between the count card and the interval panel
 DRIFT = 0.10  # scene 1: how far along the page's own rise (0 to 1) the camera drifts in 6 s
