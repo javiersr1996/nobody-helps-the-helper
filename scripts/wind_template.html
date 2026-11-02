@@ -310,6 +310,11 @@ const BOARD_LOW = 9.51, BOARD_HIGH = 12.96, RIM_R = 0.74, RIM_Z = 10;
    costs SHIFT_COST of the camera's distance. FOV_PLAN: the narrowest field of view the rise
    reaches before the swap to the orthographic camera. Degrees and feet. */
 const CAMERA = {wide: {pitch: 32, fov: 22}, square: {pitch: 28, fov: 22}};
+/* Tall canvases (the phone's, about 0.57 wide for each unit of height): the fit is limited by the
+   width, so the height the cast does not use went to the crowd. Below TALL_FROM (width over
+   height) the camera tilts toward `tall` (pitch, fov), all the way at TALL_TO and below: the
+   court takes the height the crowd had, and the same players are held. */
+const TALL = {pitch: 45, fov: 22}, TALL_FROM = 0.9, TALL_TO = 0.6;
 const FRAME_MARGIN = 0.03, HOOP_LOW = -0.3, SHIFT = 0.25, BODY_HALF = 1, PUSH_SMOOTH = 6, PUSH = 0.1;
 const SHIFT_V = 1.6, BOTTOM = 0.88, SHIFT_COST = 0.1;
 const LOOK_Z = 3, FOV_PLAN = 1;
@@ -1200,14 +1205,16 @@ function buildArena() {
   lines.commit();
   arena.add(lines.mesh);
 
-  // the stands on four sides, a slope of seats beyond the apron, and the crowd on them
+  // the stands on three sides, a slope of seats beyond the apron, and the crowd on them; none
+  // behind the near basket: the broadcast camera is behind it, and a slope rising 30 feet toward
+  // the camera is a wall that hides the court's near end (the black band at the bottom of a tall
+  // canvas, where the camera backs off to hold the width)
   const crowd = fading(lit({color: ARENA.crowdLight, roughness: 1}));
   const xa = -BASELINE + STANDS_END, ya = hw + STANDS_SIDE, R = STANDS_RUN, H = STANDS_H;
   for (const [corners, len] of [
     [[[-xa, ya, 0], [xa, ya, 0], [xa, ya + R, H], [-xa, ya + R, H]], 2 * xa],
     [[[xa, -ya, 0], [-xa, -ya, 0], [-xa, -ya - R, H], [xa, -ya - R, H]], 2 * xa],
-    [[[xa, ya, 0], [xa, -ya, 0], [xa + R, -ya, H], [xa + R, ya, H]], 2 * ya],
-    [[[-xa, -ya, 0], [-xa, ya, 0], [-xa - R, ya, H], [-xa - R, -ya, H]], 2 * ya]]) {
+    [[[xa, ya, 0], [xa, -ya, 0], [xa + R, -ya, H], [xa + R, ya, H]], 2 * ya]]) {
     const n = len / CROWD.span;
     arena.add(receive(quad(corners, [[0, 0], [n, 0], [n, 1], [0, 1]], crowd)));
   }
@@ -1489,7 +1496,9 @@ function planFrame(s) {
 function shotOf(s) {
   const key = `${size.w}x${size.h}:${size.band}`;
   if (s.shot && s.shot.key === key) return s.shot;
-  const cam = CAMERA[size.square ? "square" : "wide"], p = cam.pitch * DEG, t0 = Math.tan(cam.fov * DEG / 2);
+  const base = CAMERA[size.square ? "square" : "wide"], k = clamp((TALL_FROM - size.w / size.h) / (TALL_FROM - TALL_TO), 0, 1);
+  const cam = {pitch: base.pitch + (TALL.pitch - base.pitch) * k, fov: base.fov + (TALL.fov - base.fov) * k};
+  const p = cam.pitch * DEG, t0 = Math.tan(cam.fov * DEG / 2);
   const inner = 1 - 2 * FRAME_MARGIN, A = t0 * size.w / size.h, roof = inner - 2 * size.band / size.h;
   const fx = Math.cos(p), fz = -Math.sin(p), ux = Math.sin(p), uz = Math.cos(p);
   const story = s.cast;
@@ -1688,12 +1697,19 @@ function placeCamera(p) {
    floor and shown once the clip reaches it: the helper and the ball handler at the help frame,
    the kick-out pass at its middle, and at the shot the distance from the shooter to his nearest
    defender, `open` in near_help_effect.csv. Every drawn frame places them in a fixed order, each
-   at the cheapest of eight directions by TAG_GAPS around its anchor (a wider gap costs its
+   at the cheapest of eight directions by the rule's gaps around its anchor (a wider gap costs its
    pixels, each 45 degrees away from its own side TAG_TURN more) whose box stays in the canvas,
-   keeps TAG_PAD pixels from every tag placed before it and from the ball, and covers no player's
-   anchor; failing all, the spot that breaks the fewest. A function of the drawn frame alone, as
+   keeps the rule's pad pixels from every tag placed before it and from the ball, and covers no
+   player's anchor; failing all, the spot that breaks the fewest. A function of the drawn frame alone, as
    the pose is. Pixels and degrees. */
-const TAG_GAPS = [6, 14, 24, 36, 50, 66, 84], TAG_TURN = 12, TAG_PAD = 3;
+const TAG_TURN = 12;
+/* The desktop's rule, and the phone's (a canvas under 900 px wide, where the labels are as big as
+   on the desktop and the room a third of it): `pad` apart (and from the ball and from every
+   anchor), `edge` from the canvas's edge, the `gaps` tried, and `pushed`, what a spot costs
+   that had to be slid back into the free region (which stretches its leader), so that a free spot
+   further out wins over it. The desktop never slides: it clamps for nothing. */
+const TAG_DESK = {pad: 3, edge: 2, pushed: 0, gaps: [6, 14, 24, 36, 50, 66, 84]};
+const TAG_PHONE = {pad: 10, edge: 6, pushed: 20, gaps: [6, 14, 24, 36, 50, 66]};
 const TAG_HOME = {handler: -90, helper: -45, left: -135, shooter: -45, sdef: -135, note: 45};
 const tagLayer = at("tags");
 let tags = [];
@@ -1733,11 +1749,11 @@ function project(x, y, z = 0) {
   return [(v.x + 1) / 2 * size.w, (1 - v.y) / 2 * size.h];
 }
 /** A tag's candidate spots around its anchor, cheapest first: box offsets from the anchor. */
-function spotsOf(t) {
+function spotsOf(t, K) {
   const out = [];
   for (let k = 0; k < 8; k++) {
     const a = (TAG_HOME[t.kind] + 45 * k) * DEG, ux = Math.cos(a), uy = Math.sin(a), turn = Math.min(k, 8 - k);
-    for (const g of TAG_GAPS) {
+    for (const g of K.gaps) {
       const reach = g + Math.abs(ux) * t.w / 2 + Math.abs(uy) * t.h / 2;
       out.push({dx: ux * reach - t.w / 2, dy: uy * reach - t.h / 2, cost: g + TAG_TURN * turn});
     }
@@ -1750,11 +1766,12 @@ function placeTags() {
   const z = TAG_Z + (LABEL_Z - TAG_Z) * lookE;          // the heads, down to the tokens on the rise
   const anchors = current.players.map(p => project(p[0], p[1], z));
   const B = current.ball, bz = Math.max(B[2], BALL_R) * (1 - lookE), ball = project(B[0], B[1], bz);
-  const rim = project(B[0], B[1] + BALL_R, bz), ballR = Math.hypot(rim[0] - ball[0], rim[1] - ball[1]) + TAG_PAD;
+  const K = size.square ? TAG_PHONE : TAG_DESK;
+  const rim = project(B[0], B[1] + BALL_R, bz), ballR = Math.hypot(rim[0] - ball[0], rim[1] - ball[1]) + K.pad;
   const nearest = (b, p) => [clamp(p[0], b.x, b.x + b.w), clamp(p[1], b.y, b.y + b.h)];
-  const apart = (b, q) => b.x >= q.x + q.w + TAG_PAD || q.x >= b.x + b.w + TAG_PAD
-                       || b.y >= q.y + q.h + TAG_PAD || q.y >= b.y + b.h + TAG_PAD;
-  const covers = (b, p) => p[0] > b.x - TAG_PAD && p[0] < b.x + b.w + TAG_PAD && p[1] > b.y - TAG_PAD && p[1] < b.y + b.h + TAG_PAD;
+  const apart = (b, q) => b.x >= q.x + q.w + K.pad || q.x >= b.x + b.w + K.pad
+                       || b.y >= q.y + q.h + K.pad || q.y >= b.y + b.h + K.pad;
+  const covers = (b, p) => p[0] > b.x - K.pad && p[0] < b.x + b.w + K.pad && p[1] > b.y - K.pad && p[1] < b.y + b.h + K.pad;
   const placed = [];
   // the tags stay clear of what lies over the canvas: the title band, and in plan the panel
   const F = st.view === "plan" ? size.region : {x0: 0, x1: size.w, y0: size.band, y1: size.h};
@@ -1765,13 +1782,16 @@ function placeTags() {
       for (const line of t.lines) line.style.display = shown ? "" : "none";
       if (!shown) continue;
     }
-    if (!t.w) { t.w = t.node.offsetWidth; t.h = t.node.offsetHeight; t.spots = spotsOf(t); }
+    if (!t.w || t.rule !== K) { t.w = t.node.offsetWidth; t.h = t.node.offsetHeight; t.spots = spotsOf(t, K); t.rule = K; }
     const a = t.slot < 0 ? project(t.xy[0], t.xy[1], 0) : anchors[t.slot];
     let best = null;
     for (const c of t.spots) {
-      const b = {x: clamp(a[0] + c.dx, F.x0 + 2, F.x1 - t.w - 2), y: clamp(a[1] + c.dy, F.y0 + 2, F.y1 - t.h - 2), w: t.w, h: t.h};
+      // a spot whose box would leave the free region (less K.edge all round) is slid back into it
+      const x = clamp(a[0] + c.dx, F.x0 + K.edge, F.x1 - t.w - K.edge), y = clamp(a[1] + c.dy, F.y0 + K.edge, F.y1 - t.h - K.edge);
+      const b = {x, y, w: t.w, h: t.h};
       const n = nearest(b, ball);
-      let bad = placed.some(q => !apart(b, q)) ? 100 : 0;
+      let bad = (x !== a[0] + c.dx || y !== a[1] + c.dy) ? K.pushed : 0;
+      if (placed.some(q => !apart(b, q))) bad += 100;
       if (Math.hypot(n[0] - ball[0], n[1] - ball[1]) < ballR) bad += 100;
       for (const p of anchors) if (covers(b, p)) bad += 10;
       if (!best || bad < best.bad) best = {b, bad};

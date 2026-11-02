@@ -4,7 +4,7 @@ storyboard, `tasks/wind_page.md` and its 20q block.
 Run (needs the `page` extra and one browser download)::
 
     uv run --extra page playwright install chromium        # once
-    uv run --extra page python scripts/drive_wind_page.py [path-or-url] [--only a,b,...]
+    uv run --extra page python scripts/drive_wind_page.py [path-or-url] [--only=a,b,...] [--widths=1440,390]
 
 The default target is `reports/nobody_helps_the_helper.html`. The expected values come from the
 files the page is built from (`reports/help_scenes.json`, `reports/near_help_effect*.csv` and
@@ -505,7 +505,7 @@ def open_page(browser, target: str, *, width=1440, height=900, reduced=False, in
 
 
 def height_of(width: int) -> int:
-    return 844 if width < 600 else 900
+    return 844 if width < 600 else 1080 if width >= 1920 else 900
 
 
 # ---------------------------------------------------------------- the check groups
@@ -1418,15 +1418,129 @@ def check_landing(D: Data, browser, target: str, width: int) -> None:
     ctx.close()
 
 
+# The phone's three defects (20q, 2026-11-02, from Javier's preview), each a row that fails on it:
+# the crowd filling the top of the broadcast frame with the players small, a black band at the
+# canvas's bottom, and the plan's labels on an edge or crowding each other. The thresholds come
+# from the page as it stood when the defects were seen (see the row details), not from a taste.
+BAND_ROWS = 120      # the canvas's bottom rows read back; "background black" is every channel <= 14
+BLACK_MAX, BLACK_SHARE = 14, 0.95
+# The cast's projected box (feet and heads) as a share of the canvas height, seen on the page as
+# Javier saw it: smallest 19.1 %, median 24.1 %; and a player, feet to head, at least 55 px.
+# Wanted: smallest 21 % and median 28 % (the court takes the crowd's height), no player under 40 px.
+CAST_BOX_MIN, CAST_BOX_MEDIAN = 0.21, 0.28
+PLAYER_MIN_PX = 40
+EDGE_PX, TAG_GAP_PX, LEADER_MAX_PX = 6, 10, 80  # the leader was 91 px at the worst
+BAND_JS = """async ([b64, rows, maxc, share]) => {
+  const blob = await (await fetch('data:image/png;base64,' + b64)).blob();
+  const bm = await createImageBitmap(blob);
+  const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+  const x = c.getContext('2d'); x.drawImage(bm, 0, 0);
+  const d = x.getImageData(0, bm.height - rows, bm.width, rows).data;
+  let run = 0;
+  for (let r = rows - 1; r >= 0; r--) {
+    let n = 0;
+    for (let i = 0; i < bm.width; i++) { const o = (r * bm.width + i) * 4;
+      if (d[o] <= maxc && d[o + 1] <= maxc && d[o + 2] <= maxc) n++; }
+    if (n / bm.width >= share) run++; else break;
+  }
+  return run;
+}"""
+LABELS_JS = """() => { const c = document.getElementById('court').getBoundingClientRect();
+  const lines = [...document.querySelectorAll('#tags line.lead')];
+  return {w: c.width, h: c.height,
+    tags: [...document.querySelectorAll('#tags .tag')].filter(e => __vis(e)).map(e => { const b = e.getBoundingClientRect();
+      const text = e.dataset.note || e.textContent.trim(), l = lines.find(q => q.dataset.tag === text);
+      return {text, left: b.left - c.left, top: b.top - c.top, right: b.right - c.left, bottom: b.bottom - c.top,
+              lead: l ? [l.x1.baseVal.value, l.y1.baseVal.value, l.x2.baseVal.value, l.y2.baseVal.value] : null}; })}; }"""
+
+
+def seg_hits(p: list[float], b: dict) -> bool:
+    """Whether the segment p = [x1, y1, x2, y2] passes through the box b (sampled)."""
+    return any(b["left"] < p[0] + (p[2] - p[0]) * k / 40 < b["right"] and b["top"] < p[1] + (p[3] - p[1]) * k / 40 < b["bottom"]
+               for k in range(1, 40))
+
+
+@guarded
+def check_phone(D: Data, browser, target: str) -> None:
+    import base64
+
+    ctx, pg, _ = open_page(browser, target, width=390, height=844)
+    court = pg.locator("#court")
+    # 1 and 2: the broadcast clip of both drives, frame by frame, from the console
+    worst_band, worst_box, worst_body, n, boxes = 0, 1.0, 1e9, 0, []
+    where = ""
+    for i in range(SCENES_N):
+        go_broadcast(pg)
+        go_scene(pg, i)
+        H = pg.evaluate("wind.camera().height")
+        for f in range(D.end(i) + 1):
+            pg.evaluate(f"wind.seek({f} / {D.fps})")
+            settle(pg)
+            run = pg.evaluate(BAND_JS, [base64.b64encode(court.screenshot()).decode(), BAND_ROWS, BLACK_MAX, BLACK_SHARE])
+            if run > worst_band:
+                worst_band, where = run, f"s{i} f{f}"
+            xy = D.xy(i, f)
+            feet = pg.evaluate(PROJ_MANY, [[float(xy[k][0]), float(xy[k][1]), 0.0] for k in D.cast(i)])
+            head = pg.evaluate(PROJ_MANY, [[float(xy[k][0]), float(xy[k][1]), HEAD_FT] for k in D.cast(i)])
+            ys = [q[1] for q in feet + head]
+            worst_box = min(worst_box, (max(ys) - min(ys)) / H)
+            boxes.append((max(ys) - min(ys)) / H)
+            worst_body = min(worst_body, min(a[1] - b[1] for a, b in zip(feet, head, strict=True)))
+            n += 1
+    R.check(f"390px broadcast: no black band at the canvas's bottom (the bottom {BAND_ROWS} rows are never"
+            f" {BLACK_SHARE:.0%} background-black) on any frame of both drives",
+            n == D.end(0) + D.end(1) + 2 and worst_band == 0, f"{n} frames; worst run {worst_band} rows ({where})")
+    R.check(f"390px broadcast: the cast's box (feet and heads) is at least {CAST_BOX_MIN:.0%} of the canvas height on every"
+            f" frame and {CAST_BOX_MEDIAN:.0%} at the median, and a player at least {PLAYER_MIN_PX} px tall",
+            worst_box >= CAST_BOX_MIN and float(np.median(boxes)) >= CAST_BOX_MEDIAN and worst_body >= PLAYER_MIN_PX, f"smallest box {worst_box:.1%}, median {float(np.median(boxes)):.1%}; smallest body {worst_body:.0f} px")
+    # 3: the plan's labels at every frame of both drives
+    go_plan(pg)
+    bad, tight, long_lead, crossed, n, worst_lead, through, far = [], 0, 0, 0, 0, 0.0, [], []
+    for i in range(SCENES_N):
+        go_scene(pg, i)
+        for f in range(D.end(i) + 1):
+            pg.evaluate(f"wind.seek({f} / {D.fps})")
+            m = pg.evaluate(LABELS_JS)
+            box = pg.evaluate("[...document.querySelectorAll('.top, .measure, #measure')].map(e => { const c = document.getElementById('court').getBoundingClientRect(), b = e.getBoundingClientRect(); return {left: b.left - c.left, top: b.top - c.top, right: b.right - c.left, bottom: b.bottom - c.top}; })")
+            n += 1
+            tags = m["tags"]
+            for t in tags:
+                if not (EDGE_PX <= t["left"] and t["right"] <= m["w"] - EDGE_PX and EDGE_PX <= t["top"] and t["bottom"] <= m["h"] - EDGE_PX):
+                    bad.append(f"s{i} f{f} {t['text']}")
+                if any(meets(t, b) for b in box):
+                    bad.append(f"s{i} f{f} {t['text']} under the band or panel")
+                if t["lead"]:
+                    ln = math.hypot(t["lead"][2] - t["lead"][0], t["lead"][3] - t["lead"][1])
+                    worst_lead = max(worst_lead, ln)
+                    long_lead += ln > LEADER_MAX_PX
+                    if ln > LEADER_MAX_PX:
+                        far.append(f"s{i} f{f} {t['text']} {ln:.0f}")
+                    hit = [o["text"] for o in tags if o is not t and seg_hits(t["lead"], o)]
+                    crossed += len(hit)
+                    if hit:
+                        through.append(f"s{i} f{f} {t['text']} through {hit}")
+            for j, a in enumerate(tags):
+                for b in tags[j + 1:]:
+                    grown = {"left": b["left"] - TAG_GAP_PX, "right": b["right"] + TAG_GAP_PX, "top": b["top"] - TAG_GAP_PX, "bottom": b["bottom"] + TAG_GAP_PX}
+                    tight += meets(a, grown)
+    R.check(f"390px plan, both drives, every frame: every label {EDGE_PX} px clear of the canvas's edges and under no"
+            f" overlay, {TAG_GAP_PX} px from every other label, no leader longer than {LEADER_MAX_PX} px",
+            n == D.end(0) + D.end(1) + 2 and not bad and not tight and not long_lead,
+            f"{n} frames; on an edge or under an overlay {len(bad)} {bad[:3]}; closer than {TAG_GAP_PX} px {tight};"
+            f" long leaders {long_lead} (longest {worst_lead:.0f} px) {far[:3]}; leaders through another label (reported, not failed: a note's point is a player's) {crossed}")
+    ctx.close()
+
+
 # ---------------------------------------------------------------- main
 
 GROUPS = ("startup", "hook", "transport", "scenes", "camera", "pale", "numbers", "chain", "reduced",
-          "framing", "tags", "layout", "landing")
+          "framing", "tags", "layout", "landing", "phone")
 
 
 def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # failure details carry U+2212
-    args = [a for a in argv[1:] if not a.startswith("--only")]
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    widths = [int(w) for w in next((a.split("=", 1)[1] for a in argv[1:] if a.startswith("--widths=")), "1440,390").split(",")]
     only = next((a.split("=", 1)[1] for a in argv[1:] if a.startswith("--only=")), ",".join(GROUPS)).split(",")
     arg = args[0] if args else str(DEFAULT_PAGE)
     target = arg if re.match(r"^https?://", arg) else Path(arg).resolve().as_uri()
@@ -1455,7 +1569,9 @@ def main(argv: list[str]) -> int:
                          ("chain", check_chain), ("reduced", check_reduced_motion)):
             if name in only:
                 fn(D, browser, target)
-        for w in (1440, 390):
+        if "phone" in only:
+            check_phone(D, browser, target)
+        for w in widths:
             for name, fn in (("framing", check_framing), ("tags", check_tags), ("layout", check_layout),
                              ("landing", check_landing)):
                 if name in only:
