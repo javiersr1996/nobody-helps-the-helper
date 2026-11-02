@@ -222,7 +222,7 @@ def figure_1(scenes: dict, pairs: pd.DataFrame, path: Path) -> None:
     def fmt(v: float, d: int = 1) -> str:
         return f"{0:.{d}f}" if round(v, d) == 0 else f"{v:+.{d}f}".replace("-", "−")
 
-    nb = " "  # a number and its unit never split across lines
+    nb = " "  # a number and its unit never split across lines
 
     def build(height: float, out: Path | None) -> float:
         """Draw top-down on a figure `height` inches tall; return the inches used."""
@@ -696,22 +696,23 @@ def figure_2(drives: pd.DataFrame, kinds: pd.DataFrame, pooled: pd.DataFrame,
 #: it the other way, what is quietly said about when the measure was fixed, then the decimals
 #: and the unit written after the estimate.
 CHAIN = (
-    ("rim", "Shots at the rim", 100.0, "points of drives at the rim", -1, "fewer",
-     ("takes the rim shot away", "the rim shot stays", "gives more rim shots"),
-     "seen before", 0, " points"),
+    ("rim", "Shots at the rim", 100.0, "percentage points of drives ending at the rim", -1, "fewer",
+     ("Rim shot taken away", "Rim shot stays", "More rim shots"),
+     "seen in an earlier look", 0, " % points"),
     ("passes", "Passes before the first shot", 1.0, "passes per drive", 1, "more",
-     ("adds a pass", "no extra pass", "takes a pass away"), "fixed before the run", 2, ""),
+     ("One pass more", "No extra pass", "A pass fewer"), "written down before the data", 2, ""),
     ("secs", "Seconds to the first shot", 1.0, "seconds from drive start", 1, "more",
-     ("burns seconds", "no seconds burned", "the shot comes sooner"), "fixed before the run",
-     2, " s"),
+     ("Seconds burned", "No seconds burned", "Shot comes sooner"),
+     "written down before the data", 2, " s"),
     ("clock", "Shot clock left at the shot", 1.0, "seconds left on the clock", -1, "less",
-     ("leaves less shot clock", "no shot clock taken", "leaves more shot clock"),
-     "fixed before the run", 2, " s"),
+     ("Shot clock taken", "No shot clock taken", "More shot clock left"),
+     "written down before the data", 2, " s"),
     ("xpts", "Expected points per drive", 1.0, "points per drive", -1, "fewer",
-     ("a worse shot", "the same expected points", "a better shot"), "secondary", 2, ""),
+     ("A worse shot", "Same expected points", "A better shot"), "secondary", 2, ""),
 )
-VERDICT = ("As the coach expected", "Not as expected", "Against what the coach expected")
-CHAIN_WIDTH_IN, CHAIN_ROW_IN, CHAIN_PT = 8.4, 1.25, 11.5
+VERDICT = ("as the coach expected", "not as the coach expected",
+           "against what the coach expected")
+CHAIN_WIDTH_IN, CHAIN_ROW_IN, CHAIN_PT = 8.4, 1.35, 11.5
 KICKOUT_END = "kickout"
 
 
@@ -811,9 +812,8 @@ def chain_figure(summary: pd.DataFrame, n_games: int, n_shots: int, path: Path) 
         ax.spines["bottom"].set_color(COURT)
         shown = ax.text(0.5, 1.35, r["estimate"], transform=ax.transAxes, ha="center",
                         va="bottom", fontsize=CHAIN_PT, color=INK, gid="estimate")
-        text(5.6, top + 0.12, r["verdict"], va="top", weight="bold",
-             color=INK if r["state"] == "SUPPORTS" else COURT)
-        text(5.6, top + 0.12 + CHAIN_PT * 1.4 / 72, r["words"], va="top", weight="bold")
+        text(5.6, top + 0.12, r["words"], va="top", weight="bold")
+        text(5.6, top + 0.12 + CHAIN_PT * 1.4 / 72, r["verdict"], va="top")
         text(5.6, top + 0.12 + 2 * CHAIN_PT * 1.4 / 72 + 0.04, r["when"], va="top",
              color=COURT)
         low, high = line.get_xdata()
@@ -945,6 +945,25 @@ def drive_figure(frames, near: pd.DataFrame, cand: dict, effect: pd.DataFrame,
         hx_, hy_ = to_plot(*xy[MOVE_FRAMES, slot])
         ax.scatter([hx_], [hy_], marker="D", s=120, facecolor=cast[slot][0], edgecolor=INK,
                    linewidth=1.6, zorder=6)
+    (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
+    court_h = (FIG2_WIDTH_IN - 0.2) * (y1 - y0) / (x1 - x0)
+    top = 1.3
+    height = top + court_h + 1.2
+    fig.set_size_inches(FIG2_WIDTH_IN, height)
+    ax.set_position([0.1 / FIG2_WIDTH_IN, 1.05 / height, (FIG2_WIDTH_IN - 0.2) / FIG2_WIDTH_IN,
+                     court_h / height])
+
+    def numbered(x, y, n, s, **kw):
+        """Text at (x, y) with its sequence number in a dark disc just left of its first line."""
+        t = ax.text(x, y, s, color=INK, ha="left", va="center", **on_court, **kw)
+        fig.canvas.draw()
+        box = t.get_window_extent()
+        bx, by = ax.transData.inverted().transform((box.x0, (box.y0 + box.y1) / 2))
+        ax.text(bx - 1.1, by, str(n), color="white", weight="bold", ha="center", va="center",
+                fontsize=TEXT_PT, zorder=8,
+                bbox={"boxstyle": "circle,pad=0.25", "facecolor": INK, "edgecolor": "none"})
+        return t
+
     # The kick-out: from the handler to the shooter, both where they are as the pass starts.
     (hx, hy), (sx, sy) = (to_plot(*xy[rp - r0, s]) for s in (handler, shooter))
     ax.annotate("", xy=(sx, sy), xytext=(hx, hy), zorder=5,
@@ -954,15 +973,17 @@ def drive_figure(frames, near: pd.DataFrame, cand: dict, effect: pd.DataFrame,
     (ax_, ay_), (dx, dy) = (to_plot(*xy[-1, s]) for s in (shooter, shooter_def))
     dcol = cast[shooter_def][0]
     ax.plot([ax_, dx], [ay_, dy], color=dcol, linewidth=1.4, linestyle="--", zorder=4)
-    ax.text(ax_ + 0.3, (ay_ + dy) / 2 - 0.5, f"{drawn['open_ft']:.1f} ft at the shot",
-            color=INK, weight="bold", ha="right", va="top", **on_court)
-    ax.text((hx + sx) / 2 + 0.7, (hy + sy) / 2 - 0.7, "kick-out pass", color=INK, ha="left",
-            va="top", **on_court)
-    for slot in (helper, handler):
+    who = "helper" if helper == shooter_def else "his nearest defender"
+    numbered(ax_ - 9.8, (ay_ + dy) / 2 - 1.9, 3,
+             textwrap.fill(f"shot: {who} {drawn['open_ft']:.1f} ft away", 14), weight="bold")
+    numbered((hx + sx) / 2 + 1.6, (hy + sy) / 2 - 1.2, 2, "kick-out pass")
+    for slot, name, n in ((helper, "helper", 1), (handler, "handler", None)):
         hx_, hy_ = to_plot(*xy[MOVE_FRAMES, slot])
-        ax.text(hx_ + 1.2, hy_ - 0.2,
-                textwrap.fill(f"at the help ({drawn['help_s']:.1f} s)", 12), color=INK,
-                ha="left", va="top", **on_court)
+        label = f"{name} at {drawn['help_s']:.1f} s"
+        if n:
+            numbered(hx_ + 2.6, hy_ - 0.9, n, label, weight="bold")
+        else:
+            ax.text(hx_ + 1.2, hy_ - 0.9, label, color=INK, ha="left", va="center", **on_court)
     ends = {s: to_plot(*xy[-1, s]) for s in cast}
     starts = {s: to_plot(*xy[0, s]) for s in cast}
     ax.text(starts[handler][0] + 1.0, starts[handler][1], "ball handler", color=INK, ha="left",
@@ -980,13 +1001,6 @@ def drive_figure(frames, near: pd.DataFrame, cand: dict, effect: pd.DataFrame,
     if shooter_def != helper:
         ax.text(ends[shooter_def][0] - 0.8, ends[shooter_def][1] + 1.2, "his nearest defender",
                 color=PURPLE, ha="right", va="bottom", **on_court)
-    (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
-    court_h = (FIG2_WIDTH_IN - 0.2) * (y1 - y0) / (x1 - x0)
-    top = 1.6
-    height = top + court_h + 1.2
-    fig.set_size_inches(FIG2_WIDTH_IN, height)
-    ax.set_position([0.1 / FIG2_WIDTH_IN, 1.05 / height, (FIG2_WIDTH_IN - 0.2) / FIG2_WIDTH_IN,
-                     court_h / height])
 
     def put(y, s, **kw):
         kw.setdefault("fontsize", TEXT_PT)
@@ -996,17 +1010,15 @@ def drive_figure(frames, near: pd.DataFrame, cand: dict, effect: pd.DataFrame,
 
     put(0.2, "One drive, chosen by rule: the help, the kick-out, the three", weight="bold",
         fontsize=12.5)
-    put(0.55, f"The defender nearest the ball steps {drawn['help_step_ft']:.1f} ft toward the "
-        f"ball handler (diamonds, {drawn['help_s']:.1f} s in), then ends up beside the "
-        f"shooter. The handler kicks the ball out, and {seconds:.1f} s after the drive "
-        f"started the three goes up with {cand['shot_clock']:.1f} s on the shot clock. "
-        f"Hollow: where each player starts; filled: where he is at the shot. Pale: the other "
-        f"four.")
+    put(0.55, f"1 help, 2 kick-out, 3 three. The helper steps {drawn['help_step_ft']:.1f} ft "
+        f"toward the ball handler, who kicks the ball out; the three goes up {seconds:.1f} s "
+        f"after the drive starts, with {cand['shot_clock']:.1f} s on the shot clock. Hollow: "
+        f"start; filled: the shot; pale: the other four.")
     put(height - 0.95, f"Chosen by rule, not by look: the first committed near help, in game "
         f"order, whose first shot is a three after a kick-out. Drive {cand['drive_id']}; the "
         f"shooter's nearest defender"
         + (", the helper himself," if helper == shooter_def else "")
-        + f" is {drawn['open_ft']:.1f} ft away when he shoots.",
+        + f" is {drawn['open_ft']:.1f} ft away when he shoots.",
         color=COURT)
     fig.savefig(path, dpi=200)
     plt.close(fig)

@@ -58,10 +58,10 @@ def test_the_plain_reading_follows_the_interval_and_the_expected_direction():
     s = _summary()
     by = {r["measure"]: r for r in chain_rows(s)}
     # passes: interval 0.15 to 0.25, expected up -> clears; rim: 5 to 15 points, expected down
-    assert by["passes"]["words"] == "adds a pass"
-    assert by["rim"]["words"] == "gives more rim shots"
+    assert by["passes"]["words"] == "One pass more"
+    assert by["rim"]["words"] == "More rim shots"
     s.loc[(s["measure"] == "passes") & (s["stratum"] == "all"), "ci_low"] = -0.1
-    assert {r["measure"]: r for r in chain_rows(s)}["passes"]["words"] == "no extra pass"
+    assert {r["measure"]: r for r in chain_rows(s)}["passes"]["words"] == "No extra pass"
 
 
 def test_a_missing_or_duplicated_row_is_refused():
@@ -101,13 +101,13 @@ def test_the_shipped_summary_is_what_the_chain_draws(tmp_path):
     assert drawn["rim"]["diff"] == pytest.approx(-10.8878, abs=1e-3)
     # the estimates as the README writes them, typed here from its text, read off the figure
     assert {m: d["estimate"] for m, d in drawn.items()} == {
-        "rim": "-11 points (-17 to -4)", "passes": "+0.19 (+0.05 to +0.33)",
+        "rim": "-11 % points (-17 to -4)", "passes": "+0.19 (+0.05 to +0.33)",
         "secs": "+0.00 s (-0.46 to +0.38)", "clock": "+0.41 s (-0.25 to +1.27)",
         "xpts": "+0.01 (-0.06 to +0.09)"}
     verdicts = {r["measure"]: (r["verdict"], r["words"]) for r in chain_rows(s)}
-    assert verdicts["rim"] == ("As the coach expected", "takes the rim shot away")
-    assert verdicts["secs"] == ("Not as expected", "no seconds burned")
-    assert verdicts["xpts"] == ("Not as expected", "the same expected points")
+    assert verdicts["rim"] == ("as the coach expected", "Rim shot taken away")
+    assert verdicts["secs"] == ("not as the coach expected", "No seconds burned")
+    assert verdicts["xpts"] == ("not as the coach expected", "Same expected points")
 
 
 def test_an_estimate_is_signed_rounded_and_never_minus_zero():
