@@ -1,8 +1,9 @@
-"""Tests for scripts/wind_html.py: the page's payload equals the reports it names, and the build
-refuses, rather than writes, a page whose numbers disagree with their sources (B4).
+"""Tests for scripts/wind_html.py: the page's payload equals the reports it names, the build
+refuses, rather than writes, a page whose numbers or words disagree with their sources, and the
+page says the README's phrases verbatim (20q, step 3).
 
-Each refusal test spoils one source file in a copy of `reports/` and expects the guard that
-watches it to fire: a guard no mutation can trip has checked nothing (lesson 4).
+Each refusal test spoils one source file in a copy of `reports/` (or one phrase) and expects the
+guard that watches it to fire: a guard no mutation can trip has checked nothing (lesson 4).
 """
 
 from __future__ import annotations
@@ -10,7 +11,6 @@ from __future__ import annotations
 import json
 import re
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -20,24 +20,30 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from chain_links import CHAIN, estimate_text  # noqa: E402
 from wind_html import (  # noqa: E402
+    PAGE_PHRASES,
+    README,
     SOURCES,
     TEMPLATE,
     Refused,
     assemble,
+    build,
+    check_phrases,
+    fixed_commit,
     inlined_block,
     payload,
     players,
     prove_loads,
     vendored,
 )
-from wind_scenes import paired_means  # noqa: E402
 
 REPORTS = ROOT / "reports"
 VENDOR = ROOT / "vendor" / "three"
 PLAYERS = ROOT / "vendor" / "players"
 #: B4's acceptance: no number with a decimal point and a unit typed in the template.
-TYPED = re.compile(r"[0-9]+\.[0-9]+ ?(%|ft)")
+TYPED = re.compile(r"[0-9]+\.[0-9]+ ?(%|ft\b|s\b)")
+SUMMARY = "near_help_effect_summary.csv"
 
 
 @pytest.fixture(scope="module")
@@ -55,248 +61,184 @@ def reports(tmp_path: Path) -> Path:
     return out
 
 
-def _scene0() -> dict:
-    return json.loads((REPORTS / "wind_scenes.json").read_text(encoding="utf-8"))["scenes"][0]
+def _summary_row(measure: str) -> pd.Series:
+    s = pd.read_csv(REPORTS / SUMMARY)
+    return s[(s["stratum"] == "all") & (s["measure"] == measure)].iloc[0]
 
 
-def test_the_payload_rows_are_the_csv_rows(built):
-    summary = pd.read_csv(REPORTS / "second_help_summary.csv")
-    for row in built["summary"]:
-        want = summary[(summary["horizon"] == row["horizon"])
-                       & (summary["helped"] == row["helped"])]
-        assert len(want) == 1
-        for column in ("nearest_helper", "left_open_share", "mean_diff", "ci_high", "n_drives"):
-            assert row[column] == pytest.approx(want.iloc[0][column], abs=1e-12)
-    contrast = pd.read_csv(REPORTS / "second_help_contrast.csv")
-    assert [r["contrast_ci_high"] for r in built["contrast"]] == pytest.approx(
-        contrast["contrast_ci_high"].tolist(), abs=1e-12)
-    passes = pd.read_csv(REPORTS / "second_help_pass.csv")
-    assert built["pass"]["n_to_left"] == passes[passes["helped"]].iloc[0]["n_to_left"]
-    closeouts = pd.read_csv(REPORTS / "second_help_closeouts.csv")
-    landed = closeouts[closeouts["helped"] & closeouts["receiver_is_left"]].iloc[0]
-    assert built["closeouts"]["n"] == landed["n"]
-    league = pd.read_csv(REPORTS / "help_sensitivity.csv")
-    row = league[(league["horizon_s"] == 1.0) & (league["help_ft"] == 4.0)].iloc[0]
-    assert built["league"]["share_with_helper"] == pytest.approx(row["share_with_helper"],
-                                                                 abs=1e-12)
-    assert built["vectors"]["n"] == len(pd.read_csv(REPORTS / "help_vectors.csv"))
-    table = pd.read_csv(REPORTS / "help_table.csv")
-    assert built["table"]["status"] == table["status"].value_counts().to_dict()
+def _reading(low: float, high: float, sign: int) -> str:
+    """The README's rule, written again here: SUPPORTS if the interval clears 0 the expected
+    way, AGAINST if the other way, OPEN otherwise."""
+    if low > 0 or high < 0:
+        return "SUPPORTS" if (low > 0) == (sign > 0) else "AGAINST"
+    return "OPEN"
 
 
-def test_the_near_rows_are_the_csv_rows(built):
+def test_the_chain_rows_are_the_csv_rows(built):
+    """Each link's estimate, interval and n are the summary's `all` row in the unit drawn; its
+    reading is recomputed from the interval; its estimate text is chain_links's."""
+    assert [r["measure"] for r in built["chain"]] == [c[0] for c in CHAIN]
+    for r, (measure, _, scale, _, sign, *_, dec, suffix) in zip(built["chain"], CHAIN, strict=True):
+        row = _summary_row(measure)
+        for key, col in (("diff", "diff"), ("low", "ci_low"), ("high", "ci_high")):
+            assert r[key] == pytest.approx(row[col] * scale, abs=1e-12)
+            assert r["raw"][col] == pytest.approx(row[col], abs=1e-12)
+        assert (r["n_committed"], r["n_ref"]) == (row["n_committed"], row["n_ref"])
+        assert r["state"] == _reading(row["ci_low"], row["ci_high"], sign)
+        if isinstance(row["reading"], str):  # the three fixed before computing carry one
+            assert r["state"] == row["reading"]
+        assert r["estimate"] == estimate_text(row["diff"] * scale, row["ci_low"] * scale,
+                                              row["ci_high"] * scale, dec, suffix)
+        assert (r["src"], r["row"]) == (SUMMARY, f"stratum=all;measure={measure}")
+    assert [r["state"] for r in built["chain"]] == ["SUPPORTS", "SUPPORTS", "OPEN", "OPEN", "OPEN"]
+
+
+def test_the_drive_panel_and_the_claim_are_the_csv_rows(built):
+    effect = pd.read_csv(REPORTS / "near_help_effect.csv").set_index("drive_id")
+    scenes = json.loads((REPORTS / "help_scenes.json").read_text(encoding="utf-8"))
+    for kind in ("hook", "contrast"):
+        drive = scenes[kind]["drive_id"]
+        got = built["drives"][drive]
+        for col in ("passes", "secs", "clock", "three", "xpts", "open"):
+            assert got[col] == pytest.approx(effect.loc[drive, col], abs=1e-12)
+        assert got["row"] == f"drive_id={drive}"
+    for measure, got in built["effects"].items():
+        row = _summary_row(measure)
+        for col in ("committed", "ref", "diff", "ci_low", "ci_high", "n_committed", "n_ref"):
+            assert got[col] == pytest.approx(row[col], abs=1e-12)
+    assert built["games"]["value"] == effect["game"].nunique() == 10
+    assert built["words"] == {"games": "ten", "per_pass": "five", "tenth": "tenth"}
+
+
+def test_the_why_and_the_limits_are_their_csv_cells(built):
     kinds = pd.read_csv(REPORTS / "help_kinds_summary.csv")
-    primary = kinds[kinds["variant"] == "primary"]
-    assert len(built["near"]["rows"]) == 6
-    for row in built["near"]["rows"]:
-        want = primary[(primary["measure"] == "paired_diff") & (primary["kind"] == row["kind"])
-                       & np.isclose(primary["horizon"], row["horizon"])]
-        assert len(want) == 1
-        for column in ("n", "mean", "ci_high", "nearest_helper"):
-            assert row[column] == pytest.approx(want.iloc[0][column], abs=1e-12)
-    for row in built["near"]["contrast"]:
-        want = primary[(primary["measure"] == "contrast") & (primary["kind"] == "near_committed")
-                       & np.isclose(primary["horizon"], row["horizon"])]
-        assert row["mean"] == pytest.approx(want.iloc[0]["mean"], abs=1e-12)
-        assert row["frames"] == round(row["horizon"] * 25)
-    assert built["near"]["counts"] == {"resolved": 618, "long": 7}
-    grid = pd.read_csv(REPORTS / "near_sensitivity.csv")
-    assert built["near"]["grid"] == {"n": len(grid), "absent": sum(grid["reading"] == "ABSENCE")}
-    robust = pd.read_csv(REPORTS / "near_robustness.csv")
-    cluster = robust[(robust["check"] == "game_cluster") & (robust["group"] == "committed")
-                     & np.isclose(robust["horizon"], 1.52)].iloc[0]
-    assert built["near"]["checks"]["game_cluster"]["ci_high"] == pytest.approx(cluster["ci_high"])
-
-
-def test_the_counted_sentences_are_counted_from_their_csv(built):
-    """The robustness, per-game and provider sentences are counts the build makes: recounted
-    here by a second route so a wrong filter in the build cannot agree with itself."""
-    sweep = pd.read_csv(REPORTS / "second_help_contrast_sensitivity.csv")
-    bounds = zip(sweep["contrast_ci_low"], sweep["contrast_ci_high"], strict=True)
-    contain = sum(lo <= 0 <= hi for lo, hi in bounds)
-    assert (built["sweep"]["contain"], built["sweep"]["n"]) == (contain, len(sweep))
-    games = pd.read_csv(REPORTS / "second_help_by_game.csv")
-    rows = [r for r in games.itertuples() if r.horizon == 38 and r.helped]
-    assert built["by_game"] == {"n": len(rows),
-                                "negative_by_drive": sum(r.median_diff < 0 for r in rows),
-                                "negative_by_pairs": sum(r.median_diff_pairs < 0 for r in rows)}
+    claim = kinds[(kinds["measure"] == "paired_diff") & (kinds["kind"] == "near_committed")
+                  & (kinds["variant"] == "primary") & np.isclose(kinds["horizon"], 1.52)].iloc[0]
+    for col in ("mean", "ci_low", "ci_high", "nearest_helper"):
+        assert built["why"]["claim"][col] == pytest.approx(claim[col], abs=1e-12)
+    clear = pd.read_csv(REPORTS / "man_left_clearance.csv")
+    level = clear[(clear["quantity"] == "level") & np.isclose(clear["horizon"], 1.52)].iloc[0]
+    assert built["why"]["level"]["diff"] == pytest.approx(level["diff"], abs=1e-12)
+    # the mirror and the depth, recounted here by a second route
     table = pd.read_csv(REPORTS / "help_table.csv")
     left = table[(table["status"] == "ok") & (table["provider_direction"] == "left")]
-    assert built["table"]["direction"]["left"] == {"n": len(left),
-                                                   "agree": int((left["flip"] == 1).sum())}
+    agree = (left["flip"] == 1).mean()
+    assert built["limits"]["direction"]["left"]["value"] == pytest.approx(agree)
+    effect = pd.read_csv(REPORTS / "near_help_effect.csv")
+    deeper = effect.groupby("group")["progress"].mean()
+    assert built["limits"]["progress"]["committed"]["value"] == pytest.approx(deeper["committed"])
+    assert built["limits"]["count"]["long"]["n"] == 7
 
 
-def test_the_strip_is_every_helped_drive_and_places_each_scene_as_the_json_does(built):
-    means = paired_means(pd.read_csv(REPORTS / "near_committed_pairs.csv"))
-    assert built["strip"]["means"] == pytest.approx(means.tolist())
-    for scene in built["scenes"]["scenes"]:
-        among = scene["paired_mean_1_5s_among_helped"]
-        assert len(built["strip"]["means"]) == among["n_helped"]
-        assert float(np.median(built["strip"]["means"])) == pytest.approx(among["median"])
+def _edit(reports: Path, name: str, where: dict, col: str, value) -> None:
+    df = pd.read_csv(reports / name)
+    hit = np.ones(len(df), dtype=bool)
+    for k, v in where.items():
+        hit &= np.isclose(df[k], v) if isinstance(v, float) else (df[k] == v).to_numpy()
+    assert hit.sum() == 1, (name, where)
+    df.loc[hit, col] = value
+    df.to_csv(reports / name, index=False)
 
 
-def _bar(reports: Path) -> None:
-    pairs = pd.read_csv(reports / "near_committed_pairs.csv")
-    scene = _scene0()
-    hit = ((pairs["drive_id"] == scene["drive_id"]) & (pairs["horizon"] == 38)
-           & (pairs["def_slot"] == scene["roles"]["others"][0] - 5))
-    pairs.loc[hit, ["to_left", "placebo"]] += 0.5  # both: the drive's mean, so the strip, holds
-    pairs.to_csv(reports / "near_committed_pairs.csv", index=False)
+def _all(measure: str) -> dict:
+    return {"stratum": "all", "measure": measure}
 
 
-def _strip(reports: Path) -> None:
-    pairs = pd.read_csv(reports / "near_committed_pairs.csv")
-    other = pairs[pairs["helped"] & (pairs["horizon"] == 38)
-                  & (pairs["drive_id"] != _scene0()["drive_id"])]["drive_id"].iloc[0]
-    pairs[pairs["drive_id"] != other].to_csv(reports / "near_committed_pairs.csv", index=False)
+def _hook_id() -> str:
+    scenes = json.loads((REPORTS / "help_scenes.json").read_text(encoding="utf-8"))
+    return scenes["hook"]["drive_id"]
 
 
-def _nearest(reports: Path) -> None:
-    drives = pd.read_csv(reports / "near_committed_drives.csv")
-    drives.loc[drives["drive_id"] == _scene0()["drive_id"], "nearest_who_38"] = "third"
-    drives.to_csv(reports / "near_committed_drives.csv", index=False)
+SPOILS = {
+    "reading": (lambda r: _edit(r, SUMMARY, _all("passes"), "reading", "OPEN"), "reading OPEN"),
+    "outside": (lambda r: _edit(r, SUMMARY, _all("rim"), "diff", -0.5), "outside its interval"),
+    "rim": (lambda r: _edit(r, SUMMARY, _all("rim"), "ci_high", 0.01),
+            "The help takes away the rim"),
+    "value": (lambda r: _edit(r, SUMMARY, _all("xpts"), "ci_low", 0.005),
+              "And it does not take away value"),
+    "both_groups": (lambda r: _edit(r, SUMMARY, _all("secs"), "ref", 3.6), "in both groups"),
+    "three": (lambda r: _edit(r, SUMMARY, _all("three"), "ci_low", -0.01),
+              "turns into a three"),
+    "missing": (lambda r: _edit(r, SUMMARY, _all("open"), "n_ref", np.nan), "n_ref is missing"),
+    "why": (lambda r: _edit(r, "help_kinds_summary.csv",
+                            {"measure": "paired_diff", "kind": "near_committed",
+                             "variant": "primary", "horizon": 1.52}, "ci_low", 0.01),
+            "moves toward the man left more"),
+    "bound": (lambda r: _edit(r, "help_kinds_summary.csv",
+                              {"measure": "scale", "variant": "one_rotates", "horizon": 1.52},
+                              "mean", 0.05), "does not rule out one rotation"),
+    "open": (lambda r: _edit(r, "near_help_effect.csv", {"drive_id": _hook_id()}, "open", 3.8),
+             "tracked"),
+    "release": (lambda r: _edit(r, "near_help_effect.csv", {"drive_id": _hook_id()}, "secs",
+                                4.24), "the release at"),
+    "pass": (lambda r: _edit(r, "near_pass.csv", {"measure": "after_pass", "who": "three",
+                                                  "group": "committed"}, "reading", "ABSENCE"),
+             "too few to measure"),
+    "clearance": (lambda r: _edit(r, "man_left_clearance.csv",
+                                  {"quantity": "level", "horizon": 1.52}, "ci_low_diff", 0.01),
+                  "no more open"),
+    "deeper": (lambda r: _edit(r, "near_help_effect.csv", {"drive_id": _hook_id()}, "progress",
+                               -5000.0), "go deeper"),
+}
 
 
-def _clearance(reports: Path) -> None:
-    drives = pd.read_csv(reports / "near_committed_drives.csv")
-    drives.loc[drives["drive_id"] == _scene0()["drive_id"], "left_clear_38"] += 0.1
-    drives.to_csv(reports / "near_committed_drives.csv", index=False)
+def _undetected(reports: Path) -> None:
+    path = reports / "help_scenes.json"
+    scenes = json.loads(path.read_text(encoding="utf-8"))
+    scenes["contrast"]["detected"][10][scenes["contrast"]["roles"]["story"][0]] = 0
+    path.write_text(json.dumps(scenes), encoding="utf-8")
 
 
-def _contrast(reports: Path) -> None:
-    contrast = pd.read_csv(reports / "second_help_contrast.csv")
-    contrast.loc[contrast["horizon"] == 38, "contrast_ci_low"] = 0.01
-    contrast.to_csv(reports / "second_help_contrast.csv", index=False)
+SPOILS["undetected"] = (_undetected, "(D2)")
 
 
-def _near_committed(reports: Path) -> None:
-    kinds = pd.read_csv(reports / "help_kinds_summary.csv")
-    kinds.loc[(kinds["measure"] == "paired_diff") & (kinds["kind"] == "near_committed")
-              & (kinds["variant"] == "primary") & (kinds["horizon"] == 1.0), "ci_low"] = 0.01
-    kinds.to_csv(reports / "help_kinds_summary.csv", index=False)
-
-
-def _near_below(reports: Path) -> None:
-    kinds = pd.read_csv(reports / "help_kinds_summary.csv")
-    kinds.loc[(kinds["measure"] == "paired_diff") & (kinds["kind"] == "near_committed")
-              & (kinds["variant"] == "primary") & (kinds["horizon"] == 2.0), "ci_high"] = -0.01
-    kinds.to_csv(reports / "help_kinds_summary.csv", index=False)
-
-
-def _near_scale(reports: Path) -> None:
-    kinds = pd.read_csv(reports / "help_kinds_summary.csv")
-    kinds.loc[(kinds["measure"] == "scale") & (kinds["variant"] == "one_rotates"), "mean"] = 0.05
-    kinds.to_csv(reports / "help_kinds_summary.csv", index=False)
-
-
-def _near_grid(reports: Path) -> None:
-    grid = pd.read_csv(reports / "near_sensitivity.csv")
-    grid.loc[0, "reading"] = "ROTATION"
-    grid.to_csv(reports / "near_sensitivity.csv", index=False)
-
-
-def _near_robust(reports: Path) -> None:
-    robust = pd.read_csv(reports / "near_robustness.csv")
-    hit = ((robust["check"] == "leave_one_out") & (robust["group"] == "committed")
-           & (robust["horizon"] == 1.52))
-    robust.loc[robust.index[hit][0], "ci_low"] = 0.01
-    robust.to_csv(reports / "near_robustness.csv", index=False)
-
-
-def _near_reference(reports: Path) -> None:
-    kinds = pd.read_csv(reports / "help_kinds_summary.csv")
-    kinds.loc[(kinds["measure"] == "paired_diff") & (kinds["kind"] == "near_committed_ref")
-              & (kinds["variant"] == "primary") & (kinds["horizon"] == 2.0), "ci_high"] = -0.01
-    kinds.to_csv(reports / "help_kinds_summary.csv", index=False)
-
-
-def _near_reading(reports: Path) -> None:
-    kinds = pd.read_csv(reports / "help_kinds_summary.csv")
-    kinds["reading"] = kinds["reading"].replace("ABSENCE", "INCONCLUSIVE")
-    kinds.to_csv(reports / "help_kinds_summary.csv", index=False)
-
-
-def _rotator(reports: Path) -> None:
-    rot = pd.read_csv(reports / "near_rotator.csv")
-    rot.loc[(rot["rotator"] == "R2") & (rot["group"] == "committed")
-            & (rot["horizon"] == 1.52), "reading"] = "ROTATION"
-    rot.to_csv(reports / "near_rotator.csv", index=False)
-
-
-def _pass(reports: Path) -> None:
-    passed = pd.read_csv(reports / "near_pass.csv")
-    passed.loc[(passed["measure"] == "after_pass") & (passed["who"] == "three")
-               & (passed["group"] == "committed"), "reading"] = "ABSENCE"
-    passed.to_csv(reports / "near_pass.csv", index=False)
-
-
-def _corner(reports: Path) -> None:
-    rates = pd.read_csv(reports / "help_base_rate.csv")
-    rates.loc[(rates["grouping"] == "y_band") & (rates["group"] == "18-inf"), "rate_high"] = 0.05
-    rates.to_csv(reports / "help_base_rate.csv", index=False)
-
-
-def _field(reports: Path) -> None:
-    field = pd.read_csv(reports / "help_field.csv")
-    field.loc[field["mean_dx"].isna().idxmax(), "mean_dx"] = 1.0
-    field.to_csv(reports / "help_field.csv", index=False)
-
-
-def _not_finite(reports: Path) -> None:
-    passes = pd.read_csv(reports / "second_help_pass.csv")
-    passes.loc[passes["helped"], "left_clear_when_got_it"] = np.nan
-    passes.to_csv(reports / "second_help_pass.csv", index=False)
-
-
-@pytest.mark.parametrize(("spoil", "says"), [
-    (_bar, "to_left at frame 38"),
-    (_strip, "helped drives"),
-    (_nearest, "would name"),
-    (_clearance, "left_clear_38"),
-    (_contrast, "every interval contains 0"),
-    (_near_committed, "no more than toward the others"),
-    (_near_below, "every interval holds 0"),
-    (_near_reference, "sits on the placebo"),
-    (_near_reading, "reading of the committed near help"),
-    (_near_scale, "does not rule out one rotation"),
-    (_near_grid, "do not read ABSENCE"),
-    (_near_robust, "lies above 0 at 1.5 s"),
-    (_rotator, "R2's pre-registered reading is ROTATION"),
-    (_pass, "the page states a limit"),
-    (_corner, "too few to say"),
-    (_field, "MIN_WEIGHT"),
-    (_not_finite, "left_clear_when_got_it"),
-])
-def test_the_build_refuses_a_source_that_disagrees(reports, spoil, says):
+@pytest.mark.parametrize("name", list(SPOILS))
+def test_the_build_refuses_a_source_that_disagrees(reports, name):
+    spoil, says = SPOILS[name]
     payload(reports)  # the untouched copy builds
     spoil(reports)
     with pytest.raises(Refused, match=re.escape(says)):
         payload(reports)
 
 
+def test_every_phrase_stands_in_the_readme_and_the_built_page(built):
+    template = TEMPLATE.read_text(encoding="utf-8")
+    code, _ = vendored(VENDOR, template)
+    page = assemble(template, built, code, players(PLAYERS, template)[0])
+    readme = README.read_text(encoding="utf-8")
+    check_phrases(page, readme)
+    assert all(p in readme and p in page for p in PAGE_PHRASES)
+    assert len(PAGE_PHRASES) >= 20
+
+
+@pytest.mark.parametrize("phrase", ["The help takes away the rim",
+                                    "is not a strict pre-registration: the earlier probe used "
+                                    "the same data"])
+def test_a_dropped_phrase_is_refused(tmp_path, phrase):
+    """The phrase taken out of the template stops the build; so does a README that drops it."""
+    template = TEMPLATE.read_text(encoding="utf-8")
+    assert template.count(phrase) >= 1
+    with pytest.raises(Refused, match="the page does not say"):
+        build(REPORTS, README, VENDOR, PLAYERS, template.replace(phrase, "a phrase of our own"))
+    readme = tmp_path / "README.md"
+    readme.write_text(README.read_text(encoding="utf-8").replace(phrase, "words of our own"),
+                      encoding="utf-8")
+    with pytest.raises(Refused, match="README.md no longer says"):
+        build(REPORTS, readme, VENDOR, PLAYERS)
+
+
+def test_the_fixed_commit_is_the_one_the_readme_cites():
+    readme = README.read_text(encoding="utf-8")
+    sha = fixed_commit(readme)
+    assert re.fullmatch(r"[0-9a-f]{7,12}", sha) and f"`{sha}`" in readme
+    with pytest.raises(Refused, match="does not cite"):
+        fixed_commit(readme.replace(sha, "0000000"))
+
+
 def test_the_template_types_no_number_with_a_unit():
     assert TYPED.search("the helper moves 5.5 ft")  # the pattern itself can fire
-    assert TYPED.search("58.3 %")
+    assert TYPED.search("58.3 %") and TYPED.search("it comes 3.47 s after")
     assert TYPED.findall(TEMPLATE.read_text(encoding="utf-8")) == []
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not on the PATH")
-def test_the_drive_is_called_typical_only_inside_the_quartiles():
-    """The words after "This drive sits at percentile N", run from the template's own rule: inside
-    25..75 a typical one, outside it "not typical" on the side it lies. The rule before
-    2026-10-31 (split at 50) called scene 0's percentile 54 "less clear than most, not typical"."""
-    template = TEMPLATE.read_text(encoding="utf-8")
-    rule = re.search(r"^const QUARTILE = .*?^function standing\(pct\) \{.*?^\}$", template,
-                     re.M | re.S)
-    assert rule
-    pcts = [0, 10, 24, 25, 50, 54, 75, 76, 90, 100]
-    run = rule.group(0) + f"\nconsole.log(JSON.stringify({pcts}.map(standing)));"
-    out = subprocess.run(["node", "-e", run], capture_output=True, text=True, check=True).stdout
-    said = dict(zip(pcts, json.loads(out), strict=True))
-    typical = "in the middle half, a typical one."
-    assert all(said[p] == typical for p in (25, 50, 54, 75))
-    assert all(said[p] == "clearer than most, not typical." for p in (0, 10, 24))
-    assert all(said[p] == "less clear than most, not typical." for p in (76, 90, 100))
 
 
 def test_the_vendored_three_is_the_pinned_file_and_exports_what_the_page_uses(tmp_path):
@@ -363,7 +305,7 @@ def test_the_page_loads_nothing_from_the_network(built):
     template = TEMPLATE.read_text(encoding="utf-8")
     code, _ = vendored(VENDOR, template)
     page = assemble(template, built, code, players(PLAYERS, template)[0])
-    loads =r"<script[^>]*\bsrc=|<link\b|<img\b|<iframe\b|@import|url\(\s*['\"]?https?:"
+    loads = r"<script[^>]*\bsrc=|<link\b|<img\b|<iframe\b|@import|url\(\s*['\"]?https?:"
     assert not re.search(loads, page)
     linked = set(re.findall(r"""\b(?:src|href|action)\s*=\s*["'](https?:[^"']*)""", page))
     # a link to click, not a load

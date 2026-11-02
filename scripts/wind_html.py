@@ -1,30 +1,39 @@
-"""The second entry's page: one drive in 3D, the measure from above (B4).
+"""The entry's page: two drives in 3D, then measured from above, in the README's own words.
 
-Usage: uv run python scripts/wind_html.py [--reports DIR] [--vendor DIR] [--out FILE]
+Usage: uv run python scripts/wind_html.py [--reports DIR] [--readme FILE] [--vendor DIR]
+                                          [--players DIR] [--out FILE]
 
-The spec is `tasks/wind_page.md`, the storyboard Javier accepted. The page opens on the drive of
-figure 1 from a broadcast camera behind the basket, plays it at half speed with no click, then
-rises to the top-down view, where every measure is shown: the three other defenders beside
-their placebo, who covers the man the helper left, and the result over all drives. The league
-wind and the limits follow. Nothing numeric exists while the camera is not straight down.
+The spec is `tasks/wind_page.md` (its 20q block supersedes sections 0, 3 and 5). The page opens
+on the README's figure 2 drive (the hook: a near help, a kick-out, a three) from a broadcast
+camera behind the basket, plays it from the drive's start to the three's release in slow motion
+with no click, then rises to the top-down view in figure 2's layout. Next drive is the contrast,
+a drive where the nearest defender stays home and the shot comes at the rim. Over the stage in
+plan, each drive's own passes, seconds, shot clock, three and expected points beside its group's
+means; below, the claim, the coach's chain (figure 1) with its readings recomputed from the
+intervals, the why and the limits, all in the README's words. Nothing numeric is drawn while the
+camera is not straight down.
 
-Every number on the page arrives in the payload below, and every value in the payload is read
-off a `reports/*.csv`, off `reports/wind_scenes.json` or off a frozen constant in `scbasket`
-(lesson 1). The template types none of them. Before writing, the build refuses on the guards of
-the storyboard's section 1, so the page cannot quote a table that disagrees with the scenes it
-draws: the per-drive means of the committed near helps (the scenes' population since
-2026-10-30) are recomputed from `near_committed_pairs.csv` (`scripts/help_kinds.py`) with the
-same function `wind_scenes.py` used, each scene's bars and nearest defender at 1.5 s are held to the
-CSV rows of its drive, and each sentence that states a result is held to the rows behind it.
+Every number on the page arrives in the payload below, each value read off a `reports/*.csv`,
+`reports/help_scenes.json`, a frozen constant of `scbasket` or git (lesson 1); the template
+types none of them. Before writing, the build refuses:
+
+  - a scene that disagrees with `near_help_effect.csv` (its seconds, its shot clock, its group,
+    the tracked distance at the shot against `open`), or whose story players are not detected
+    on every frame to the shot (D2);
+  - a chain row whose CSV reading is not the one its interval gives, or whose estimate lies
+    outside its interval;
+  - a README sentence the page repeats that the CSVs no longer make true (the rim taken away,
+    a pass added, no time and no value taken, the three; the why's absence and its bound);
+  - a phrase of `PAGE_PHRASES` that README.md or the built page does not say verbatim.
 
 three.js is vendored at one pinned release in `vendor/three/` with its MIT licence and inlined
-here, behind a two-line `module.exports` shim (section 8). Its hash is checked against
-`vendor/three/README`, every `THREE.<name>` the template uses must be exported by it, and, when
-`node` is on the PATH, the exact inlined block is run once in a bare context to prove it loads.
-No CDN, no font, no request leaves the page.
+here, behind a two-line `module.exports` shim. Its hash is checked against `vendor/three/README`,
+every `THREE.<name>` the template uses must be exported by it, and, when `node` is on the PATH,
+the exact inlined block is run once in a bare context to prove it loads. No CDN, no font, no
+request leaves the page.
 
-The players' body (B4b) is Quaternius' CC0 mannequin, trimmed and vendored in `vendor/players/`
-with its licence and the trim script; it is inlined as base64 at `/*PLAYERS*/` after its hash is
+The players' body is Quaternius' CC0 mannequin, trimmed and vendored in `vendor/players/` with
+its licence and the trim script; it is inlined as base64 at `/*PLAYERS*/` after its hash is
 checked against `vendor/players/README` and its glTF is checked to hold every clip and bone the
 template names, so a different file cannot be drawn silently.
 
@@ -47,18 +56,16 @@ from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from _record import freeze_commits
-from wind_scenes import paired_means, place_in
+from chain_links import CHAIN, chain_rows, nice_limit
+from near_help_effect import PRIMARY
 
 from scbasket.court import FIBA
-from scbasket.frames import N_SIDE
-from scbasket.help_kinds import NEAR_STAY_FT, NEAR_STEP_FT, OUTCOME_FRAMES
-from scbasket.rotation import HEADLINE_HORIZON, NEAREST_WHO, ROTATION_HORIZONS
-from scbasket.wind import HELP_FT, MIN_WEIGHT, OPEN_FT, RATE_MIN_WEIGHT
+from scbasket.help_kinds import BEAT_FRAMES, MOVE_FRAMES
 
 ROOT = Path(__file__).resolve().parents[1]
+README = ROOT / "README.md"
 TEMPLATE = Path(__file__).with_name("wind_template.html")
 PAYLOAD = "/*PAYLOAD*/"
 THREE = "/*THREE*/"
@@ -74,44 +81,66 @@ FORBIDDEN_IN_SCRIPT = ("</script", "<script", "<!--", PAYLOAD, THREE, PLAYERS)
 GLB_MAGIC, GLB_JSON = b"glTF", 0x4E4F534A
 PLAYER_NAMES = ("upperarm_r", "upperarm_l", "lowerarm_r", "lowerarm_l", "hand_r", "hand_l")
 
-#: How far a scene may be from the CSV row it is held to, in feet (the JSON's coordinates
-#: ship rounded to 3 decimals, which moves a distance by far less than this).
-TOLERANCE_FT = 0.01
+#: How far the tracked shooter-to-defender distance at the shot may be from `open` in
+#: `near_help_effect.csv` (help_scenes.py's own tolerance), feet; seconds and shot clock are
+#: written at full precision on both sides.
+OPEN_TOLERANCE_FT, SECS_TOLERANCE = 0.05, 1e-6
+#: The script that fixed the coach's expectation; its first commit is the one the README cites.
+FIXED_FILE = "scripts/near_help_effect.py"
+#: Small counts the README spells out, and the bound as a share of one rotation (check_readme).
+WORDS = {3: "three", 5: "five", 10: "ten"}
+ORDINALS = {10: "tenth"}
+#: The columns the page reads of a drive's row and of a measure's `all` row.
+DRIVE_COLS = ("passes", "secs", "clock", "three", "xpts", "open")
+EFFECT_COLS = ("committed", "ref", "diff", "ci_low", "ci_high", "n_committed", "n_ref")
 
 #: Every file the page is built from, with the script that writes it.
 SOURCES = {
-    "wind_scenes.json": "wind_scenes",
-    "near_committed_pairs.csv": "help_kinds",
-    "near_committed_drives.csv": "help_kinds",
+    "help_scenes.json": "help_scenes",
+    "near_help_effect.csv": "near_help_effect",
+    "near_help_effect_summary.csv": "near_help_effect",
     "help_kinds_summary.csv": "help_kinds",
-    "near_sensitivity.csv": "near_robustness",
-    "near_robustness.csv": "near_robustness",
-    "near_rotator.csv": "near_robustness",
+    "man_left_clearance.csv": "man_left_clearance",
     "near_pass.csv": "near_robustness",
-    "second_help_summary.csv": "second_help",
-    "second_help_contrast.csv": "second_help",
-    "second_help_contrast_sensitivity.csv": "second_help",
-    "second_help_by_game.csv": "second_help",
-    "second_help_pass.csv": "second_help",
-    "second_help_closeouts.csv": "second_help",
-    "help_sensitivity.csv": "help_wind",
-    "help_base_rate.csv": "help_wind",
-    "help_vectors.csv": "help_wind",
+    "hmm_matchups_summary.csv": "hmm_matchups",
     "help_table.csv": "help_wind",
-    "help_field.csv": "help_wind",
 }
 
-#: The wind map's orange bands, the helper rate per defender. A copy of `RATE_LEVELS` in
-#: `scripts/help_figures.py`, which cannot be imported without matplotlib: the page's key has
-#: to read like the map's.
-RATE_LEVELS = (0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 1.0)
-
-#: The league row of `help_sensitivity.csv` the page quotes: the entry's helper definition.
-LEAGUE_HORIZON_S, LEAGUE_HELP_FT = 1.0, 4.0
+#: The phrases the page says in the README's own words (lesson 2): each must stand verbatim in
+#: README.md and in the built page, or the build refuses. Number-free, so a phrase is one
+#: literal of the template and not a value the payload fills in.
+PAGE_PHRASES = (
+    "What does a help take away?",
+    "the off-ball defender nearest the ball can step in",
+    "Coaches expect that help to take away the easy shot",
+    "make the attack work for the next one: more passes, more seconds off the clock, a worse shot",
+    "We fixed that expectation in git before computing it",
+    "SkillCorner games of the Liga ACB",
+    "drives where the near helper steps in and does not go back, against",
+    "The help takes away the rim",
+    "adds a pass in about one drive in",
+    "It does not take away time",
+    "And it does not take away value",
+    "the provider's shot score checked as a make probability",
+    "The rim attempt turns into a three, and the drive is worth the same.",
+    "The coach's chain: near help minus stays home",
+    "and no link after that holds",
+    "The help leaves a man: the attacker the helper guarded at the start.",
+    "none of them, on average, moves toward the man left more than toward the others",
+    "Coaches teach the cover on the pass",
+    "One drive, by rule: the first help, in game order, whose first shot is a three after a "
+    "kick-out.",
+    "Long help (the defender farthest from the ball jumps into the drive's path)",
+    "a hidden Markov model after Franks et al.",
+    "The frame mirrors by the handler's lateral motion",
+    "An association, not a shown effect",
+    "is not a strict pre-registration: the earlier probe used the same data",
+    "is an earlier rebound study",
+)
 
 
 class Refused(SystemExit):
-    """The build will not write a page whose numbers disagree with their sources."""
+    """The build will not write a page whose numbers or words disagree with their sources."""
 
     def __init__(self, why: str) -> None:
         super().__init__(f"refused: {why}")
@@ -138,79 +167,20 @@ def one(table: pd.DataFrame, what: str) -> dict:
     return records(table)[0]
 
 
-def nearest(xy: np.ndarray, roles: dict) -> tuple[str, float]:
-    """Who of the five defenders is nearest to the man left at one frame, and how far, named
-    as `scbasket.rotation` names it ("helper", "handler_def" or "third")."""
-    gaps = np.linalg.norm(xy[N_SIDE:] - xy[roles["left"]], axis=1)
-    slot = N_SIDE + int(np.argmin(gaps))
-    who = {roles["helper"]: "helper", roles["handler_def"]: "handler_def"}.get(slot, "third")
-    if who not in NEAREST_WHO:
-        raise Refused(f"unknown nearest role {who}")
-    return who, float(gaps.min())
-
-
-def check_scenes(scenes: dict, pairs: pd.DataFrame, drives: pd.DataFrame) -> pd.Series:
-    """Section 1's guards on the four scenes; returns the per-drive means of the strip.
-
-    The strip is recomputed from `near_committed_pairs.csv` with `wind_scenes.paired_means`, the
-    function that placed each scene, so its n, median and every percentile must equal the
-    JSON's. Each scene's three bars at the headline frame must equal the CSV's rows for its
-    drive, and its nearest defender at 1.5 s must be the one `near_committed_drives.csv` names.
-    """
-    t = scenes["headline_frame"]
-    if t != HEADLINE_HORIZON:
-        raise Refused(f"wind_scenes.json headline_frame {t}, scbasket {HEADLINE_HORIZON}")
-    means = paired_means(pairs, t)
-    by_id = drives.set_index("drive_id")
-    at_t = pairs[(pairs["horizon"] == t) & pairs["helped"]].set_index(["drive_id", "def_slot"])
-    for scene in scenes["scenes"]:
-        name, roles = scene["drive_id"], scene["roles"]
-        placed = place_in(scene["paired_mean_1_5s"], means)
-        stored = scene["paired_mean_1_5s_among_helped"]
-        if placed["n_helped"] != stored["n_helped"]:
-            raise Refused(f"{name}: the strip has {placed['n_helped']} helped drives, the JSON "
-                          f"{stored['n_helped']}: rerun scripts/wind_scenes.py")
-        for key in ("median", "percentile"):
-            if not math.isclose(placed[key], stored[key], abs_tol=1e-9):
-                raise Refused(f"{name}: the strip's {key} is {placed[key]:.4f}, the JSON's "
-                              f"{stored[key]:.4f}: rerun scripts/wind_scenes.py")
-        if name not in means.index or abs(means[name] - scene["paired_mean_1_5s"]) > TOLERANCE_FT:
-            raise Refused(f"{name}: its paired mean in near_committed_pairs.csv does not equal "
-                          f"the scene's {scene['paired_mean_1_5s']:+.3f}")
-        for i, slot in enumerate(roles["others"]):
-            key = (name, slot - N_SIDE)
-            if key not in at_t.index:
-                raise Refused(f"{name}: no near_committed_pairs.csv row for def_slot {key[1]}")
-            row = at_t.loc[key]
-            for column in ("to_left", "placebo"):
-                if abs(scene[column][i][t] - row[column]) > TOLERANCE_FT:
-                    raise Refused(f"{name}: defender {i + 1}'s {column} at frame {t} is "
-                                  f"{scene[column][i][t]:+.3f} in the scene and "
-                                  f"{row[column]:+.3f} in near_committed_pairs.csv")
-        if name not in by_id.index:
-            raise Refused(f"{name}: not in near_committed_drives.csv")
-        drive = by_id.loc[name]
-        who, dist = nearest(np.asarray(scene["xy"][t], float), roles)
-        if who != drive[f"nearest_who_{t}"]:
-            raise Refused(f"{name}: the page would name {who} nearest at frame {t}, "
-                          f"near_committed_drives.csv names {drive[f'nearest_who_{t}']}")
-        for value, column in ((dist, f"nearest_dist_{t}"),
-                              (scene["left_clearance"][t], f"left_clear_{t}")):
-            if abs(value - drive[column]) > TOLERANCE_FT:
-                raise Refused(f"{name}: clearance {value:.3f} ft at frame {t}, "
-                              f"near_committed_drives.csv {column} {drive[column]:.3f}")
-    return means
-
-
-def check_field(field: pd.DataFrame) -> None:
-    """help_field.csv as B1 wrote it: its columns, and its masks where `scbasket.wind` says."""
-    missing = {"x", "y", "weight", "mean_dx", "mean_dy", "helper_rate"} - set(field.columns)
-    if missing:
-        raise Refused(f"help_field.csv has lost {sorted(missing)}")
-    if not (field["mean_dx"].notna() == (field["weight"] >= MIN_WEIGHT)).all():
-        raise Refused("help_field.csv: the means are not masked at scbasket.wind.MIN_WEIGHT")
-    if not (field["helper_rate"].notna() == (field["weight"] >= RATE_MIN_WEIGHT)).all():
-        raise Refused("help_field.csv: the rate is not masked at scbasket.wind.RATE_MIN_WEIGHT")
+def cell(table: pd.DataFrame, src: str, cols: tuple[str, ...], **where: object) -> dict:
+    """The columns `cols` of the one row of `src` where every column equals its value, as a
+    record that also names where it came from (`src`, and `row` as the page's data-row writes
+    it: `k=v;k=v`). A column the page needs and the CSV leaves empty is refused."""
+    rows = table
+    for col, val in where.items():
+        same = (rows[col] - val).abs() < 1e-9 if isinstance(val, float) else rows[col] == val
+        rows = rows[same]
+    rec = one(rows, f"{src} {where}")
+    for col in cols:
+        if rec.get(col) is None or (isinstance(rec[col], float) and not math.isfinite(rec[col])):
+            raise Refused(f"{src} {where}: {col} is missing")
+    return {**{c: rec[c] for c in cols}, "src": src,
+            "row": ";".join(f"{k}={v}" for k, v in where.items())}
 
 
 def check_finite(value, where: str = "payload") -> None:
@@ -227,212 +197,222 @@ def check_finite(value, where: str = "payload") -> None:
         raise Refused(f"{where} is missing")
 
 
-def near_payload(summary: pd.DataFrame, grid: pd.DataFrame, robust: pd.DataFrame,
-                 rot: pd.DataFrame, passed: pd.DataFrame) -> dict:
-    """The headline's rows of `help_kinds_summary.csv`: committed near help (the claim, its own
-    paired difference), its reference (the nearest stays home), and their contrast (reported,
-    not claimed), at the three horizons; the scale the bound is held against; long help's
-    contrast; and the robustness counts of `near_sensitivity.csv` / `near_robustness.csv`.
-    Refuse unless the sentences the page writes over them are true: no committed interval above
-    0 ("no more than"), the reference's intervals holding 0, the reading ABSENCE, the bound below
-    one rotation as long as the helper's step, and every robustness cell's committed interval
-    holding 0 or below it."""
-    primary = summary[summary["variant"] == "primary"]
-    cols = ["horizon", "n", "mean", "ci_low", "ci_high", "median", "share_pos",
-            "share_mover_left", "share_mover_placebo",
-            "nearest_helper", "nearest_handler_def", "nearest_third"]
-    rows = []
-    for kind in ("near_committed", "near_committed_ref"):
-        got = primary[(primary["measure"] == "paired_diff") & (primary["kind"] == kind)]
-        for row in records(got[cols]):
-            frames = round(row["horizon"] * 25)
-            rows.append({"kind": kind, "frames": frames, **row})
-    contrast = primary[(primary["measure"] == "contrast") & (primary["kind"] == "near_committed")]
-    out = [{"frames": round(r["horizon"] * 25), **r}
-           for r in records(contrast[["horizon", "n", "n_ref", "mean", "ci_low", "ci_high"]])]
-    if sorted(r["frames"] for r in out) != sorted(ROTATION_HORIZONS):
-        raise Refused(f"help_kinds_summary.csv contrast horizons {[r['horizon'] for r in out]}")
-    for r in rows:
-        if r["kind"] == "near_committed" and r["ci_low"] > 0:
-            raise Refused(f"the committed near help at {r['horizon']} s is ({r['ci_low']:+.2f} to "
-                          f"{r['ci_high']:+.2f}): 'no more than toward the others' would be false")
-        if r["kind"] == "near_committed" and r["ci_high"] < 0:
-            raise Refused(f"the committed near help at {r['horizon']} s lies below 0: 'every "
-                          "interval holds 0' would be false")
-        if r["kind"] == "near_committed_ref" and not r["ci_low"] <= 0 <= r["ci_high"]:
-            raise Refused(f"the reference at {r['horizon']} s excludes 0: 'sits on the placebo' "
-                          "would be false")
-    claim = primary[(primary["measure"] == "paired_diff") & (primary["kind"] == "near_committed")]
-    reading = claim[claim["horizon"] == 1.52]["reading"].tolist()
-    if reading != ["ABSENCE"]:
-        raise Refused(f"the reading of the committed near help at 1.5 s is {reading}, not "
-                      "['ABSENCE']")
-    scale = summary[(summary["measure"] == "scale") & (summary["kind"] == "near_committed")]
-    one_rot = one(scale[(scale["variant"] == "one_rotates") & (scale["horizon"] == 1.52)],
-                  "help_kinds_summary.csv scale one_rotates 1.52")
-    step = one(scale[scale["variant"] == "helper_step"], "help_kinds_summary.csv scale helper_step")
-    head = next(r for r in rows
-                if r["kind"] == "near_committed" and r["frames"] == HEADLINE_HORIZON)
-    if not head["ci_high"] < one_rot["mean"]:
-        raise Refused(f"the bound {head['ci_high']:+.2f} does not rule out one rotation as long "
-                      f"as the helper's step ({one_rot['mean']:+.2f})")
-    long_c = one(primary[(primary["measure"] == "contrast") & (primary["kind"] == "long")
-                         & (primary["horizon"] == 1.52)], "help_kinds_summary.csv contrast long")
-    count = summary[summary["measure"] == "count"]
-    counts = {}
-    for name, kind, variant in (("resolved", "drives", "resolved"), ("long", "flag", "long")):
-        got = count[(count["kind"] == kind) & (count["variant"] == variant)]
-        counts[name] = int(one(got, f"help_kinds_summary.csv count {kind} {variant}")["n"])
-    absent = int((grid["reading"] == "ABSENCE").sum())
-    if absent != len(grid):
-        raise Refused(f"near_sensitivity.csv: {len(grid) - absent} of {len(grid)} cells do not "
-                      "read ABSENCE: 'in every cell' would be false")
-    committed = robust[(robust["group"] == "committed") & (robust["horizon"] == 1.52)]
-    if (committed["ci_low"] > 0).any():
-        raise Refused("near_robustness.csv: a check's committed interval lies above 0 at 1.5 s")
-    checks = {name: {k: v for k, v in one(committed[committed["check"] == name],
-                                         f"near_robustness.csv {name}").items()
-                     if k in ("n", "mean", "ci_low", "ci_high")}
-              for name in ("game_cluster", "fixed_targets", "no_pass", "detected")}
-    fixed_ref = one(robust[(robust["check"] == "fixed_targets") & (robust["group"] == "reference")
-                           & (robust["horizon"] == 1.52)], "near_robustness.csv fixed reference")
-    if not fixed_ref["mean"] < 0:
-        raise Refused("near_robustness.csv: with fixed targets the reference is not below 0: "
-                      "'the reference falls too' would be false")
-    logo = committed[committed["check"] == "leave_one_out"]
-    # 13 a2, pre-registered: the designated rotators alone, and the pass
-    rotators = {}
-    for name in ("R1", "R2"):
-        r = one(rot[(rot["rotator"] == name) & (rot["group"] == "committed")
-                    & (rot["horizon"] == 1.52)], f"near_rotator.csv {name}")
-        if r["reading"] != "ABSENCE":
-            raise Refused(f"near_rotator.csv: {name}'s pre-registered reading is {r['reading']}: "
-                          "'neither moves toward him more' would be false")
-        rotators[name] = {k: r[k] for k in ("n", "mean", "ci_low", "ci_high")}
-    after = one(passed[(passed["measure"] == "after_pass") & (passed["who"] == "three")
-                       & (passed["group"] == "committed")], "near_pass.csv three committed")
-    if after["reading"] != "LIMIT":
-        raise Refused(f"near_pass.csv: the pass reading is {after['reading']}, the page states a "
-                      "limit")
-    counts_p = {f"{w}": int(one(passed[(passed["measure"] == "count") & (passed["who"] == w)
-                                       & (passed["group"] == "committed")],
-                                f"near_pass.csv count {w}")["n"])
-                for w in ("drives", "pass_in_window", "pass_to_man_left", "post_pass_window")}
-    return {"rows": rows, "contrast": out, "reading": reading[0], "counts": counts,
-            "scale": {"one_rotates": one_rot["mean"], "step_mean": step["mean"]},
-            "long": {k: long_c[k] for k in ("n", "n_ref", "mean", "ci_low", "ci_high")},
-            "grid": {"n": len(grid), "absent": absent}, "checks": checks,
-            "logo": {"n": len(logo)}, "rotators": rotators, "fixed_ref": fixed_ref["mean"],
-            "pass": counts_p,
-            "step_ft": NEAR_STEP_FT, "stay_ft": NEAR_STAY_FT, "outcome_s": OUTCOME_FRAMES / 25}
+def check_scene(scene: dict, effect: pd.Series, kind: str) -> None:
+    """A drive of help_scenes.json against the per-drive table the page quotes beside it: its
+    group, its seconds and shot clock, a three or not, the tracked distance at the shot against
+    `open`; and D2, every story player detected on every frame to the shot."""
+    want = "committed" if kind == "hook" else "ref"
+    name, shot = scene["drive_id"], scene["shot_index"]
+    if scene["group"] != want or effect["group"] != want:
+        raise Refused(f"{name}: group {scene['group']} in the JSON, {effect['group']} in "
+                      f"near_help_effect.csv, the {kind} needs {want}")
+    if not 0 < shot < scene["n_frames"] or scene["help_index"] >= scene["n_frames"]:
+        raise Refused(f"{name}: shot frame {shot} of {scene['n_frames']}")
+    if abs(shot / scene_fps(scene) - float(effect["secs"])) > SECS_TOLERANCE:
+        raise Refused(f"{name}: the release at {shot / scene_fps(scene):.2f} s, "
+                      f"near_help_effect.csv secs {effect['secs']}")
+    if abs(scene["shot_clock"] - float(effect["clock"])) > SECS_TOLERANCE:
+        raise Refused(f"{name}: shot clock {scene['shot_clock']}, near_help_effect.csv "
+                      f"clock {effect['clock']}")
+    if bool(scene["three"]) != bool(effect["three"]):
+        raise Refused(f"{name}: three {scene['three']}, near_help_effect.csv {effect['three']}")
+    roles, xy = scene["roles"], scene["xy"][shot]
+    gap = math.dist(xy[roles["shooter"]], xy[roles["shooter_def"]])
+    if abs(gap - float(effect["open"])) > OPEN_TOLERANCE_FT:
+        raise Refused(f"{name}: tracked {gap:.3f} ft at the shot, near_help_effect.csv open "
+                      f"{effect['open']:.3f}")
+    missed = [f for f in range(shot + 1)
+              if not all(scene["detected"][f][k] for k in roles["story"])]
+    if missed:
+        raise Refused(f"{name}: a story player is not detected on frames {missed[:5]} (D2)")
 
 
-def payload(reports: Path) -> dict:
-    """Everything the page shows, gathered from the reports and the frozen constants."""
+def scene_fps(scene: dict) -> float:
+    return float(scene["fps"])
+
+
+def chain_payload(summary: pd.DataFrame) -> list[dict]:
+    """The chain's five rows (chain_links.chain_rows, readings recomputed from the intervals),
+    each with how the page writes its estimate and draws its axis. Refuses a row whose CSV
+    reading (the three measures fixed before computing) is not the one its interval gives, or
+    whose estimate falls outside its interval."""
+    rows = chain_rows(summary)
+    out = []
+    for r, (measure, _, scale, _, sign, *_, dec, suffix) in zip(rows, CHAIN, strict=True):
+        raw = cell(summary, "near_help_effect_summary.csv", ("diff", "ci_low", "ci_high"),
+                   stratum="all", measure=measure)
+        raw["reading"] = one(summary[(summary["stratum"] == "all")
+                                     & (summary["measure"] == measure)], measure)["reading"]
+        if measure in PRIMARY:
+            if PRIMARY[measure] != sign:
+                raise Refused(f"{measure}: the chain expects sign {sign}, near_help_effect "
+                              f"fixed {PRIMARY[measure]}")
+            if raw["reading"] != r["state"]:
+                raise Refused(f"{measure}: near_help_effect_summary.csv reading "
+                              f"{raw['reading']}, its interval reads {r['state']}")
+        if not raw["ci_low"] <= raw["diff"] <= raw["ci_high"]:
+            raise Refused(f"{measure}: the estimate {raw['diff']:+.3f} lies outside its interval "
+                          f"({raw['ci_low']:+.3f} to {raw['ci_high']:+.3f})")
+        out.append({**r, "scale": scale, "dec": dec, "suffix": suffix,
+                    "limit": float(nice_limit(1.15 * max(abs(r["low"]), abs(r["high"])))),
+                    "src": raw["src"], "row": raw["row"],
+                    "raw": {k: raw[k] for k in ("diff", "ci_low", "ci_high")}})
+    return out
+
+
+def check_claims(chain: list[dict], summary: pd.DataFrame) -> None:
+    """The README's sentences the page repeats, held to the CSV rows behind them."""
+    by = {r["measure"]: r for r in chain}
+    row = {m: one(summary[(summary["stratum"] == "all") & (summary["measure"] == m)], m)
+           for m in ("rim", "secs", "xpts", "three", "clock")}
+    said = (
+        ("The help takes away the rim", row["rim"]["ci_high"] < 0),
+        ("adds a pass in about one drive in", by["passes"]["state"] == "SUPPORTS"),
+        ("It does not take away time", by["secs"]["state"] == "OPEN"),
+        ("after the drive starts in both groups",
+         f"{row['secs']['committed']:.2f}" == f"{row['secs']['ref']:.2f}"),
+        ("And it does not take away value", row["xpts"]["ci_low"] < 0 < row["xpts"]["ci_high"]),
+        ("the shot clock OPEN, the wrong way inside noise",
+         by["clock"]["state"] == "OPEN" and row["clock"]["diff"] > 0),
+        ("The rim attempt turns into a three", row["three"]["ci_low"] > 0),
+    )
+    for sentence, true in said:
+        if not true:
+            raise Refused(f"the CSV no longer makes {sentence!r} true")
+
+
+def fixed_commit(readme: str) -> str:
+    """The commit that added the expectation's script, abbreviated as the README cites it."""
+    log = subprocess.run(["git", "log", "--diff-filter=A", "--format=%H", "--", FIXED_FILE],
+                         capture_output=True, text=True, cwd=ROOT)
+    full = log.stdout.split()
+    if log.returncode != 0 or not full:
+        raise Refused(f"git cannot name the commit that added {FIXED_FILE}")
+    for n in range(7, 13):
+        if f"`{full[-1][:n]}`" in readme:
+            return full[-1][:n]
+    raise Refused(f"README.md does not cite {full[-1][:7]}, the commit that added {FIXED_FILE}")
+
+
+def payload(reports: Path, readme: Path = README) -> dict:
+    """Everything the page shows, gathered from the reports, the frozen constants and git."""
     for name in SOURCES:
         if not (reports / name).exists():
             raise SystemExit(f"no {reports / name}; run scripts/{SOURCES[name]}.py first")
-    scenes = json.loads((reports / "wind_scenes.json").read_text(encoding="utf-8"))
-    pairs = read(reports, "near_committed_pairs.csv")
-    drives = read(reports, "near_committed_drives.csv")
-    near_all = read(reports, "help_kinds_summary.csv")
-    summary = read(reports, "second_help_summary.csv")
-    contrast = read(reports, "second_help_contrast.csv")
-    sweep = read(reports, "second_help_contrast_sensitivity.csv")
-    games = read(reports, "second_help_by_game.csv")
-    passes = read(reports, "second_help_pass.csv")
-    closeouts = read(reports, "second_help_closeouts.csv")
-    league = read(reports, "help_sensitivity.csv")
-    rates = read(reports, "help_base_rate.csv")
-    vectors = read(reports, "help_vectors.csv")
+    text = readme.read_text(encoding="utf-8")
+    scenes = json.loads((reports / "help_scenes.json").read_text(encoding="utf-8"))
+    effect = read(reports, "near_help_effect.csv")
+    summary = read(reports, "near_help_effect_summary.csv")
+    kinds = read(reports, "help_kinds_summary.csv")
+    clear = read(reports, "man_left_clearance.csv")
+    passed = read(reports, "near_pass.csv")
+    hmm = read(reports, "hmm_matchups_summary.csv")
     table = read(reports, "help_table.csv")
-    field = read(reports, "help_field.csv")
 
-    means = check_scenes(scenes, pairs, drives)
-    check_field(field)
+    by_id = effect.set_index("drive_id")
+    drives = {}
+    for kind in ("hook", "contrast"):
+        scene = scenes[kind]
+        if scene is None or scene["drive_id"] not in by_id.index:
+            raise Refused(f"help_scenes.json: no {kind} drive in near_help_effect.csv")
+        check_scene({**scene, "fps": scenes["fps"]}, by_id.loc[scene["drive_id"]], kind)
+        drives[scene["drive_id"]] = cell(effect, "near_help_effect.csv", DRIVE_COLS,
+                                         drive_id=scene["drive_id"])
 
-    # The claim under figure 2's chart: every interval of helped minus no helper contains 0.
-    for row in records(contrast):
-        if not row["contrast_ci_low"] <= 0 <= row["contrast_ci_high"]:
-            raise Refused(f"the contrast at {row['horizon_s']} s is ({row['contrast_ci_low']:+.2f}"
-                          f" to {row['contrast_ci_high']:+.2f}): 'every interval contains 0' "
-                          "would be false")
-    if sorted(contrast["horizon"]) != sorted(ROTATION_HORIZONS):
-        raise Refused(f"second_help_contrast.csv horizons {sorted(contrast['horizon'])}")
-    near = near_payload(near_all, read(reports, "near_sensitivity.csv"),
-                        read(reports, "near_robustness.csv"), read(reports, "near_rotator.csv"),
-                        read(reports, "near_pass.csv"))
-    contain = (sweep["contrast_ci_low"] <= 0) & (sweep["contrast_ci_high"] >= 0)
-    below = sweep[sweep["contrast_ci_high"] < 0]
+    chain = chain_payload(summary)
+    check_claims(chain, summary)
+    ES = "near_help_effect_summary.csv"
+    games_col = {"passes": ("games_expected_dir",)}
+    effects = {m: cell(summary, ES, EFFECT_COLS + games_col.get(m, ()), stratum="all", measure=m)
+               for m in ("passes", "secs", "clock", "rim", "three", "xpts", "open")}
+    n_games = int(effect["game"].nunique())
+    per_pass = round(1 / effects["passes"]["diff"])
 
-    at_t = games[(games["horizon"] == HEADLINE_HORIZON) & games["helped"]]
+    # The why (help_kinds_summary.csv, man_left_clearance.csv, near_pass.csv), at 1.5 s.
+    KS = "help_kinds_summary.csv"
+    horizon = BEAT_FRAMES / scenes["fps"]
+    claim = cell(kinds, KS, ("mean", "ci_low", "ci_high", "nearest_helper"), measure="paired_diff",
+                 kind="near_committed", variant="primary", horizon=horizon)
+    ref = cell(kinds, KS, ("nearest_helper",), measure="paired_diff", kind="near_committed_ref",
+               variant="primary", horizon=horizon)
+    rot = cell(kinds, KS, ("mean",), measure="scale", kind="near_committed", variant="one_rotates",
+               horizon=horizon)
+    if claim["ci_low"] > 0:
+        raise Refused("the committed near help's interval lies above 0: 'none of them, on "
+                      "average, moves toward the man left more' would be false")
+    if not claim["ci_high"] < rot["mean"]:
+        raise Refused(f"the bound {claim['ci_high']:+.2f} does not rule out one rotation "
+                      f"({rot['mean']:+.2f})")
+    span = ("diff", "ci_low_diff", "ci_high_diff")
+    level = cell(clear, "man_left_clearance.csv", span, quantity="level", horizon=horizon)
+    gain = cell(clear, "man_left_clearance.csv", span, quantity="gain", horizon=horizon)
+    if not level["ci_low_diff"] <= 0 <= level["ci_high_diff"]:
+        raise Refused("man_left_clearance.csv: the level's interval excludes 0: 'the man left "
+                      "is no more open' would be false")
+    after = one(passed[(passed["measure"] == "after_pass") & (passed["who"] == "three")
+                       & (passed["group"] == "committed")], "near_pass.csv three committed")
+    if after["reading"] != "LIMIT":
+        raise Refused(f"near_pass.csv: the pass reads {after['reading']}, the page says too few "
+                      "to measure")
+    counts = {w: cell(passed, "near_pass.csv", ("n",), measure="count", who=w, group="committed")
+              for w in ("pass_in_window", "drives")}
+    tenth = round(rot["mean"] / claim["ci_high"])
 
-    by_y = rates[(rates["grouping"] == "y_band") & (rates["standardised_by"] == "none")]
-    corner, middle = by_y.iloc[-1], by_y.iloc[0]  # the |y| bands run from the middle out
-    corner_ft = re.match(r"([0-9.]+)-inf$", str(corner["group"]))
-    if corner_ft is None or not str(middle["group"]).startswith("0-"):
-        raise Refused(f"help_base_rate.csv y bands are {list(by_y['group'])}")
-    # "Too few stand there to say whether it helps less": the corner's interval holds the
-    # middle's rate, or the sentence would be false.
-    if not corner["rate_low"] <= middle["rate"] <= corner["rate_high"]:
-        raise Refused("the corner's rate interval excludes the middle's rate: the page's "
-                      "'too few to say' would be false")
-    if len(vectors) != by_y["n_defenders"].sum():
-        raise Refused(f"help_vectors.csv has {len(vectors)} rows, help_base_rate.csv "
-                      f"{by_y['n_defenders'].sum()} defenders: rerun scripts/help_wind.py")
-    bearing = rates[rates["grouping"] == "bearing_band"]
-
+    # The limits: long help, the HMM against the provider, the mirror, the depth.
+    count = {v: cell(kinds, KS, ("n",), measure="count", kind=k, variant=v)
+             for k, v in (("flag", "long"), ("drives", "resolved"))}
+    HM = "hmm_matchups_summary.csv"
+    agree = {"hmm": cell(hmm, HM, ("value",), section="agreement", config="frozen",
+                         group="committed", series="hmm"),
+             "attacker": cell(hmm, HM, ("value",), section="agreement", config="baseline",
+                              group="committed", series="closest_attacker")}
     ok = table[table["status"] == "ok"]
-    direction = {side: {"n": int((ok["provider_direction"] == side).sum()),
-                        "agree": int(((ok["provider_direction"] == side)
-                                      & (ok["flip"] == sign)).sum())}
-                 for side, sign in (("left", 1), ("right", -1))}
+    direction = {}
+    for side in ("left", "right"):
+        rows = ok[ok["provider_direction"] == side]
+        direction[side] = {"value": float(((rows["provider_direction"] == "left")
+                                           == (rows["flip"] == 1)).mean()),
+                           "src": "help_table.csv", "row": f"status=ok;provider_direction={side}",
+                           "col": "flip", "agg": "agree"}
+    progress = {g: {"value": float(effect.loc[effect["group"] == g, "progress"].mean()),
+                    "src": "near_help_effect.csv", "row": f"group={g}", "col": "progress",
+                    "agg": "mean"} for g in ("committed", "ref")}
+    if not progress["committed"]["value"] > progress["ref"]["value"]:
+        raise Refused("near_help_effect.csv: committed drives no longer go deeper: the "
+                      "association limit would be false")
 
     data = {
         "built": date.today().isoformat(),
         "record": [{"sha": sha, "subject": subject} for sha, subject in freeze_commits()[:1]],
+        "fixed": fixed_commit(text),
         "court": {"geometry": asdict(FIBA)},
-        "open_ft": OPEN_FT,
-        "pooled_help_ft": HELP_FT,
-        "strip": {"means": [float(v) for v in means.to_numpy()]},
-        "drives": records(drives[drives["drive_id"].isin(
-            [s["drive_id"] for s in scenes["scenes"]])][
-            ["drive_id", f"nearest_who_{HEADLINE_HORIZON}", f"nearest_dist_{HEADLINE_HORIZON}",
-             f"left_clear_{HEADLINE_HORIZON}"]]),
-        "near": near,
-        "summary": records(summary),
-        "contrast": records(contrast),
-        "sweep": {"n": len(sweep), "contain": int(contain.sum()),
-                  "above": int((sweep["contrast_ci_low"] > 0).sum()),
-                  "below": records(below[["help_ft", "horizon_s"]]),
-                  "help_ft": sorted(float(v) for v in sweep["help_ft"].unique())},
-        "by_game": {"n": int(at_t["game"].nunique()),
-                    "negative_by_drive": int((at_t["median_diff"] < 0).sum()),
-                    "negative_by_pairs": int((at_t["median_diff_pairs"] < 0).sum())},
-        "pass": one(passes[passes["helped"]], "second_help_pass.csv helped"),
-        "closeouts": one(closeouts[closeouts["helped"] & closeouts["receiver_is_left"]],
-                         "second_help_closeouts.csv helped, receiver_is_left"),
-        "league": one(league[(league["horizon_s"] == LEAGUE_HORIZON_S)
-                             & (league["help_ft"] == LEAGUE_HELP_FT)],
-                      f"help_sensitivity.csv {LEAGUE_HORIZON_S} s, {LEAGUE_HELP_FT} ft"),
-        "base_rate": {"corner": records(corner.to_frame().T)[0],
-                      "middle": records(middle.to_frame().T)[0],
-                      "corner_ft": float(corner_ft.group(1)),
-                      "toward": records(bearing.iloc[[0]])[0],
-                      "away": records(bearing.iloc[[-1]])[0]},
-        "vectors": {"n": len(vectors),
-                    "detected_both": float((vectors["detected0"] & vectors["detected1"]).mean())},
-        "table": {"n_drives": len(table), "n_games": int(table["game"].nunique()),
-                  "status": {k: int(v) for k, v in table["status"].value_counts().items()},
-                  "direction": direction},
-        "rate_levels": list(RATE_LEVELS),
+        "consts": {"BEAT_FRAMES": BEAT_FRAMES, "MOVE_FRAMES": MOVE_FRAMES},
+        "drives": drives,
+        "effects": effects,
+        "chain": chain,
+        "games": {"value": n_games, "src": "near_help_effect.csv", "col": "game",
+                  "agg": "nunique", "row": ""},
+        "words": {"games": WORDS.get(n_games, str(n_games)),
+                  "per_pass": WORDS.get(per_pass, str(per_pass)),
+                  "tenth": ORDINALS.get(tenth, f"1/{tenth}")},
+        "why": {"claim": claim, "ref": ref, "rot": rot, "level": level, "gain": gain,
+                "pass": counts},
+        "limits": {"count": count, "agree": agree, "direction": direction,
+                   "progress": progress},
     }
     check_finite(data)
-    # Checked above or by their writers, and allowed their nulls (NaN placebo, masked cells).
+    # Checked above or by help_scenes.py, and allowed its nulls (the contrast has no pass).
     data["scenes"] = scenes
-    data["field"] = {column: [None if pd.isna(v) else round(float(v), 6) for v in field[column]]
-                     for column in ("x", "y", "weight", "mean_dx", "mean_dy", "helper_rate")}
     return data
+
+
+def check_phrases(page: str, readme: str) -> None:
+    """Each phrase of PAGE_PHRASES stands verbatim in README.md and in the built page."""
+    for phrase in PAGE_PHRASES:
+        if phrase not in readme:
+            raise Refused(f"README.md no longer says {phrase!r}")
+        if phrase not in page:
+            raise Refused(f"the page does not say {phrase!r} as the README does")
 
 
 def vendored(vendor: Path, template: str) -> tuple[str, str]:
@@ -542,7 +522,7 @@ def prove_loads(page: str, release: str) -> str:
     """Run the inlined three.js block once under node; refuse if it does not load.
 
     Returns what was checked, or why it could not be (no node on the PATH: the structural
-    checks of `vendored` still hold, and the console driver B5 loads it in a real browser).
+    checks of `vendored` still hold, and the console driver loads it in a real browser).
     """
     node = shutil.which("node")
     if node is None:
@@ -560,28 +540,39 @@ def prove_loads(page: str, release: str) -> str:
     return f"loaded under node: three r{seen['revision']}, {seen['names']} exports"
 
 
+def build(reports: Path, readme: Path, vendor: Path, players_dir: Path,
+          template: str | None = None) -> tuple[str, dict, str, int]:
+    """The page as text, its payload, the three.js release and the players' size, after every
+    check but the node load."""
+    template = TEMPLATE.read_text(encoding="utf-8") if template is None else template
+    three, release = vendored(vendor, template)
+    body, body_bytes = players(players_dir, template)
+    data = payload(reports, readme)
+    page = assemble(template, data, three, body)
+    check_phrases(page, readme.read_text(encoding="utf-8"))
+    return page, data, release, body_bytes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--reports", type=Path, default=ROOT / "reports")
+    parser.add_argument("--readme", type=Path, default=README)
     parser.add_argument("--vendor", type=Path, default=ROOT / "vendor" / "three")
     parser.add_argument("--players", type=Path, default=ROOT / "vendor" / "players")
     parser.add_argument("--out", type=Path, default=ROOT / "reports/nobody_helps_the_helper.html")
     args = parser.parse_args()
 
-    template = TEMPLATE.read_text(encoding="utf-8")
-    three, release = vendored(args.vendor, template)
-    body, body_bytes = players(args.players, template)
-    data = payload(args.reports)
-    page = assemble(template, data, three, body)
+    page, data, release, body_bytes = build(args.reports, args.readme, args.vendor, args.players)
     proof = prove_loads(page, release)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(page, encoding="utf-8")
 
-    print(f"wrote {args.out} ({args.out.stat().st_size / 1024:.0f} KB: three.js {release} "
-          f"{len(three) / 1024:.0f} KB, players {body_bytes / 1024:.0f} KB as "
-          f"{len(body) / 1024:.0f} KB of base64, payload {len(json.dumps(data)) / 1024:.0f} KB)")
-    print(f"  {len(data['scenes']['scenes'])} scenes, strip of {len(data['strip']['means'])} "
-          f"drives, field of {len(data['field']['x'])} cells; three.js {proof}")
+    print(f"wrote {args.out} ({args.out.stat().st_size / 1024:.0f} KB: three.js {release}, "
+          f"players {body_bytes / 1024:.0f} KB, payload {len(json.dumps(data)) / 1024:.0f} KB)")
+    hook, contrast = data["scenes"]["hook"], data["scenes"]["contrast"]
+    print(f"  drives {hook['drive_id']} ({hook['n_frames']} frames) and {contrast['drive_id']} "
+          f"({contrast['n_frames']} frames); {len(data['chain'])} chain rows, "
+          f"{len(PAGE_PHRASES)} README phrases; three.js {proof}")
     return 0
 
 
