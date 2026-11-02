@@ -42,9 +42,9 @@ def test_real_script_windows_are_contiguous_and_a_minute() -> None:
 
 
 def test_a_gap_between_windows_is_refused() -> None:
-    spoiled = TEXT.replace("[0:04-0:11]", "[0:05-0:11]")
+    spoiled = TEXT.replace("[0:03-0:08]", "[0:04-0:08]")
     assert spoiled != TEXT
-    with pytest.raises(ValueError, match="starts at 5"):
+    with pytest.raises(ValueError, match="starts at 4"):
         parse_script(spoiled)
 
 
@@ -88,10 +88,13 @@ def test_the_voice_says_what_the_readme_says() -> None:
 @pytest.mark.parametrize(
     ("old", "new", "named"),
     [("can step in", "steps in", "can step in"),
-     ("In 246 drives", "In 247 drives", "247"),
-     ("the easy shot,", "the open shot,", "easy shot"),
+     ("Liga ACB: 246 drives", "Liga ACB: 247 drives", "247"),
+     ("take away the easy shot", "take away the open shot", "easy shot"),
      ("drives with a shot,", "drives with shots,", "drives with a shot"),
-     ("the rim attempt turns", "the rim shot turns", "rim attempt turns")],
+     ("the rim attempt turns", "the rim shot turns", "rim attempt turns"),
+     ("recomputes every number", "recounts every number", "recomputes every number"),
+     ("ten SkillCorner games", "ten games", "ten skillcorner games"),
+     ("We fixed that expectation", "We set that expectation", "fixed that expectation")],
 )
 def test_a_voice_that_leaves_the_readme_is_refused(old: str, new: str, named: str) -> None:
     spoiled = TEXT.replace(old, new)

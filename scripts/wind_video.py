@@ -263,15 +263,18 @@ def check_slide_numbers(text: str, cells: dict[str, float]) -> list[str]:
 README = ROOT / "README.md"
 #: The phrases that define the measure, spoken in the README's own words (owner, 2026-11-02:
 #: the video and the README must say the same thing the same way).
-README_PHRASES = (  # v15: the README's title, opening and why
+README_PHRASES = (  # v16: the README's title, opening, source, pre-registration and "Run it"
     "what does a help take away",  # scene 1, the title
     "the off-ball defender nearest the ball can step in",  # scene 2, the opening's first sentence
     "coaches expect that help to take away the easy shot",  # scene 3
-    "make the attack work for the next one: more passes, more seconds off the clock, a worse shot",
+    "make the attack work for the next one: more passes", "a worse shot",  # scene 4
+    "we fixed that expectation in git before computing it",  # scene 4, the hash is on the card
+    "ten skillcorner games of the liga acb",  # scene 5, the source
     "where the near helper steps in and does not go back", "where he stays home",  # scene 5
     "takes away the rim", "adds a pass in about one drive in five",  # scene 5
     "drives with a shot, it comes", "after the drive starts in both groups",  # scene 6, the time
-    "the rim attempt turns into a three, and the drive is worth the same",  # scene 6, the close
+    "the rim attempt turns into a three, and the drive is worth the same",  # scene 6, the value
+    "run it", "recomputes every number",  # scene 6, the call to action (the file is on the card)
 )
 UNSIGNED = re.compile(r"\d+(?:\.\d+)?")
 
@@ -308,13 +311,14 @@ def caption_text() -> str:
 #: as the voice defines what they show), scene 5 ("the three move" 3.92 s; "One rotation" 8.18 s;
 #: "the data rule out" 12.95 s). v14, scene 6 (the man left's clearance from "the man left", 2.89 s;
 #: the closing card from "The measure runs", 10.31 s). v15, scene 6, ESTIMATED at 2.6 words per
-#: second (no voice read yet): the second card from "And not the value", 8.08 s (it still draws
-#: v14's man-left card, which step (4) of 20.p turns into the value link), the closing card from
-#: "the rim attempt", 9.62 s, so the repo is on screen as the voice says the README's implication.
+#: second (no voice read yet). v16, scene 6, MEASURED on the guide voice (edge-tts, en-GB-RyanNeural):
+#: the second card from "Not the value", 7.12 s (it still draws v14's man-left card, which step (4)
+#: of 20.p turns into the value link), the closing card from "Run it", 12.78 s, so the repo and
+#: the check are on screen as the voice says "Run it".
 #: The scene 4 and 5 cuts are v14's: the v15 lines no longer say their words (step (4) of 20.p).
 BARS_IN = 1.07
 INTERVAL_AT, ROTATION_AT, BOUND_AT = 3.72, 7.98, 12.75
-CLEAR_AT, CARD_AT = 7.88, 9.42
+CLEAR_AT, CARD_AT = 7.12, 12.78
 FADE = 0.3  # seconds a label or the bars take to come in
 DISSOLVE = 6  # frames of dissolve between the count card and the interval panel
 DRIFT = 0.10  # scene 1: how far along the page's own rise (0 to 1) the camera drifts in 6 s
@@ -629,6 +633,8 @@ CLOSING = {
     "libs": "three.js (MIT) and the Quaternius mannequin (CC0), vendored; this repository: MIT",
     # v12, the pitch around the tool: the package's three public functions (`scbasket.__all__`)
     "code": "scbasket: help_table  ->  drive_kinds  ->  rotation_table",
+    # v16, the README's "Run it" and its pre-registration (said in the voice without the names)
+    "run": "Run it: scripts/check_readme.py recomputes every number    Fixed in git before computing: 63ffcb2",
 }
 
 
@@ -646,8 +652,9 @@ def closing_card():
     d.text((W / 2, 600), c["repo"], font=fit_font(d, c["repo"], 1760, 70), fill=INK, anchor="mt")
     mono = str(Path(matplotlib.get_data_path()) / "fonts/ttf/DejaVuSansMono-Bold.ttf")
     d.text((W / 2, 706), c["code"], font=ImageFont.truetype(mono, 46), fill=AMBER_INK, anchor="mt")
-    d.text((W / 2, 800), c["data"], font=fit_font(d, c["data"], 1760, 40), fill="#444444", anchor="mt")
-    d.text((W / 2, 870), c["libs"], font=fit_font(d, c["libs"], 1760, 40), fill="#444444", anchor="mt")
+    d.text((W / 2, 786), c["run"], font=ImageFont.truetype(mono, 34), fill=INK, anchor="mt")
+    d.text((W / 2, 856), c["data"], font=fit_font(d, c["data"], 1760, 40), fill="#444444", anchor="mt")
+    d.text((W / 2, 916), c["libs"], font=fit_font(d, c["libs"], 1760, 40), fill="#444444", anchor="mt")
     return img
 
 
