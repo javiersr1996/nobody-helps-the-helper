@@ -1,4 +1,4 @@
-"""D2: the one-minute silent video of "Nobody helps the helper", captured from the built page.
+"""D2: the one-minute silent video of "Who helps the helper?", captured from the built page.
 
 Usage (needs the `page` and `figures` extras and the Playwright Chromium)::
 
@@ -267,9 +267,9 @@ README_PHRASES = (
     "off-ball defender nearest the ball", "toward the handler",  # scene 2, line 11
     "the other off-ball attackers",  # scene 4, line 11
     "no more toward the man left than toward the others", "rule out more than", "about a tenth",  # 5, l. 21
-    "does not show up as a default",  # scene 6, line 5
-    "the man left is no more open",  # scene 6, line 27 (v13)
-    "the measure runs on any tracking data with matchups",  # scene 6, line 5
+    "what a coach expects", "leans the taught way", "too few drives",  # scene 6, line 5 (v14)
+    "the man left is no more open",  # scene 6, lines 5 and 25
+    "the measure runs on any tracking data with matchups",  # scene 6, line 3
 )
 UNSIGNED = re.compile(r"\d+(?:\.\d+)?")
 
@@ -304,12 +304,12 @@ def caption_text() -> str:
 #: (edge-tts, en-GB-RyanNeural), each 0.2 s before the word, since another voice will be slower or
 #: faster and an early cut is the safer. v13: scene 4 (the bars from "each defender's move", 1.27 s,
 #: as the voice defines what they show), scene 5 ("the three move" 3.92 s; "One rotation" 8.18 s;
-#: "the data rule out" 12.95 s), scene 6 (the man left's clearance from "Yet the man left", 6.30 s;
-#: the closing card from "The measure runs", 9.21 s, so the repo and the package are on screen as
+#: "the data rule out" 12.95 s). v14, scene 6 (the man left's clearance from "the man left", 2.89 s;
+#: the closing card from "The measure runs", 10.31 s, so the repo and the package are on screen as
 #: the voice says the measure runs on any tracking data).
 BARS_IN = 1.07
 INTERVAL_AT, ROTATION_AT, BOUND_AT = 3.72, 7.98, 12.75
-CLEAR_AT, CARD_AT = 6.10, 9.01
+CLEAR_AT, CARD_AT = 2.69, 10.11
 FADE = 0.3  # seconds a label or the bars take to come in
 DISSOLVE = 6  # frames of dissolve between the count card and the interval panel
 DRIFT = 0.10  # scene 1: how far along the page's own rise (0 to 1) the camera drifts in 6 s
@@ -566,7 +566,7 @@ CLEARANCE = REPORTS / "man_left_clearance.csv"
 
 def clearance_cells() -> dict[str, float]:
     """The man left's clearance at 1.5 s, committed minus reference (games resampled), from
-    man_left_clearance.csv: the numbers README line 27 prints."""
+    man_left_clearance.csv: the numbers README line 25 prints."""
     df = pd.read_csv(CLEARANCE)
     lv = df[(df.quantity == "level") & np.isclose(df.horizon, 1.52)]
     if len(lv) != 1:
@@ -577,7 +577,7 @@ def clearance_cells() -> dict[str, float]:
 
 
 def clearance_overlay(img, ccells: dict[str, float], alpha: float):
-    """v13, under the headline card from "Yet the man left": README line 27's claim and numbers."""
+    """v13, under the headline card from "the man left" (v14): README line 25's claim and numbers."""
     from PIL import Image, ImageDraw
 
     x0, y0, x1 = RESULT_PANEL
@@ -600,11 +600,11 @@ def clearance_overlay(img, ccells: dict[str, float], alpha: float):
 
 
 def limit_band(img, cells: dict[str, float]):
-    """Scene 6's limit, next to the claim (v10: out of the voice, on screen in README line 43's words)."""
+    """Scene 6's limit, next to the claim (v10: out of the voice, on screen in README line 5's words since v14)."""
     from PIL import ImageDraw
 
     text = (f"Long help, when the defender farthest from the ball jumps into the drive's path: "
-            f"{cells['long help']:.0f} of {cells['resolved drives']:.0f} drives, too few to test")
+            f"{cells['long help']:.0f} of {cells['resolved drives']:.0f} drives, too few to tell")
     check_slide_numbers(text, cells)
     img = img.copy()
     d = ImageDraw.Draw(img)
@@ -616,7 +616,7 @@ def limit_band(img, cells: dict[str, float]):
 
 
 CLOSING = {
-    "title": "Nobody helps the helper",
+    "title": "Who helps the helper?",
     "entry": "A PySport x SkillCorner Analytics Cup 2.0 entry",
     "page": "javiersr1996.github.io/nobody-helps-the-helper",
     "repo": "github.com/javiersr1996/nobody-helps-the-helper",

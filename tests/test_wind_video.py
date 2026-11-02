@@ -49,7 +49,7 @@ def test_a_gap_between_windows_is_refused() -> None:
 
 
 def test_a_cut_of_the_wrong_length_is_refused() -> None:
-    spoiled = TEXT.replace("[0:46-1:00]", "[0:46-1:20]")
+    spoiled = TEXT.replace("[0:45-1:00]", "[0:45-1:20]")
     assert spoiled != TEXT
     with pytest.raises(ValueError, match="add up to 80"):
         parse_script(spoiled)
@@ -70,7 +70,7 @@ def test_a_number_not_in_the_csv_is_refused(bad: str) -> None:
 
 
 def test_the_old_61_second_headers_are_refused() -> None:
-    spoiled = TEXT.replace("[0:46-1:00]", "[0:46-1:01]")
+    spoiled = TEXT.replace("[0:45-1:00]", "[0:45-1:01]")
     assert spoiled != TEXT
     with pytest.raises(ValueError, match="add up to 61"):
         parse_script(spoiled)
@@ -89,7 +89,7 @@ def test_the_voice_says_what_the_readme_says() -> None:
     ("old", "new", "named"),
     [("other off-ball", "other", "off-ball attackers"),
      ("in 246 drives", "in 247 drives", "247"),
-     ("as a default", "by default", "as a default"),
+     ("a coach expects", "a coach would expect", "what a coach expects"),
      ("is no more open", "is not more open", "no more open"),
      ("any tracking data", "all tracking data", "any tracking data")],
 )
@@ -158,4 +158,4 @@ def test_the_clearance_card_types_only_its_csv_cells() -> None:
     text = f"{cells['level']:+.2f} ft (CI {cells['ci low']:+.2f} to {cells['ci high']:+.2f})"
     assert check_slide_numbers(text, cells) == ["0.46", "-0.13", "1.06"]
     with pytest.raises(ValueError, match="no cell"):
-        check_slide_numbers("+0.82 ft", cells)  # the gain is README line 27's, not the card's
+        check_slide_numbers("+0.82 ft", cells)  # the gain is README line 25's, not the card's

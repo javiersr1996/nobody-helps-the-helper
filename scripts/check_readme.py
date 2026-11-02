@@ -172,12 +172,8 @@ def ci_of(row: pd.Series) -> tuple[float, float]:
     return row["ci_low"], row["ci_high"]
 
 
-def _nearest(who: str, kind: str) -> Callable[[pd.DataFrame], float]:
-    return lambda d: near(d, "paired_diff", kind, 1.52)[who]
-
-
 KINDS = "help_kinds_summary.csv"
-COMMIT, REF = "near_committed", "near_committed_ref"
+COMMIT = "near_committed"
 
 SOURCES: tuple[Source, ...] = (
     # The scope: committed near help and its reference (help_kinds_summary.csv).
@@ -214,14 +210,6 @@ SOURCES: tuple[Source, ...] = (
     Source("within 1.5 s in only ", "near_pass.csv",
            lambda d: (pass_count(d, "pass_in_window"), pass_count(d, "drives")),
            lambda v: f"{v[0]} of {v[1]}"),
-    # The per-drive picture: the best mover.
-    Source("Big moves cut both ways: in ", KINDS,
-           _nearest("share_mover_left", COMMIT), pct0, False),
-    Source("toward the man left, in ", KINDS, _nearest("share_mover_placebo", COMMIT), pct0, False),
-    Source("with the nearest at home, ", KINDS,
-           _nearest("share_mover_left", REF), pct0, False),
-    Source("with the nearest at home, 34 % and ", KINDS,
-           _nearest("share_mover_placebo", REF), pct0, False),
     # The record and the robustness (help_kinds_summary.csv, near_sensitivity.csv,
     # near_robustness.csv).
     Source("a contrast of ", KINDS,
@@ -249,11 +237,27 @@ SOURCES: tuple[Source, ...] = (
            lambda d: ci_of(robust(d, "fixed_targets").iloc[0]), span, False),
     Source("; reference ", "near_robustness.csv",
            lambda d: robust(d, "fixed_targets", "reference").iloc[0]["mean"], ft, False),
-    # Long help, the stated limit.
-    Source("the drive's path: ", KINDS, lambda d: count(d, "flag", "long"), plain),
+    # The opening (2026-11-02 reframe): the near-help scope, then long help and its rules.
+    Source("does not go back (", KINDS,
+           lambda d: (count(d, "flag", "near_committed"), count(d, "drives", "resolved")),
+           lambda v: f"{v[0]} of {v[1]}", False),
+    # The man left's nearest defender at 1.5 s is the helper (figure 2's legend, the same column).
+    Source("nearest defender in ", KINDS,
+           lambda d: near(d, "paired_diff", COMMIT, 1.52)["nearest_helper"], pct0, False),
+    Source("% at 1.5 s (", KINDS,
+           lambda d: near(d, "paired_diff", "near_committed_ref", 1.52)["nearest_helper"], pct0,
+           False),
     Source("toward his man ", KINDS, lambda d: near(d, "contrast", "long", 1.52)["mean"], sft,
            False),
-    Source("more (CI ", KINDS, lambda d: ci_of(near(d, "contrast", "long", 1.52)), span, False),
+    Source("when he stays home (CI ", KINDS, lambda d: ci_of(near(d, "contrast", "long", 1.52)),
+           span, False),
+    Source("+2.98), on ", KINDS, lambda d: count(d, "flag", "long"), plain, False),
+    Source("with a wider path, ", KINDS,
+           lambda d: near(d, "contrast", "long_path8", 1.52, "sensitivity")["mean"], sft, False),
+    Source("+1.50 ft on ", KINDS, lambda d: count(d, "flag", "long_path8"), plain, False),
+    Source("with a 4 ft move instead of the path, ", KINDS,
+           lambda d: near(d, "contrast", "long_move4", 1.52, "sensitivity")["mean"], sft, False),
+    Source("-0.36 ft on ", KINDS, lambda d: count(d, "flag", "long_move4"), plain, False),
     # The HMM cross-check of the provider's matchups (hmm_matchups_summary.csv).
     Source("agrees on the man left in ", "hmm_matchups_summary.csv",
            lambda d: hmm_agreement(d, "hmm"), pct0),
