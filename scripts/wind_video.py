@@ -301,13 +301,13 @@ def caption_text() -> str:
 
 #: Seconds into each scene at which something comes in, read off the guide voice's word boundaries
 #: (edge-tts, en-GB-RyanNeural), each 0.2 s before the word, since another voice will be slower or
-#: faster and an early cut is the safer. Scene 4 (the bars from "One of them heads his way", 0.10 s
-#: in), scene 5 ("the three move" 2.95 s; "One rotation" 7.22 s; "the data rule out" 11.97 s),
-#: scene 6 (the closing card from "Check your own defence", 7.12 s, so the repo is on screen as the
-#: voice says the measure runs on any tracking data).
-BARS_IN = 0.0
-INTERVAL_AT, ROTATION_AT, BOUND_AT = 2.73, 7.00, 11.75
-CARD_AT = 6.90
+#: faster and an early cut is the safer. v12: scene 4 (the bars from "each defender's move", 3.44 s,
+#: as the voice defines what they show), scene 5 ("the three move" 3.92 s; "One rotation" 8.18 s;
+#: "the data rule out" 12.95 s), scene 6 (the closing card from "The measure runs", 6.30 s, so the
+#: repo and the package are on screen as the voice says the measure runs on any tracking data).
+BARS_IN = 3.24
+INTERVAL_AT, ROTATION_AT, BOUND_AT = 3.72, 7.98, 12.75
+CARD_AT = 6.10
 FADE = 0.3  # seconds a label or the bars take to come in
 DISSOLVE = 6  # frames of dissolve between the count card and the interval panel
 DRIFT = 0.10  # scene 1: how far along the page's own rise (0 to 1) the camera drifts in 6 s
@@ -582,11 +582,14 @@ CLOSING = {
     "repo": "github.com/javiersr1996/nobody-helps-the-helper",
     "data": "Data: SkillCorner opendata-basketball (MIT), ten games",
     "libs": "three.js (MIT) and the Quaternius mannequin (CC0), vendored; this repository: MIT",
+    # v12, the pitch around the tool: the package's three public functions (`scbasket.__all__`)
+    "code": "scbasket: help_table  ->  drive_kinds  ->  rotation_table",
 }
 
 
 def closing_card():
-    from PIL import Image, ImageDraw
+    import matplotlib
+    from PIL import Image, ImageDraw, ImageFont
 
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
@@ -596,6 +599,8 @@ def closing_card():
     d.rectangle((W / 2 - 160, 420, W / 2 + 160, 428), fill=AMBER)
     d.text((W / 2, 480), c["page"], font=fit_font(d, c["page"], 1760, 70), fill=INK, anchor="mt")
     d.text((W / 2, 600), c["repo"], font=fit_font(d, c["repo"], 1760, 70), fill=INK, anchor="mt")
+    mono = str(Path(matplotlib.get_data_path()) / "fonts/ttf/DejaVuSansMono-Bold.ttf")
+    d.text((W / 2, 706), c["code"], font=ImageFont.truetype(mono, 46), fill=AMBER_INK, anchor="mt")
     d.text((W / 2, 800), c["data"], font=fit_font(d, c["data"], 1760, 40), fill="#444444", anchor="mt")
     d.text((W / 2, 870), c["libs"], font=fit_font(d, c["libs"], 1760, 40), fill="#444444", anchor="mt")
     return img

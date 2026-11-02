@@ -76,8 +76,8 @@ def test_the_old_61_second_headers_are_refused() -> None:
 
 
 def test_scene_5_beats_follow_the_voice_in_order() -> None:
-    # v11 guide voice: "the three move" 2.95 s, "One rotation" 7.22 s, "the data rule out" 11.97 s
-    assert 2.0 < INTERVAL_AT < 2.95 < ROTATION_AT < 7.22 < BOUND_AT < 11.97
+    # v12 guide voice: "the three move" 3.92 s, "One rotation" 8.18 s, "the data rule out" 12.95 s
+    assert 3.0 < INTERVAL_AT < 3.92 < ROTATION_AT < 8.18 < BOUND_AT < 12.95
 
 
 def test_the_voice_says_what_the_readme_says() -> None:
@@ -87,7 +87,7 @@ def test_the_voice_says_what_the_readme_says() -> None:
 @pytest.mark.parametrize(
     ("old", "new", "named"),
     [("other off-ball", "other", "off-ball attackers"),
-     ("In 246 drives", "In 247 drives", "247"),
+     ("in 246 drives", "in 247 drives", "247"),
      ("as a default", "by default", "as a default"),
      ("any tracking data", "all tracking data", "any tracking data")],
 )
