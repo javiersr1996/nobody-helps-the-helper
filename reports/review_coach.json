@@ -1,0 +1,53 @@
+{
+ "meta": {
+  "source": "claude.ai/artifact/NbwUPVL3r96sEe8Mn7JhLF, db collection review, read 2026-11-03",
+  "verdict": "coach = his blind label stands; rule = the frozen rule is right; both = both valid or depends on the definition",
+  "caveat": "given AFTER seeing the rule pick, so it informs the definition and is never used to score the rule"
+ },
+ "reviews": {
+  "J05": {
+   "verdict": "coach",
+   "note": ""
+  },
+  "J10": {
+   "verdict": "rule",
+   "note": ""
+  },
+  "J11": {
+   "verdict": "rule",
+   "note": ""
+  },
+  "J14": {
+   "verdict": "rule",
+   "note": ""
+  },
+  "J17": {
+   "verdict": "both",
+   "note": "es que no parece que haya nada"
+  },
+  "J18": {
+   "verdict": "rule",
+   "note": ""
+  },
+  "J23": {
+   "verdict": "rule",
+   "note": ""
+  },
+  "J24": {
+   "verdict": "coach",
+   "note": "es no es una ayuda"
+  },
+  "J30": {
+   "verdict": "rule",
+   "note": ""
+  },
+  "J38": {
+   "verdict": "both",
+   "note": "ayudan 5 y 2"
+  },
+  "J39": {
+   "verdict": "coach",
+   "note": "la buena ayuda para la penetración antes de que el atacante pise la zona"
+  }
+ }
+}
