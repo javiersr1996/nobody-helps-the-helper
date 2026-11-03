@@ -573,6 +573,9 @@ function kitMaterial(look, shell) {
 /* The textures' canvases are painted in software (B4b-2): a GPU canvas would queue its drawing
    on the GPU process, behind the shaders the stage is compiling, and hold up the first frame. */
 const SOFT = {willReadFrequently: true};
+// Filming only: the film sets window.WIND_FILM = 2 before the page loads, for a floor texture and a
+// shadow map twice as fine; every pixel of the live page is the 1 it falls back to.
+const FILMQ = Math.min(Math.max(Math.floor(+window.WIND_FILM || 1), 1), 4);
 /** A jersey number as a mask (canvas, no image file): fill in red, outline in green. */
 function numberTexture(number) {
   const c = document.createElement("canvas");
@@ -1020,12 +1023,14 @@ function seeded(seed) {
 function woodTexture() {
   const hw = G.half_width_ft, along = -BASELINE + APRON, across = hw + APRON;
   const c = document.createElement("canvas");
-  c.width = 1024;
-  c.height = 2048;
+  const CW = 1024, CH = 2048;
+  c.width = CW * FILMQ;
+  c.height = CH * FILMQ;
   const x = c.getContext("2d", SOFT), rnd = seeded(7), base = hexRGB(ARENA.wood), board = 4;
-  for (let col = 0; col < c.width; col += board) {
+  x.scale(FILMQ, FILMQ);
+  for (let col = 0; col < CW; col += board) {
     let y = -Math.floor(rnd() * 120);
-    while (y < c.height) {
+    while (y < CH) {
       const len = 40 + Math.floor(rnd() * 110), k = 0.93 + rnd() * 0.1, warm = (rnd() - 0.5) * 8;
       x.fillStyle = rgbHex([base[0] * k + warm, base[1] * k, base[2] * k - warm].map(v => clamp(v, 0, 255)));
       x.fillRect(col, y, board, len);
@@ -1034,15 +1039,15 @@ function woodTexture() {
       y += len;
     }
     x.fillStyle = "rgba(60,30,10,0.12)";
-    x.fillRect(col, 0, 1, c.height);
+    x.fillRect(col, 0, 1, CH);
   }
-  const sx = c.width / (2 * across), sy = c.height / (2 * along);
+  const sx = CW / (2 * across), sy = CH / (2 * along);
   const px = (X, Y) => [(Y + across) * sx, (along - X) * sy];   // drive (x, y) to canvas
   x.globalAlpha = 0.9;
   x.fillStyle = ARENA.apron;
   // the apron: everything outside the lines
   x.beginPath();
-  x.rect(0, 0, c.width, c.height);
+  x.rect(0, 0, CW, CH);
   const [ax, ay] = px(-BASELINE, -hw), [bx2, by2] = px(BASELINE, hw);
   x.rect(ax, ay, bx2 - ax, by2 - ay);
   x.fill("evenodd");
@@ -1173,7 +1178,7 @@ function buildArena() {
   L.key.position.copy(V(HOOP_X + ARENA_LIGHT.ahead, -6, ARENA_LIGHT.high));
   L.key.target.position.copy(V(HOOP_X + ARENA_LIGHT.ahead, 0, 0));
   L.key.castShadow = true;
-  L.key.shadow.mapSize.set(2048, 2048);
+  L.key.shadow.mapSize.set(2048 * FILMQ, 2048 * FILMQ);
   L.key.shadow.camera.near = 20;
   L.key.shadow.camera.far = 200;
   L.key.shadow.bias = -0.0004;

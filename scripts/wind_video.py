@@ -78,6 +78,7 @@ TOTAL_MIN, TOTAL_MAX = 59.0, 60.0  # a minute: not a second over
 # measures them; the controls are not filmed.
 TAG_JS = """
 (() => {
+  window.WIND_FILM = 2;  // a floor texture and a shadow map twice as fine, filming only
   const s = document.createElement('style');
   s.textContent = '.tag{font-size:30px !important;padding:2px 7px !important}'
     + '#controls{display:none !important}html,body{overflow:hidden !important}';
