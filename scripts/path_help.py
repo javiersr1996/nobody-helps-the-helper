@@ -38,6 +38,15 @@ Definitions, fixed before any outcome was computed under them (commit of this fi
 
 Prints the cross-tab of the current near helper against the path helper and the follower
 count. Writes {out}/path_help.csv (one row per drive of `drive_kinds`).
+
+OUTCOMES (added after the definitions were committed in e4b700c; expectation unchanged from
+63ffcb2): `near_help_effect`'s own `effect_rows` and `summarise` (same measures, same game
+bootstrap and readings) on three comparisons, written to {out}/path_help_effect_summary.csv:
+
+  current  near_committed vs near_ref: must reproduce near_help_effect_summary.csv (a check)
+  path     path_committed vs path_none: the coach's helper, over every drive with the window
+  agree    near_committed whose path helper is the same player vs near_ref with nobody in
+           the path: the drives where both rules say the same
 """
 
 from __future__ import annotations
@@ -47,6 +56,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from near_help_effect import effect_rows, summarise
 
 from scbasket.frames import N_SIDE, GameFrames, get_or_build
 from scbasket.help_kinds import (
@@ -70,6 +80,8 @@ WINDOW_FRAMES = OUTCOME_FRAMES
 LANE_FT = PATH_FT
 REACH_FT = PATH_FT
 PATH_STATUSES = ("helper", "none", "occupied", "no_window")
+COMPARISONS = ("current", "path", "agree")
+SHOWN = ("rim", "passes", "secs", "xpts", "clock", "three", "quality")
 
 
 def in_path(xy: np.ndarray, r0: int, handler: int, defenders: list[int], n: int,
@@ -146,10 +158,27 @@ def path_kinds(frames: GameFrames, kinds: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def game_rows(ds: Dataset, game: int, cache: Path) -> pd.DataFrame:
+def comparisons(pk: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Each comparison as the `kinds` frame `effect_rows` reads: its two groups as
+    `near_committed` (the help) and `near_ref` (the reference), and `handler_slot`."""
+    same = (pk["path_status"] == "helper") & (pk["path_slot"] == pk["near_slot"])
+    groups = {"current": (pk["near_committed"], pk["near_ref"]),
+              "path": (pk["path_committed"], pk["path_none"]),
+              "agree": (pk["near_committed"] & same, pk["near_ref"] & pk["path_none"])}
+    return {name: pd.DataFrame({"drive_id": pk["drive_id"], "handler_slot": pk["handler_slot"],
+                                "near_committed": a.to_numpy(), "near_ref": b.to_numpy()})
+            for name, (a, b) in groups.items()}
+
+
+def game_rows(ds: Dataset, game: int, cache: Path) -> tuple[pd.DataFrame, list[dict]]:
+    """One game's `path_kinds` rows and its `effect_rows` under every comparison."""
     frames = get_or_build(ds, game, cache)
-    drives = ds.events(game)["drives"]
-    return path_kinds(frames, drive_kinds(frames, drives, help_table(frames, drives)))
+    ev = ds.events(game)
+    drives = ev["drives"]
+    pk = path_kinds(frames, drive_kinds(frames, drives, help_table(frames, drives)))
+    effects = [{**r, "comparison": name} for name, k in comparisons(pk).items()
+               for r in effect_rows(frames, ev, k, game)]
+    return pk, effects
 
 
 def crosstab(df: pd.DataFrame) -> list[str]:
@@ -187,9 +216,19 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "reports")
     args = parser.parse_args()
     ds = Dataset(args.root)
-    df = pd.concat([game_rows(ds, g, args.cache) for g in ds.game_ids], ignore_index=True)
+    per_game = [game_rows(ds, g, args.cache) for g in ds.game_ids]
+    df = pd.concat([pk for pk, _ in per_game], ignore_index=True)
     df.to_csv(args.out / "path_help.csv", index=False)
     print("\n".join(crosstab(df)))
+    effects = pd.DataFrame([r for _, rows in per_game for r in rows])
+    summary = pd.concat([summarise(effects[effects["comparison"] == name].drop(
+        columns="comparison")).assign(comparison=name) for name in COMPARISONS],
+        ignore_index=True)
+    summary.to_csv(args.out / "path_help_effect_summary.csv", index=False)
+    show = summary[(summary["stratum"] == "all") & summary["measure"].isin(SHOWN)]
+    with pd.option_context("display.width", 200, "display.float_format", "{:+.3f}".format):
+        print(show[["comparison", "measure", "n_committed", "n_ref", "committed", "ref", "diff",
+                    "ci_low", "ci_high", "reading", "games_expected_dir"]].to_string(index=False))
     return 0
 
 

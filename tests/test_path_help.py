@@ -20,7 +20,7 @@ from test_wind import _drives, _frames
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from path_help import in_path, path_helper, path_kinds  # noqa: E402
+from path_help import comparisons, in_path, path_helper, path_kinds  # noqa: E402
 
 from scbasket.help_kinds import drive_kinds  # noqa: E402
 from scbasket.wind import help_table  # noqa: E402
@@ -96,3 +96,27 @@ def test_in_path_needs_front_lane_and_reach():
 def test_without_the_window_the_drive_is_counted_not_classified():
     frames = _scene({7: STEP_IN})
     assert path_helper(frames, 20, 0, 0) == ("no_window", -1)
+
+
+def test_agree_keeps_only_the_drives_where_both_rules_say_the_same():
+    pk = pd.DataFrame({
+        "drive_id": ["a", "b", "c", "d"], "handler_slot": [0, 0, 0, 0],
+        "near_slot": [1, 1, 1, 1], "path_slot": [1, 2, -1, -1],
+        "path_status": ["helper", "helper", "none", "occupied"],
+        "near_committed": [True, True, False, False], "near_ref": [False, False, True, True],
+        "path_committed": [True, True, False, False], "path_none": [False, False, True, False]})
+    c = comparisons(pk)
+    assert c["agree"]["near_committed"].tolist() == [True, False, False, False]
+    assert c["agree"]["near_ref"].tolist() == [False, False, True, False]
+    assert c["path"]["near_committed"].tolist() == [True, True, False, False]
+    assert c["current"]["near_ref"].tolist() == [False, False, True, True]
+
+
+def test_the_shipped_current_comparison_reproduces_near_help_effect():
+    ours = pd.read_csv(ROOT / "reports" / "path_help_effect_summary.csv")
+    ours = ours[ours["comparison"] == "current"].drop(columns="comparison").reset_index(drop=True)
+    theirs = pd.read_csv(ROOT / "reports" / "near_help_effect_summary.csv")
+    pd.testing.assert_frame_equal(ours, theirs, check_dtype=False)
+    hook = pd.read_csv(ROOT / "reports" / "path_help.csv").set_index("drive_id")
+    row = hook.loc["drive-114243-2-7"]
+    assert row["near_slot"] == 3 and row["path_slot"] == 4 and row["path_man"] == 0
