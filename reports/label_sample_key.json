@@ -1,0 +1,2464 @@
+{
+ "seed": 20261103,
+ "n_universe": 618,
+ "universe_positions": [
+  182,
+  470,
+  145,
+  115,
+  86,
+  7,
+  53,
+  493,
+  110,
+  215,
+  453,
+  476,
+  456,
+  80,
+  41,
+  537,
+  93,
+  270,
+  512,
+  449,
+  238,
+  221,
+  438,
+  271,
+  383,
+  170,
+  340,
+  349,
+  399,
+  569,
+  504,
+  500,
+  244,
+  567,
+  517,
+  265,
+  550,
+  250,
+  415,
+  478
+ ],
+ "drives": [
+  {
+   "id": "J01",
+   "drive_id": "drive-114099-1-3",
+   "game": 114099,
+   "start_frame": 9720,
+   "handler_index": 2,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": 6,
+     "def_id": 31700,
+     "fires_s": 0.88,
+     "fires_index": 34,
+     "candidate_index": 6,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 6,
+     "def_id": 31700,
+     "fires_s": 1.52,
+     "fires_index": 50,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 6,
+      "def_id": 31700,
+      "fires_s": 0.88,
+      "fires_index": 34,
+      "candidate_index": 6,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 6,
+      "def_id": 31700,
+      "fires_s": 0.88,
+      "fires_index": 34,
+      "candidate_index": 6,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 31700,
+      "fires_s": 1.52,
+      "fires_index": 50,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J02",
+   "drive_id": "drive-184439-3-5",
+   "game": 184439,
+   "start_frame": 69807,
+   "handler_index": 2,
+   "handler_def_index": 9,
+   "rules": {
+    "current": {
+     "defender_index": 6,
+     "def_id": 34982,
+     "fires_s": 0.48,
+     "fires_index": 24,
+     "candidate_index": 6,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 6,
+     "def_id": 34982,
+     "fires_s": 0.2,
+     "fires_index": 17,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 6,
+      "def_id": 34982,
+      "fires_s": 0.48,
+      "fires_index": 24,
+      "candidate_index": 6,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 34982,
+      "fires_s": 0.2,
+      "fires_index": 17,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 6,
+      "def_id": 34982,
+      "fires_s": 0.48,
+      "fires_index": 24,
+      "candidate_index": 6,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 34982,
+      "fires_s": 0.2,
+      "fires_index": 17,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J03",
+   "drive_id": "drive-114169-2-8",
+   "game": 114169,
+   "start_frame": 56447,
+   "handler_index": 4,
+   "handler_def_index": 6,
+   "rules": {
+    "current": {
+     "defender_index": 5,
+     "def_id": 34905,
+     "fires_s": 0.76,
+     "fires_index": 31,
+     "candidate_index": 5,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 5,
+     "def_id": 34905,
+     "fires_s": 0.84,
+     "fires_index": 33,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 5,
+      "def_id": 34905,
+      "fires_s": 0.76,
+      "fires_index": 31,
+      "candidate_index": 5,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 5,
+      "def_id": 34905,
+      "fires_s": 0.84,
+      "fires_index": 33,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 5,
+      "def_id": 34905,
+      "fires_s": 0.76,
+      "fires_index": 31,
+      "candidate_index": 5,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 5,
+      "def_id": 34905,
+      "fires_s": 0.84,
+      "fires_index": 33,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J04",
+   "drive_id": "drive-114234-4-17",
+   "game": 114234,
+   "start_frame": 142275,
+   "handler_index": 3,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 9,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "none",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J05",
+   "drive_id": "drive-114234-3-0",
+   "game": 114234,
+   "start_frame": 74719,
+   "handler_index": 1,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 59204,
+     "fires_s": 0.8,
+     "fires_index": 32,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 8,
+     "def_id": 59204,
+     "fires_s": 0.28,
+     "fires_index": 19,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59204,
+      "fires_s": 0.8,
+      "fires_index": 32,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 8,
+      "def_id": 59204,
+      "fires_s": 0.28,
+      "fires_index": 19,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "drive_ended"
+    }
+   }
+  },
+  {
+   "id": "J06",
+   "drive_id": "drive-114243-1-8",
+   "game": 114243,
+   "start_frame": 18789,
+   "handler_index": 2,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 6,
+     "kind": "no_window"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "no_window",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 6,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 5,
+      "def_id": 28247,
+      "fires_s": 0.24,
+      "fires_index": 18,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "no_window"
+    }
+   }
+  },
+  {
+   "id": "J07",
+   "drive_id": "drive-114243-4-11",
+   "game": 114243,
+   "start_frame": 133791,
+   "handler_index": 3,
+   "handler_def_index": 7,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 9,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 5,
+     "def_id": 18503,
+     "fires_s": 1.28,
+     "fires_index": 44,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 5,
+      "def_id": 18503,
+      "fires_s": 1.28,
+      "fires_index": 44,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J08",
+   "drive_id": "drive-184439-4-6",
+   "game": 184439,
+   "start_frame": 105429,
+   "handler_index": 0,
+   "handler_def_index": 9,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 7,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 7,
+     "def_id": 59114,
+     "fires_s": 1.44,
+     "fires_index": 48,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 7,
+      "def_id": 59114,
+      "fires_s": 1.44,
+      "fires_index": 48,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J09",
+   "drive_id": "drive-114234-4-9",
+   "game": 114234,
+   "start_frame": 130394,
+   "handler_index": 4,
+   "handler_def_index": 7,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 59204,
+     "fires_s": 0.36,
+     "fires_index": 21,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 8,
+     "def_id": 59204,
+     "fires_s": 0.84,
+     "fires_index": 33,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59204,
+      "fires_s": 0.36,
+      "fires_index": 21,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 8,
+      "def_id": 59204,
+      "fires_s": 0.84,
+      "fires_index": 33,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "drive_ended"
+    }
+   }
+  },
+  {
+   "id": "J10",
+   "drive_id": "drive-114099-4-6",
+   "game": 114099,
+   "start_frame": 120795,
+   "handler_index": 0,
+   "handler_def_index": 6,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 59132,
+     "fires_s": 0.4,
+     "fires_index": 22,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 8,
+     "def_id": 59132,
+     "fires_s": 0.32,
+     "fires_index": 20,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59132,
+      "fires_s": 0.4,
+      "fires_index": 22,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 8,
+      "def_id": 59132,
+      "fires_s": 0.32,
+      "fires_index": 20,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59132,
+      "fires_s": 0.4,
+      "fires_index": 22,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 8,
+      "def_id": 59132,
+      "fires_s": 0.32,
+      "fires_index": 20,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J11",
+   "drive_id": "drive-184439-2-1",
+   "game": 184439,
+   "start_frame": 31437,
+   "handler_index": 3,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 9,
+     "kind": "no_man"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "no_window",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "occupied",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "occupied",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J12",
+   "drive_id": "drive-184439-3-11",
+   "game": 184439,
+   "start_frame": 72839,
+   "handler_index": 0,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 6,
+     "kind": "between"
+    },
+    "path_2s": {
+     "defender_index": 6,
+     "def_id": 59115,
+     "fires_s": 0.16,
+     "fires_index": 16,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 6,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 59115,
+      "fires_s": 0.16,
+      "fires_index": 16,
+      "status": "helper",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 6,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 59115,
+      "fires_s": 0.16,
+      "fires_index": 16,
+      "status": "helper",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J13",
+   "drive_id": "drive-184439-2-4",
+   "game": 184439,
+   "start_frame": 39757,
+   "handler_index": 2,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 9,
+     "kind": "between"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "occupied",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "occupied",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "drive_ended"
+    }
+   }
+  },
+  {
+   "id": "J14",
+   "drive_id": "drive-114234-2-8",
+   "game": 114234,
+   "start_frame": 48912,
+   "handler_index": 1,
+   "handler_def_index": 6,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 7,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 8,
+     "def_id": 59106,
+     "fires_s": 1.32,
+     "fires_index": 45,
+     "status": "helper",
+     "stance": "recovered"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "drive_ended"
+    }
+   }
+  },
+  {
+   "id": "J15",
+   "drive_id": "drive-114243-3-15",
+   "game": 114243,
+   "start_frame": 107273,
+   "handler_index": 0,
+   "handler_def_index": 6,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 59184,
+     "fires_s": 0.32,
+     "fires_index": 20,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 5,
+     "def_id": 18503,
+     "fires_s": 1.28,
+     "fires_index": 44,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59184,
+      "fires_s": 0.32,
+      "fires_index": 20,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 9,
+      "def_id": 59214,
+      "fires_s": 0.52,
+      "fires_index": 25,
+      "status": "helper",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "shot"
+    }
+   }
+  },
+  {
+   "id": "J16",
+   "drive_id": "drive-188630-3-5",
+   "game": 188630,
+   "start_frame": 71010,
+   "handler_index": 4,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": 6,
+     "def_id": 34962,
+     "fires_s": 0.52,
+     "fires_index": 25,
+     "candidate_index": 6,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 6,
+     "def_id": 34962,
+     "fires_s": 0.76,
+     "fires_index": 31,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 6,
+      "def_id": 34962,
+      "fires_s": 0.52,
+      "fires_index": 25,
+      "candidate_index": 6,
+      "kind": "stunt"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 34962,
+      "fires_s": 0.76,
+      "fires_index": 31,
+      "status": "helper",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 6,
+      "def_id": 34962,
+      "fires_s": 0.52,
+      "fires_index": 25,
+      "candidate_index": 6,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 34962,
+      "fires_s": 0.76,
+      "fires_index": 31,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J17",
+   "drive_id": "drive-114234-3-7",
+   "game": 114234,
+   "start_frame": 87357,
+   "handler_index": 2,
+   "handler_def_index": 9,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 5,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 7,
+     "def_id": 59103,
+     "fires_s": 1.48,
+     "fires_index": 49,
+     "status": "helper",
+     "stance": "recovered"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 7,
+      "def_id": 59103,
+      "fires_s": 1.48,
+      "fires_index": 49,
+      "status": "helper",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J18",
+   "drive_id": "drive-114086-3-5",
+   "game": 114086,
+   "start_frame": 73510,
+   "handler_index": 2,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 5,
+     "kind": "no_window"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "no_window",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 19426,
+      "fires_s": 0.6,
+      "fires_index": 27,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "no_window"
+    }
+   }
+  },
+  {
+   "id": "J19",
+   "drive_id": "drive-188630-1-10",
+   "game": 188630,
+   "start_frame": 22810,
+   "handler_index": 3,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 59156,
+     "fires_s": 0.44,
+     "fires_index": 23,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 7,
+     "def_id": 35402,
+     "fires_s": 1.68,
+     "fires_index": 54,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59156,
+      "fires_s": 0.44,
+      "fires_index": 23,
+      "candidate_index": 8,
+      "kind": "stunt"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59156,
+      "fires_s": 0.44,
+      "fires_index": 23,
+      "candidate_index": 8,
+      "kind": "stunt"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J20",
+   "drive_id": "drive-184439-1-11",
+   "game": 184439,
+   "start_frame": 23699,
+   "handler_index": 3,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 59118,
+     "fires_s": 0.6,
+     "fires_index": 27,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 9,
+     "def_id": 59122,
+     "fires_s": 1.68,
+     "fires_index": 54,
+     "status": "helper",
+     "stance": "recovered"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59118,
+      "fires_s": 0.6,
+      "fires_index": 27,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59118,
+      "fires_s": 0.6,
+      "fires_index": 27,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J21",
+   "drive_id": "drive-114086-1-17",
+   "game": 114086,
+   "start_frame": 27995,
+   "handler_index": 4,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 5,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "none",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J22",
+   "drive_id": "drive-114099-4-13",
+   "game": 114099,
+   "start_frame": 137430,
+   "handler_index": 0,
+   "handler_def_index": 9,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 28032,
+     "fires_s": 0.96,
+     "fires_index": 36,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 8,
+     "def_id": 28032,
+     "fires_s": 1.28,
+     "fires_index": 44,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 28032,
+      "fires_s": 0.96,
+      "fires_index": 36,
+      "candidate_index": 8,
+      "kind": "stunt"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 28032,
+      "fires_s": 0.96,
+      "fires_index": 36,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 8,
+      "def_id": 28032,
+      "fires_s": 1.28,
+      "fires_index": 44,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J23",
+   "drive_id": "drive-184439-1-0",
+   "game": 184439,
+   "start_frame": 804,
+   "handler_index": 4,
+   "handler_def_index": 6,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 9,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 7,
+     "def_id": 36019,
+     "fires_s": 1.96,
+     "fires_index": 61,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J24",
+   "drive_id": "drive-114086-3-6",
+   "game": 114086,
+   "start_frame": 75629,
+   "handler_index": 2,
+   "handler_def_index": 7,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 9,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "none",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J25",
+   "drive_id": "drive-179612-1-7",
+   "game": 179612,
+   "start_frame": 21607,
+   "handler_index": 4,
+   "handler_def_index": 7,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 59124,
+     "fires_s": 0.76,
+     "fires_index": 31,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 8,
+     "def_id": 59124,
+     "fires_s": 1.8,
+     "fires_index": 57,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59124,
+      "fires_s": 0.76,
+      "fires_index": 31,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59124,
+      "fires_s": 0.76,
+      "fires_index": 31,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J26",
+   "drive_id": "drive-114169-4-5",
+   "game": 114169,
+   "start_frame": 135154,
+   "handler_index": 4,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 5,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "none",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J27",
+   "drive_id": "drive-178442-3-11",
+   "game": 178442,
+   "start_frame": 81644,
+   "handler_index": 4,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 6,
+     "kind": "no_window"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "no_window",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 6,
+      "def_id": 35821,
+      "fires_s": 0.96,
+      "fires_index": 36,
+      "candidate_index": 6,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "occupied",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "no_window"
+    }
+   }
+  },
+  {
+   "id": "J28",
+   "drive_id": "drive-178442-4-4",
+   "game": 178442,
+   "start_frame": 100885,
+   "handler_index": 4,
+   "handler_def_index": 6,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 5,
+     "kind": "between"
+    },
+    "path_2s": {
+     "defender_index": 5,
+     "def_id": 11845,
+     "fires_s": 0.2,
+     "fires_index": 17,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": 5,
+      "def_id": 11845,
+      "fires_s": 0.2,
+      "fires_index": 17,
+      "status": "helper",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": 5,
+      "def_id": 11845,
+      "fires_s": 0.2,
+      "fires_index": 17,
+      "status": "helper",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J29",
+   "drive_id": "drive-179612-2-13",
+   "game": 179612,
+   "start_frame": 44934,
+   "handler_index": 4,
+   "handler_def_index": 9,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 7,
+     "kind": "between"
+    },
+    "path_2s": {
+     "defender_index": 7,
+     "def_id": 59127,
+     "fires_s": 0.36,
+     "fires_index": 21,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": 7,
+      "def_id": 59127,
+      "fires_s": 0.36,
+      "fires_index": 21,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": 7,
+      "def_id": 59127,
+      "fires_s": 0.36,
+      "fires_index": 21,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J30",
+   "drive_id": "drive-191313-1-6",
+   "game": 191313,
+   "start_frame": 6945,
+   "handler_index": 1,
+   "handler_def_index": 7,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 6,
+     "kind": "between"
+    },
+    "path_2s": {
+     "defender_index": 9,
+     "def_id": 59108,
+     "fires_s": 1.96,
+     "fires_index": 61,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 6,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 6,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J31",
+   "drive_id": "drive-188630-1-1",
+   "game": 188630,
+   "start_frame": 1744,
+   "handler_index": 2,
+   "handler_def_index": 6,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 8,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "none",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 8,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "drive_ended"
+    }
+   }
+  },
+  {
+   "id": "J32",
+   "drive_id": "drive-184439-4-14",
+   "game": 184439,
+   "start_frame": 135552,
+   "handler_index": 3,
+   "handler_def_index": 9,
+   "rules": {
+    "current": {
+     "defender_index": 8,
+     "def_id": 59118,
+     "fires_s": 0.72,
+     "fires_index": 30,
+     "candidate_index": 8,
+     "kind": "committed"
+    },
+    "path_2s": {
+     "defender_index": 8,
+     "def_id": 59118,
+     "fires_s": 1.2,
+     "fires_index": 42,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59118,
+      "fires_s": 0.72,
+      "fires_index": 30,
+      "candidate_index": 8,
+      "kind": "stunt"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": 8,
+      "def_id": 59118,
+      "fires_s": 0.72,
+      "fires_index": 30,
+      "candidate_index": 8,
+      "kind": "committed"
+     },
+     "path": {
+      "defender_index": 8,
+      "def_id": 59118,
+      "fires_s": 1.2,
+      "fires_index": 42,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J33",
+   "drive_id": "drive-114086-2-2",
+   "game": 114086,
+   "start_frame": 35638,
+   "handler_index": 1,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 7,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "none",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J34",
+   "drive_id": "drive-191313-1-4",
+   "game": 191313,
+   "start_frame": 4407,
+   "handler_index": 0,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 7,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 6,
+     "def_id": 58771,
+     "fires_s": 1.32,
+     "fires_index": 45,
+     "status": "helper",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 58771,
+      "fires_s": 1.32,
+      "fires_index": 45,
+      "status": "helper",
+      "committed": false
+     }
+    }
+   }
+  },
+  {
+   "id": "J35",
+   "drive_id": "drive-188630-2-1",
+   "game": 188630,
+   "start_frame": 25792,
+   "handler_index": 3,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 8,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 9,
+     "def_id": 59295,
+     "fires_s": 0.6,
+     "fires_index": 27,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 8,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 9,
+      "def_id": 59295,
+      "fires_s": 0.6,
+      "fires_index": 27,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 8,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 9,
+      "def_id": 59295,
+      "fires_s": 0.6,
+      "fires_index": 27,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J36",
+   "drive_id": "drive-114086-3-0",
+   "game": 114086,
+   "start_frame": 68300,
+   "handler_index": 2,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 5,
+     "kind": "between"
+    },
+    "path_2s": {
+     "defender_index": 6,
+     "def_id": 19426,
+     "fires_s": 1.4,
+     "fires_index": 47,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 5,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": 6,
+      "def_id": 19426,
+      "fires_s": 1.4,
+      "fires_index": 47,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J37",
+   "drive_id": "drive-188630-4-4",
+   "game": 188630,
+   "start_frame": 98695,
+   "handler_index": 4,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 9,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 9,
+     "def_id": 94471,
+     "fires_s": 0.44,
+     "fires_index": 23,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 9,
+      "def_id": 94471,
+      "fires_s": 0.44,
+      "fires_index": 23,
+      "status": "helper",
+      "committed": true
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 9,
+      "def_id": 94471,
+      "fires_s": 0.44,
+      "fires_index": 23,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J38",
+   "drive_id": "drive-114086-2-8",
+   "game": 114086,
+   "start_frame": 47045,
+   "handler_index": 3,
+   "handler_def_index": 7,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 6,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 6,
+     "def_id": 19426,
+     "fires_s": 1.64,
+     "fires_index": 53,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 6,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 6,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 9,
+      "def_id": 59156,
+      "fires_s": 1.36,
+      "fires_index": 46,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J39",
+   "drive_id": "drive-179612-3-5",
+   "game": 179612,
+   "start_frame": 79312,
+   "handler_index": 4,
+   "handler_def_index": 5,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 9,
+     "kind": "stays_home"
+    },
+    "path_2s": {
+     "defender_index": 9,
+     "def_id": 59127,
+     "fires_s": 1.12,
+     "fires_index": 40,
+     "status": "helper",
+     "stance": "committed"
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 9,
+      "kind": "stays_home"
+     },
+     "path": {
+      "defender_index": 9,
+      "def_id": 59127,
+      "fires_s": 1.12,
+      "fires_index": 40,
+      "status": "helper",
+      "committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "J40",
+   "drive_id": "drive-184439-3-14",
+   "game": 184439,
+   "start_frame": 79347,
+   "handler_index": 3,
+   "handler_def_index": 8,
+   "rules": {
+    "current": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "candidate_index": 7,
+     "kind": "between"
+    },
+    "path_2s": {
+     "defender_index": null,
+     "def_id": null,
+     "fires_s": null,
+     "fires_index": null,
+     "status": "none",
+     "stance": null
+    },
+    "landmark_1.0s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    },
+    "landmark_1.5s": {
+     "alive_status": "alive",
+     "current": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "candidate_index": 7,
+      "kind": "between"
+     },
+     "path": {
+      "defender_index": null,
+      "def_id": null,
+      "fires_s": null,
+      "fires_index": null,
+      "status": "none",
+      "committed": false
+     }
+    }
+   }
+  }
+ ]
+}
