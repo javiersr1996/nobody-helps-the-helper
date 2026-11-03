@@ -3,24 +3,34 @@
 Usage (needs the `page` and `figures` extras and the Playwright Chromium)::
 
     uv run --extra page --extra figures python scripts/wind_video.py [--out DIR] [--scenes 3,4]
-                                                                   [--frame-stats]
+                                                                   [--keep-frames]
+    uv run --extra figures python scripts/wind_video.py --check [--out DIR]
 
 The six scenes and their windows are read from the `[m:ss-m:ss]` headers of
 `tasks/video_script_wind.md`, so the script and the cut cannot drift apart; together they must
 last 60 s or less. Scenes 1-4 and 6 are the page itself (viewport 1920x1080, device scale 2, the
-machine's GPU), driven from the console frame by frame (`wind.seek`, `wind.flight`,
-`wind.view`, never wall-clock playback), one screenshot per frame at 25 fps. For the phone, the
-video is framed and not only filmed: in scenes 1-4 each frame is cropped to the tightest 16:9
-window that holds the seven story players (handler, his defender, helper, man left, the three
-others; feet to head; `--all-ten` adds the off-ball attackers, which pins the zoom at 1.00x because
-they stand at the frame edge), their tags, the ring and, while it shows, the
-title card, plus a margin, smoothed in time and never zoomed past 2x; the tags are set larger
-by CSS injected before the page loads (so the page's own placement sees the larger boxes).
-Scene 5 is figure 2, from the PNG the README carries and not redrawn, as two held crops cut on
-the line (court panel, then the interval panel), under a caption whose numbers are checked
-against their CSV. Everything the video adds is CSS and DOM at capture time; neither the page
-nor the template is touched. The MP4 is silent, H.264, and its length is read back with
-ffprobe.
+machine's GPU), driven from the console frame by frame (`wind.seek`, `wind.flight`, never
+wall-clock playback), one screenshot per frame at 25 fps. The page frames its own cast (20q), so
+the whole viewport is filmed, its controls hidden and its tags set larger by CSS injected before
+the page loads (so the page's own placement sees the larger boxes).
+
+The hook is the page's: its drive, its length T, its two slow windows (the help and the
+kick-out), the hold and the rise are read off `wind.T`, `wind.hookTime`, `wind.HOLD_S` and
+`wind.FLIGHT_S` and checked against `reports/help_scenes.json`, never typed. Scenes 1-2 run the
+page's clock from the drive's start to the help frame, stretched over their 8 s; scene 3 holds the
+help and draws a lane from the ball handler to the rim (D5) on "the easy shot"; scene 4 runs on at
+the page's own pace to the release, holds, rises and lands in plan, the commit on "We fixed".
+Scene 5 is a count card, then figure 1's rows 1 and 2, cut from the PNG the README carries at
+`chain_links.py`'s row geometry; scene 6 the plan view under rows 3 and 5, the shares and the
+claim's limit (D6), then the closing card (D7). Each overlay comes in on its words (VOICE, LEAD
+before the guide voice says them). Every number on a card is a cell of
+`near_help_effect_summary.csv` and every line on a card stands in the README, so a spoiled cell is
+refused; each figure row's dot and interval are read back off its pixels against the summary.
+
+Everything the video adds is CSS and DOM at capture time or drawn over the frame; neither the
+page nor the template is touched. The MP4 is silent, H.264, its length read back with ffprobe.
+`--check` reads every overlay back off the built MP4: present 0.3 s after its cue, absent on the
+frame before, each row's estimate off its pixels, and writes a contact sheet of one frame a cue.
 """
 
 from __future__ import annotations
@@ -32,6 +42,7 @@ import math
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -39,24 +50,37 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from chain_links import (  # noqa: E402
+    CHAIN,
+    CHAIN_FOOT_IN,
+    CHAIN_HEADER_IN,
+    CHAIN_ROW_IN,
+    CHAIN_WIDTH_IN,
+    chain_rows,
+    nice_limit,
+)
+
 REPORTS = ROOT / "reports"
 PAGE = REPORTS / "nobody_helps_the_helper.html"
 SCRIPT = ROOT / "tasks" / "video_script_wind.md"
-FIGURE_2 = REPORTS / "figures" / "wind_figure_2_who_covers.png"
-SUMMARY = REPORTS / "help_kinds_summary.csv"
+SCENES_JSON = REPORTS / "help_scenes.json"
+SUMMARY = REPORTS / "near_help_effect_summary.csv"
+CHAIN_PNG = REPORTS / "figures" / "help_chain_links.png"
+README = ROOT / "README.md"
+MP4_NAME, LOG_NAME, SHEET_NAME = "nobody_helps_the_helper.mp4", "wind_film_log.json", "wind_cues.jpg"
 FPS = 25
 W, H = 1920, 1080
 DPR = 2
 TOTAL_MIN, TOTAL_MAX = 59.0, 60.0  # a minute: not a second over
-T_END = 1.52  # the measure's frame, 38 / 25 s: the page's T, asserted when the page is up
-ZOOM_MAX, MARGIN, SIGMA = 2.0, 40.0, 12  # the crop: 2x at most, px of margin, frames of smoothing
 
-# Larger tags (1.5x the previous build), set before the page's own script measures them.
+# Larger tags (the page's 13 px read at about 3 px on a phone), set before the page's own script
+# measures them; the controls are not filmed.
 TAG_JS = """
 (() => {
   const s = document.createElement('style');
-  s.textContent = '.tag{font-size:36px !important;padding:3px 9px !important}'
-    + '.tag.other{font-size:39px !important}';
+  s.textContent = '.tag{font-size:30px !important;padding:2px 7px !important}'
+    + '#controls{display:none !important}html,body{overflow:hidden !important}';
   const add = () => (document.head || document.documentElement).appendChild(s);
   if (document.documentElement) add();
   else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); add(); } })
@@ -64,111 +88,77 @@ TAG_JS = """
 })();
 """
 
-# What the capture adds to the page, only while it films: no controls, no live caption line, the
-# page's own measure block hidden (the bars and the result are drawn large by the video itself),
-# the title card faded by script, an SVG layer for the ring and the helper-to-man-left line.
-VIDEO_CSS = """
-html, body { overflow: hidden !important; }
-#controls { display: none !important; }
-#stage-caption { visibility: hidden !important; }
-#measure { visibility: hidden !important; }
-#vring { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px;
-  pointer-events: none; z-index: 40; }
-"""
-
+# What the capture adds to the page while it films: an SVG layer for the lane (D5).
 INSTALL_JS = """
-([css]) => {
-  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+() => {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
-  svg.id = 'vring'; svg.setAttribute('viewBox', '0 0 1920 1080');
-  const mk = (id, w, c, o) => {
-    const p = document.createElementNS(ns, 'path');
-    p.id = id; p.setAttribute('fill', 'none'); p.setAttribute('stroke', c);
-    p.setAttribute('stroke-width', w); p.setAttribute('stroke-opacity', o);
-    p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('stroke-linecap', 'round');
-    svg.appendChild(p);
+  svg.id = 'vlane'; svg.setAttribute('viewBox', '0 0 1920 1080');
+  Object.assign(svg.style, {position: 'fixed', left: '0', top: '0', width: '1920px', height: '1080px',
+                            pointerEvents: 'none', zIndex: '40', opacity: '0'});
+  const mk = (tag, id, attrs) => {
+    const e = document.createElementNS(ns, tag); e.id = id;
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    svg.appendChild(e); return e;
   };
-  mk('vring-back', 13, '#000', 0.55); mk('vring-front', 6, '#fff', 1);
-  mk('vline-back', 16, '#000', 0.6); mk('vline-front', 8, '#f0a33c', 1);
-  mk('vlead-back', 9, '#000', 0.6); mk('vlead-front', 4, '#fff', 1);
-  const t = document.createElementNS(ns, 'text');
-  t.id = 'vline-label'; t.setAttribute('font-size', '46'); t.setAttribute('font-weight', '800');
-  t.setAttribute('font-family', 'Segoe UI, Arial, sans-serif'); t.setAttribute('text-anchor', 'middle');
-  t.setAttribute('fill', '#fff'); t.setAttribute('stroke', '#1a1a1a'); t.setAttribute('stroke-width', '9');
-  t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke-linejoin', 'round');
-  svg.appendChild(t);
+  mk('path', 'vlane-fill', {fill: '#fff', 'fill-opacity': '0.3', stroke: 'none'});
+  mk('path', 'vlane-back', {fill: 'none', stroke: '#000', 'stroke-opacity': '0.55', 'stroke-width': '10',
+                            'stroke-linejoin': 'round'});
+  mk('path', 'vlane-edge', {fill: 'none', stroke: '#fff', 'stroke-width': '5', 'stroke-linejoin': 'round'});
+  const t = mk('text', 'vlane-label', {'font-size': '46', 'font-weight': '800', 'text-anchor': 'start',
+    'font-family': 'Segoe UI, Arial, sans-serif', fill: '#fff', stroke: '#1a1a1a', 'stroke-width': '9',
+    'paint-order': 'stroke', 'stroke-linejoin': 'round'});
+  t.textContent = 'the easy shot';
   document.body.appendChild(svg);
   return true;
 }
 """
 
-# One evaluate per frame: act on the page, lay the overlays out, wait two animation frames,
-# then read everything the checks and the framing need, so nothing can move between the action
-# and the reading. The ten players are projected at the feet and at head height (6.5 ft).
+# One evaluate per frame: act on the page, lay the lane out from the page's own positions and
+# projection, wait two animation frames, then read everything the checks need, so nothing can move
+# between the action and the reading.
 FRAME_JS = """
-async ([S, left, radius, helper]) => {
+async ([S, L]) => {
   const w = window.wind, g = (i) => document.getElementById(i);
-  if (S.act === 'seek') {
-    if (w.state().view === 'rising') w.flight(0);
-    if (w.state().view !== 'broadcast') w.view('broadcast');
-    w.seek(S.t);
-  }
-  else if (S.act === 'drift') { w.flight(0); w.seek(S.t); w.flight(S.p); }
-  else if (S.act === 'flight') { w.flight(S.p); }
+  const frames = (n) => new Promise(r => { const f = (k) => k ? requestAnimationFrame(() => f(k - 1)) : r(); f(n); });
+  if (S.act === 'seek') w.seek(S.t);
+  else if (S.act === 'flight') w.flight(S.p);
   else if (S.act === 'plan') { if (w.state().view !== 'plan') w.flight(1); w.seek(S.t); }
   g('top').style.opacity = String(S.top);
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  g('vlane').style.opacity = String(S.lane);
+  g('panel').style.opacity = String(S.panel);
+  await frames(2);
+  // D5: a band on the floor from the ball handler's feet to the floor under the rim, L.width feet
+  // wide, its last L.head feet an arrowhead; straight lines on the floor project to straight lines
+  let poly = null, label = null;
+  if (S.lane > 0) {
+    const a = w.state().positions.players[L.handler], dx = L.hoop - a[0], dy = -a[1];
+    const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    const at = (s, o) => w.project(a[0] + ux * s + nx * o, a[1] + uy * s + ny * o, 0);
+    const b = len - L.head, hw = L.width / 2;
+    poly = [at(0, hw), at(b, hw), at(b, L.headw), at(len, 0), at(b, -L.headw), at(b, -hw), at(0, -hw)];
+    const d = poly.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('') + 'Z';
+    for (const id of ['vlane-fill', 'vlane-back', 'vlane-edge']) g(id).setAttribute('d', d);
+    // the label right of the arrowhead's widest point, on the floor's side away from the players
+    const right = poly[2][0] > poly[4][0] ? poly[2] : poly[4], lab = g('vlane-label');
+    lab.setAttribute('x', (right[0] + 24).toFixed(1));
+    lab.setAttribute('y', (right[1] + 16).toFixed(1));
+    await frames(1);
+    const bb = lab.getBBox();
+    label = [bb.x, bb.y, bb.x + bb.width, bb.y + bb.height];
+  }
   const st = w.state(), cam = w.camera();
-  const [x, y] = st.positions.players[left];
-  const pr = w.project(x, y, 0);
-  const R = radius * (1 + 0.1 * Math.sin(2 * Math.PI * S.clock));
-  let d = '', rb = [1e9, 1e9, -1e9, -1e9];
-  for (let i = 0; i < 72; i++) {
-    const a = 2 * Math.PI * i / 72, q = w.project(x + R * Math.cos(a), y + R * Math.sin(a), 0);
-    d += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
-    rb = [Math.min(rb[0], q[0]), Math.min(rb[1], q[1]), Math.max(rb[2], q[0]), Math.max(rb[3], q[1])];
-  }
-  for (const k of ['back', 'front']) {
-    g('vring-' + k).setAttribute('d', d + 'Z');
-    g('vring-' + k).style.opacity = String(S.ring);
-  }
-  // the helper-to-man-left line on the floor, with its length in feet read off the page's own state
-  const hp = st.positions.players[helper], dist = Math.hypot(hp[0] - x, hp[1] - y);
-  const ph = w.project(hp[0], hp[1], 0), dline = 'M' + ph[0].toFixed(1) + ' ' + ph[1].toFixed(1)
-    + 'L' + pr[0].toFixed(1) + ' ' + pr[1].toFixed(1);
-  for (const k of ['back', 'front']) {
-    g('vline-' + k).setAttribute('d', dline);
-    g('vline-' + k).style.opacity = String(S.line);
-  }
-  const lab = g('vline-label');
-  lab.textContent = dist.toFixed(1) + ' ft';
-  // the label sits below and to the right of the pair, in the clear court, on a leader from the
-  // line's middle: the tags are above the players and the hoop is below them, so neither is touched
-  const mx = (ph[0] + pr[0]) / 2, my = (ph[1] + pr[1]) / 2;
-  const lx = mx + 160, ly = Math.max(ph[1], pr[1]) + 170;
-  lab.setAttribute('x', lx.toFixed(1));
-  lab.setAttribute('y', ly.toFixed(1));
-  for (const k of ['back', 'front']) {
-    g('vlead-' + k).setAttribute('d', 'M' + mx.toFixed(1) + ' ' + my.toFixed(1)
-      + 'L' + (lx - 72).toFixed(1) + ' ' + (ly - 18).toFixed(1));
-    g('vlead-' + k).style.opacity = String(S.line);
-  }
-  lab.style.opacity = String(S.line);
-  const bar = (id) => { const e = g(id); return e ? Number(e.getAttribute('data-value')) : null; };
-  const bars = [1, 2, 3].map(i => [bar('bar-toward-' + i), bar('bar-placebo-' + i)]);
-  const m = (a, v) => [0,1,2,3].map(r => a[r]*v[0] + a[4+r]*v[1] + a[8+r]*v[2] + a[12+r]*v[3]);
-  const q = m(cam.projection, m(cam.view, m(cam.world, [x, y, 0, 1])));
+  const m = (A, v) => [0,1,2,3].map(r => A[r]*v[0] + A[4+r]*v[1] + A[8+r]*v[2] + A[12+r]*v[3]);
+  const [hx, hy] = st.positions.players[L.handler];
+  const q = m(cam.projection, m(cam.view, m(cam.world, [hx, hy, 0, 1])));
   const indep = [(q[0]/q[3]*0.5 + 0.5) * cam.width, (1 - (q[1]/q[3]*0.5 + 0.5)) * cam.height];
-  const box = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.x + b.width, b.y + b.height]; };
-  const tg = document.querySelector('#tags .left'), tr = tg ? tg.getBoundingClientRect() : null;
-  const tags = Array.from(document.querySelectorAll('#tags .tag')).map(box).filter(b => b[2] > b[0]);
-  const pts = st.positions.players.flatMap(p => [w.project(p[0], p[1], 0), w.project(p[0], p[1], 6.5)]);
+  const tags = Array.from(document.querySelectorAll('#tags .tag')).map(e => {
+    const b = e.getBoundingClientRect(); return [b.x, b.y, b.x + b.width, b.y + b.height]; }).filter(b => b[2] > b[0]);
   const V = cam.view, eye = [0,1,2].map(i => -(V[4*i]*V[12] + V[4*i+1]*V[13] + V[4*i+2]*V[14]));
-  return {scene: st.scene, t: st.t, view: st.view, phase: st.phase, cam: cam.type, eye: eye,
-          man: [x, y], proj: pr, indep: indep, tag: tr ? [tr.x + tr.width / 2, tr.y, tr.width] : null,
-          pts: pts, tags: tags, ringbox: rb, card: box(g('top')), ring: [d.length, S.ring],
-          dist: dist, lineop: parseFloat(g('vline-front').style.opacity), line: [ph, pr], label: lab.textContent, bars: bars};
+  return {scene: st.scene, t: st.t, view: st.view, cam: cam.type, eye: eye, players: st.positions.players,
+          handler_px: indep, poly: poly, label: label, tags: tags,
+          top: parseFloat(g('top').style.opacity), lane: parseFloat(g('vlane').style.opacity),
+          panel: parseFloat(g('panel').style.opacity)};
 }
 """
 
@@ -222,45 +212,8 @@ def parse_script(text: str) -> list[Scene]:
     return scenes
 
 
-# ---------------------------------------------------------------- numbers typed on a slide
+# ---------------------------------------------------------------- the voice and the README
 
-
-def caption_cells() -> dict[str, float]:
-    """The values a caption may quote, each read from help_kinds_summary.csv: since the review
-    of 2026-10-31 the committed near help's own 1.5 s mean (the claim), not its contrast."""
-    df = pd.read_csv(SUMMARY)
-    c = df[(df.measure == "paired_diff") & (df.kind == "near_committed")
-           & (df.variant == "primary") & np.isclose(df.horizon, 1.52)]
-    if len(c) != 1:
-        raise ValueError("help_kinds_summary.csv: no single near_committed primary row at 1.52 s")
-    r = c.iloc[0]
-    n_all = df[(df.measure == "count") & (df.kind == "drives") & (df.variant == "resolved")]
-    one = df[(df.measure == "scale") & (df.kind == "near_committed") & (df.variant == "one_rotates")
-             & np.isclose(df.horizon, 1.52)]
-    if len(one) != 1:
-        raise ValueError("help_kinds_summary.csv: no single one_rotates scale row at 1.52 s")
-    long = df[(df.measure == "count") & (df.kind == "flag") & (df.variant == "long")]
-    return {"flagged drives": float(r.n), "resolved drives": float(n_all.n.iloc[0]),
-            "long help": float(long.n.iloc[0]),
-            "mean": float(r["mean"]), "ci low": float(r.ci_low), "ci high": float(r.ci_high),
-            "one rotation": float(one.iloc[0]["mean"]), "horizon": float(r.horizon)}
-
-
-NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
-
-
-def check_slide_numbers(text: str, cells: dict[str, float]) -> list[str]:
-    """Every number typed on a slide must equal one of the CSV cells at the precision it is
-    printed with. Returns the numbers found; raises ValueError naming the first that is not."""
-    found = NUMBER.findall(text)
-    for tok in found:
-        dec = len(tok.split(".")[1]) if "." in tok else 0
-        if not any(round(v, dec) == float(tok) for v in cells.values()):
-            raise ValueError(f"the slide types {tok}, which no cell of {SUMMARY.name} gives")
-    return found
-
-
-README = ROOT / "README.md"
 #: The phrases that define the measure, spoken in the README's own words (owner, 2026-11-02:
 #: the video and the README must say the same thing the same way).
 README_PHRASES = (  # v16: the README's title, opening, source, pre-registration and "Run it"
@@ -295,334 +248,255 @@ def check_against_readme(scenes: list[Scene], readme: str) -> None:
             raise ValueError(f"the voice does not say {phrase!r} as the README does")
 
 
-def caption_text() -> str:
-    c = caption_cells()
-    text = (f"{c['flagged drives']:.0f} of {c['resolved drives']:.0f} drives have a near help"
-            f"      {c['mean']:.2f} ft (CI {c['ci low']:+.2f} to {c['ci high']:+.2f})")
-    check_slide_numbers(text, c)
-    return text
+#: Where each overlay comes in: (scene, the words it lands on, when the guide voice starts them,
+#: seconds into the scene). Measured 2026-11-02 on the v16 lines with the guide voice (edge-tts
+#: en-GB-RyanNeural through `data/processed/voice/jury/guide_voice.py`, each phrase's first word
+#: boundary; `voice_offsets` reads them from its words.json). An overlay comes in LEAD before its
+#: words, never before its scene: another voice will be slower or faster, and an early cut is the
+#: safer. The count card and the band have no word of their own: they come in with their scene.
+VOICE = {
+    "lane": (3, "the easy shot", 1.86),
+    "fixed": (4, "We fixed", 5.91),
+    "count": (5, "On ten SkillCorner games", 0.10),
+    "row1": (5, "takes away the rim", 10.53),
+    "row2": (5, "adds a pass", 14.31),
+    "row3": (6, "Not the clock", 0.10),
+    "band": (6, "Not the clock", 0.10),
+    "row5": (6, "Not the value", 7.33),
+    "shares": (6, "the rim attempt", 8.35),
+    "close": (6, "Run it", 12.97),
+}
+LEAD = 0.2
+FADE_F = 6  # frames an overlay or a cut takes to come in: whole well before 0.3 s
+TITLE_FADE_F = 15  # frames the page's title band takes to leave, at the start of scene 2
+CHECK_ON = round(0.3 * FPS)  # the check reads an overlay this many frames after its cue
 
 
-# ---------------------------------------------------------------- the voice's cuts
-
-#: Seconds into each scene at which something comes in, read off the guide voice's word boundaries
-#: (edge-tts, en-GB-RyanNeural), each 0.2 s before the word, since another voice will be slower or
-#: faster and an early cut is the safer. v13: scene 4 (the bars from "each defender's move", 1.27 s,
-#: as the voice defines what they show), scene 5 ("the three move" 3.92 s; "One rotation" 8.18 s;
-#: "the data rule out" 12.95 s). v14, scene 6 (the man left's clearance from "the man left", 2.89 s;
-#: the closing card from "The measure runs", 10.31 s). v15, scene 6, ESTIMATED at 2.6 words per
-#: second (no voice read yet). v16, scene 6, MEASURED on the guide voice (edge-tts, en-GB-RyanNeural):
-#: the second card from "Not the value", 7.12 s (it still draws v14's man-left card, which step (4)
-#: of 20.p turns into the value link), the closing card from "Run it", 12.78 s, so the repo and
-#: the check are on screen as the voice says "Run it".
-#: The scene 4 and 5 cuts are v14's: the v15 lines no longer say their words (step (4) of 20.p).
-BARS_IN = 1.07
-INTERVAL_AT, ROTATION_AT, BOUND_AT = 3.72, 7.98, 12.75
-CLEAR_AT, CARD_AT = 7.12, 12.78
-FADE = 0.3  # seconds a label or the bars take to come in
-DISSOLVE = 6  # frames of dissolve between the count card and the interval panel
-DRIFT = 0.10  # scene 1: how far along the page's own rise (0 to 1) the camera drifts in 6 s
-
-INK, AMBER, AMBER_INK, GREY_TXT, PAPER = "#1f1f1f", "#f0a33c", "#a85a00", "#8a8a8a", "#f7f5f0"
+def _words(text: str) -> list[str]:
+    return [re.sub(r"[^a-z0-9.'-]", "", w) for w in text.lower().split()]
 
 
-def font(size: int):
-    import matplotlib
-    from PIL import ImageFont
-
-    return ImageFont.truetype(str(Path(matplotlib.get_data_path()) / "fonts/ttf/DejaVuSans-Bold.ttf"), size)
-
-
-def fit_font(draw, text: str, max_w: int, start: int):
-    size = start
-    while size > 20 and draw.textlength(text, font=font(size)) > max_w:
-        size -= 2
-    return font(size)
-
-
-def minus(text: str) -> str:
-    """Typeset a hyphen-minus as a true minus once the number has been checked."""
-    return text.replace("-", "−")
-
-
-def ease(sec: float, t0: float, fade: float = FADE) -> float:
-    return float(min(1.0, max(0.0, (sec - t0) / fade)))
-
-
-# ---------------------------------------------------------------- scene 4: the bars, large
-
-PANEL = (1350, 24, 1890)  # x0, y0, x1 of the bars card, top right, clear of the hoop and the tags
-RESULT_PANEL = (1050, 24, 1890)  # the scene 6 number card, wide enough for README line 11 at 34 px
-BAR_SCALE = 14  # px per foot, zero at x0 + 250
+def cue_frames(scenes: list[Scene]) -> dict[str, tuple[int, int]]:
+    """Each overlay's first frame, (in its scene, in the cut): LEAD before its words, never before
+    its scene. Refuses a cue whose words its scene's line no longer says, or says after the next
+    cue's (the overlays follow the voice in order)."""
+    by = {s.n: s for s in scenes}
+    out: dict[str, tuple[int, int]] = {}
+    last: dict[int, int] = {}
+    for name, (n, phrase, offset) in VOICE.items():
+        line = _words(by[n].line)
+        p = _words(phrase)
+        hits = [i for i in range(len(line) - len(p) + 1) if line[i: i + len(p)] == p]
+        if not hits:
+            raise ValueError(f"cue {name}: scene {n} no longer says {phrase!r}")
+        if hits[0] < last.get(n, 0):
+            raise ValueError(f"cue {name}: {phrase!r} comes before the previous cue's words in scene {n}")
+        last[n] = hits[0]
+        k = math.ceil(round(max(0.0, offset - LEAD) * FPS, 6))
+        if not 0 <= k < by[n].frames:
+            raise ValueError(f"cue {name} at {offset} s is outside scene {n}")
+        out[name] = (k, by[n].start * FPS + k)
+    return out
 
 
-def lerp_row(row, t: float) -> float:
-    """The page's `lerpRow` at clip time t: linear between the two tracking frames around it."""
-    f = min(max(t * FPS, 0.0), len(row) - 1.0)
-    i = int(math.floor(f))
-    j = min(i + 1, len(row) - 1)
-    return row[i] + (row[j] - row[i]) * (f - i)
+def voice_offsets(words: list[dict], scenes: list[Scene]) -> dict[str, float]:
+    """Each cue's words as the guide voice times them: the start of the phrase's first word in
+    guide_voice.py's words.json (one entry a scene, words as (text, start, end))."""
+    by = {w["n"]: w["words"] for w in words}
+    out = {}
+    for name, (n, phrase, _) in VOICE.items():
+        toks = [_words(w[0]) for w in by[n]]
+        flat = [(i, t) for i, ts in enumerate(toks) for t in ts]
+        p = _words(phrase)
+        hit = next((j for j in range(len(flat) - len(p) + 1) if [t for _, t in flat[j: j + len(p)]] == p), None)
+        if hit is None:
+            raise ValueError(f"cue {name}: the guide voice does not say {phrase!r} in scene {n}")
+        out[name] = float(by[n][flat[hit][0]][1])
+    return out
 
 
-def bar_values(scene0: dict, t: float) -> list[tuple[float, float]]:
-    return [(lerp_row(scene0["to_left"][i], t), lerp_row(scene0["placebo"][i], t)) for i in range(3)]
+def check_voice(words: list[dict], scenes: list[Scene], tol: float = 0.15) -> dict[str, float]:
+    """The cue offsets typed in VOICE against a fresh guide voice; raises ValueError past `tol`."""
+    got = voice_offsets(words, scenes)
+    for name, (_, phrase, offset) in VOICE.items():
+        if abs(got[name] - offset) > tol:
+            raise ValueError(f"cue {name}: {phrase!r} at {got[name]:.2f} s on the guide voice, VOICE says {offset}")
+    return got
 
 
-def bars_overlay(img, vals, alpha: float):
-    """Figure 1's bars at clip time t, drawn at phone size over the top right of the frame: per
-    other defender, toward the man left (black) and toward the placebo (grey), in feet."""
-    from PIL import Image, ImageDraw
+# ---------------------------------------------------------------- what a card may say
 
-    x0, y0, x1 = PANEL
-    h = 316
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    d.rectangle((x0, y0, x1, y0 + h), fill=(247, 245, 240, 238), outline=(190, 184, 172, 255), width=2)
-    f32, f40 = font(32), font(40)
-    for j, (colour, text) in enumerate((("#2b2b2b", "toward the man he left"),
-                                        ("#9a9a9a", "toward the other attackers"))):
-        yy = y0 + 14 + 40 * j
-        d.rectangle((x0 + 20, yy + 6, x0 + 20 + 24, yy + 30), fill=colour)
-        d.text((x0 + 56, yy + 18), text, font=f32, fill=INK, anchor="lm")
-    zx = x0 + 250
-    top = y0 + 104
-    for i, (a, b) in enumerate(vals):
-        ry = top + i * 66
-        d.text((x0 + 24, ry + 32), str(i + 1), font=f40, fill="#a63d8a", anchor="lm")
-        for v, dy, colour in ((a, 4, "#2b2b2b"), (b, 32, "#9a9a9a")):
-            xv = zx + v * BAR_SCALE
-            d.rectangle((min(zx, xv), ry + dy, max(zx, xv), ry + dy + 24), fill=colour)
-            lab = minus(f"{v:+.1f}")
-            if v >= 0:
-                d.text((xv + 8, ry + dy + 12), lab, font=f32, fill=INK, anchor="lm")
-            else:
-                d.text((xv - 8, ry + dy + 12), lab, font=f32, fill=INK, anchor="rm")
-    d.line((zx, top - 6, zx, top + 3 * 66 - 6), fill="#555555", width=2)
-    if alpha < 1.0:
-        a_ch = layer.getchannel("A").point(lambda v: round(v * alpha))
-        layer.putalpha(a_ch)
-    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+COMMIT = "63ffcb2"  # the commit that fixed the expectation, as the README cites it
 
 
-# ---------------------------------------------------------------- scene 5: the count, the interval
-
-#: The interval panel's plot and axis in the README's PNG (1440 x 3274): x0, y0, x1, y1.
-INTERVAL_BOX = (60, 1840, 900, 2228)
-PLOT_SCALE = 2.0
-PLOT_TOP = 150
-BAND = 90
-
-
-def figure_geometry(fig, cells: dict[str, float]) -> dict:
-    """Where the zero line, the dashed "one rotation" line and the 1.5 s row of figure 2's interval
-    panel sit in its pixels, found in the PNG and then checked against the CSV: the black row's
-    interval must end where the CSV says (pixel scale from the dashed line, drawn at the
-    one-rotation value), or the build stops."""
-    a = np.asarray(fig).astype(int)
-    y0, y1 = 1780, 2228
-    sub = a[y0:y1, :900]
-
-    def near(rgb):
-        return np.abs(sub - np.array(rgb)).max(2) <= 12
-
-    zero_cols = np.where(near((0x55,) * 3).sum(0) > 120)[0]
-    dash_cols = np.where(near((0x2b,) * 3).sum(0) > 120)[0]
-    if not (1 <= len(zero_cols) <= 4 and 1 <= len(dash_cols) <= 4):
-        raise ValueError(f"figure 2: zero line {zero_cols}, dashed line {dash_cols}")
-    zero, dash = float(zero_cols.mean()), float(dash_cols.mean())
-    scale = (dash - zero) / cells["one rotation"]
-    ink_rows = near((0x2b,) * 3)[:, 175:800].sum(1) > 60
-    idx = np.where(ink_rows)[0]
-    groups = np.split(idx, np.where(np.diff(idx) > 3)[0] + 1)
-    if len(groups) != 3:
-        raise ValueError(f"figure 2: {len(groups)} black rows, want 3 (1.0, 1.5, 2.0 s)")
-    row15 = float(groups[1].mean()) + y0
-    band = near((0x2b,) * 3)[int(row15 - y0) - 2: int(row15 - y0) + 3, 175:835]
-    xs = np.where(band.any(0))[0] + 175
-    for got, want, what in ((xs.max(), zero + cells["ci high"] * scale, "CI top"),
-                            (xs.min(), zero + cells["ci low"] * scale, "CI bottom")):
-        if abs(got - want) > 7:
-            raise ValueError(f"figure 2's 1.5 s row ends at x={got} for the {what}, the CSV puts it at {want:.0f}")
-    return {"zero": zero, "dash": dash, "scale": scale, "row15": row15}
+def check_slide_numbers(text: str, cells: dict[str, float]) -> list[str]:
+    """Every number typed on a slide must equal one of the CSV cells at the precision it is
+    printed with. Returns the numbers found; raises ValueError naming the first that is not."""
+    found = NUMBER.findall(text)
+    for tok in found:
+        dec = len(tok.split(".")[1]) if "." in tok else 0
+        if not any(round(v, dec) == float(tok) for v in cells.values()):
+            raise ValueError(f"the slide types {tok}, which no cell of {SUMMARY.name} gives")
+    return found
 
 
-def count_card(cells: dict[str, float]):
-    from PIL import Image, ImageDraw
-
-    n, tot = cells["flagged drives"], cells["resolved drives"]
-    lines = [f"{n:.0f}", f"of {tot:.0f} drives", "have a near help"]
-    check_slide_numbers(" ".join(lines), cells)
-    img = Image.new("RGB", (W, H), "white")
-    d = ImageDraw.Draw(img)
-    d.text((W / 2, 40), lines[0], font=font(430), fill=INK, anchor="mt")
-    d.text((W / 2, 520), lines[1], font=font(120), fill=INK, anchor="mt")
-    d.text((W / 2, 668), lines[2], font=font(120), fill=INK, anchor="mt")
-    d.text((W / 2, 808), "in ten SkillCorner basketball games", font=font(56), fill="#555555", anchor="mt")
-    x0, x1, y = 210, 1710, 900
-    d.rectangle((x0, y, x1, y + 70), fill="#d9d9d9")
-    d.rectangle((x0, y, x0 + (x1 - x0) * n / tot, y + 70), fill=AMBER)
-    return img
-
-
-def interval_card(sec: float, fig, cells: dict[str, float], geo: dict, caption: str):
-    """The interval panel, cropped to plot and axis and enlarged to fill the frame: the 1.5 s row
-    marked, then the one-rotation line with its value, then the bound with its value."""
-    from PIL import Image, ImageDraw
-
-    x0, y0, x1, y1 = INTERVAL_BOX
-    s = PLOT_SCALE
-    crop = fig.crop(INTERVAL_BOX).resize((round((x1 - x0) * s), round((y1 - y0) * s)), Image.LANCZOS)
-    ox = (W - crop.width) // 2
-    canvas = Image.new("RGB", (W, H), "white")
-    canvas.paste(crop, (ox, PLOT_TOP))
-
-    def X(v: float) -> float:  # feet -> frame x
-        return ox + (geo["zero"] + v * geo["scale"] - x0) * s
-
-    def Y(py: float) -> float:  # figure px -> frame y
-        return PLOT_TOP + (py - y0) * s
-
-    d = ImageDraw.Draw(canvas)
-    # the figure prints "one rotation" by its dashed line; the card names the line with the value,
-    # at the voice, so the figure's own label (figure px) is covered and the name is written once
-    d.rectangle((ox + (650 - x0) * s, PLOT_TOP + (2093 - y0) * s, ox + (832 - x0) * s,
-                 PLOT_TOP + (2128 - y0) * s), fill="white")
-    # figure 2's "minus the placebo", said as README line 11 defines it: the voice never names it
-    head = "Three other defenders: toward the man left, minus toward the other off-ball attackers"
-    d.text((W / 2, 14), head, font=fit_font(d, head, 1800, 54), fill=INK, anchor="mt")
-    f40 = font(40)
-    d.ellipse((ox + 40, 92, ox + 64, 116), fill="#2b2b2b")
-    d.text((ox + 78, 104), "near help", font=f40, fill=INK, anchor="lm")
-    d.ellipse((ox + 330, 92, ox + 354, 116), fill="#9a9a9a")
-    d.text((ox + 368, 104), "reference: no near help (the nearest stays home)", font=f40, fill=INK, anchor="lm")
-    top, bottom = PLOT_TOP, PLOT_TOP + (y1 - y0) * s - 100  # above the tick labels
-    ry = Y(geo["row15"])
-    a_band = ease(sec, INTERVAL_AT)
-    overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    od = ImageDraw.Draw(overlay)
-    od.rectangle((ox, ry - 62, W - ox, ry + 62), fill=(240, 163, 60, round(34 * a_band)))
-    a_rot, a_bnd = ease(sec, ROTATION_AT), ease(sec, BOUND_AT)
-    if a_rot > 0:
-        xd = X(cells["one rotation"])
-        od.line((xd, top, xd, bottom), fill=(31, 31, 31, round(255 * a_rot)), width=7)
-        fr, fb = font(46), font(104)
-        t1, t2 = "one rotation", f"{cells['one rotation']:+.2f} ft"
-        check_slide_numbers(t2, cells)
-        od.text((xd - 28, top + 14), t1, font=fr, fill=(31, 31, 31, round(255 * a_rot)), anchor="ra")
-        od.text((xd - 28, top + 66), t2, font=fb, fill=(31, 31, 31, round(255 * a_rot)), anchor="ra")
-    if a_bnd > 0:
-        xb = X(cells["ci high"])
-        col = (168, 90, 0, round(255 * a_bnd))
-        od.line((xb, top, xb, bottom), fill=col, width=7)
-        t1, t2 = "the bound", f"{cells['ci high']:+.2f} ft"
-        check_slide_numbers(t2, cells)
-        yb = (Y(geo["row15"]) + Y(geo["row15"] + 93)) / 2 + 20
-        od.line((xb, yb, xb + 190, yb), fill=col, width=5)
-        od.text((xb + 210, yb - 62), t1, font=font(46), fill=col, anchor="lt")
-        od.text((xb + 210, yb - 12), t2, font=font(104), fill=col, anchor="lt")
-    canvas = Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB")
-    d = ImageDraw.Draw(canvas)
-    view_h = H - BAND
-    d.rectangle((0, view_h, W, H), fill="white")
-    d.rectangle((0, view_h, W, view_h + 5), fill=AMBER)
-    cap = minus(caption)
-    f = fit_font(d, cap, 1800, 38)
-    d.text((W / 2, view_h + (BAND + 5) / 2), cap, font=f, fill=INK, anchor="mm")
-    return canvas
+def summary_cells(path: Path | None = None) -> dict[str, float]:
+    """The values a card may print, from near_help_effect_summary.csv's `all` stratum: the two
+    groups' drives and their shares of drives ending at the rim and of first shots that are threes,
+    in percent."""
+    df = pd.read_csv(path or SUMMARY)
+    a = df[df["stratum"] == "all"].set_index("measure")
+    for m in ("rim", "three"):
+        if m not in a.index:
+            raise ValueError(f"{(path or SUMMARY).name}: no 'all' row for {m}")
+    return {"near help drives": float(a.loc["rim", "n_committed"]),
+            "stays home drives": float(a.loc["rim", "n_ref"]),
+            "rim, near help": 100 * float(a.loc["rim", "committed"]),
+            "rim, stays home": 100 * float(a.loc["rim", "ref"]),
+            "three, near help": 100 * float(a.loc["three", "committed"]),
+            "three, stays home": 100 * float(a.loc["three", "ref"])}
 
 
-def slide_frame(sec: float, fig, cells: dict[str, float], geo: dict, caption: str):
-    """One frame of scene 5: the count card, then (at INTERVAL_AT) the interval panel, a short
-    dissolve between them."""
+def plain(text: str) -> str:
+    """Text as a card line is matched against the README: lowercase, no code or emphasis marks,
+    one space between words."""
+    return re.sub(r"\s+", " ", re.sub(r"[`*]", "", text)).strip().lower()
+
+
+def card_lines(c: dict[str, float]) -> dict[str, list[tuple[str, tuple[str, ...]]]]:
+    """Every line the video writes, by card: (the line, the README phrases it carries; empty when
+    the whole line is one). The numbers are formatted from the summary's cells."""
+    return {
+        "lane": [("the easy shot", ())],
+        "fixed": [(f"Fixed in git before computing: {COMMIT}", ("in git before computing", COMMIT))],
+        "count": [("On ten SkillCorner games of the Liga ACB", ()),
+                  (f"{c['near help drives']:.0f} drives where the near helper steps in and does not go back", ()),
+                  (f"against {c['stays home drives']:.0f} where he stays home", ())],
+        "rows": [("The coach's chain: near help minus stays home", ())],
+        "shares": [(f"{c['rim, near help']:.0f} % of those drives end at the basket, "
+                    f"against {c['rim, stays home']:.0f} %", ()),
+                   (f"The first shot is a three in {c['three, near help']:.0f} % "
+                    f"against {c['three, stays home']:.0f} %", ())],
+        "band": [("An association, not a shown effect", ())],
+        "close": [(CLOSING["title"], ()), (CLOSING["entry"], ()), (CLOSING["page"], ()),
+                  (CLOSING["code"], ()),
+                  (CLOSING["run"], ("run it", "scripts/check_readme.py recomputes every number")),
+                  (CLOSING["fixed"], ("in git before computing", COMMIT))],
+    }
+
+
+def check_cards(lines: dict[str, list[tuple[str, tuple[str, ...]]]], cells: dict[str, float],
+                readme: str) -> None:
+    """Every number on a card a cell of the summary at its printed precision (the commit and the
+    closing card's credits are not measures), and every line, or each phrase it names, word for
+    word in the README. Raises ValueError naming the first that is not."""
+    text = plain(readme)
+    for card, rows in lines.items():
+        for line, phrases in rows:
+            if card != "close":
+                check_slide_numbers(line.replace(COMMIT, ""), cells)
+            for ph in phrases or (line,):
+                if plain(ph) not in text:
+                    raise ValueError(f"the {card} card says {ph!r}, which the README does not")
+
+
+# ---------------------------------------------------------------- figure 1, cut by its rows
+
+ROW_TOL = 0.015  # of the axis's span: how far a dot or an interval end read off the pixels may sit
+
+
+def chain_png() -> object:
     from PIL import Image
 
-    if sec < INTERVAL_AT:
-        return count_card(cells)
-    card = interval_card(sec, fig, cells, geo, caption)
-    since = sec - INTERVAL_AT
-    if since < DISSOLVE / FPS:
-        card = Image.blend(count_card(cells), card, min(1.0, (since * FPS + 1) / (DISSOLVE + 1)))
-    return card
+    png = Image.open(CHAIN_PNG)
+    if png.mode == "RGBA":
+        flat = Image.new("RGB", png.size, "white")
+        flat.paste(png, mask=png.getchannel("A"))
+        return flat
+    return png.convert("RGB")
 
 
-# ---------------------------------------------------------------- scene 6: the result and the close
+def row_boxes(png) -> list[tuple[int, int, int, int]]:
+    """Figure 1's five row boxes in its pixels, from chain_links.py's geometry: the dpi is the
+    PNG's width over CHAIN_WIDTH_IN, and a PNG whose height is not that geometry's is refused."""
+    dpi = png.width / CHAIN_WIDTH_IN
+    want = (CHAIN_HEADER_IN + len(CHAIN) * CHAIN_ROW_IN + CHAIN_FOOT_IN) * dpi
+    if abs(png.height - want) > 1:
+        raise ValueError(f"{CHAIN_PNG.name} is {png.height} px high, chain_links.py's geometry gives {want:.0f}")
+    return [(0, round((CHAIN_HEADER_IN + i * CHAIN_ROW_IN) * dpi), png.width,
+             round((CHAIN_HEADER_IN + (i + 1) * CHAIN_ROW_IN) * dpi)) for i in range(len(CHAIN))]
 
 
-def result_overlay(img, cells: dict[str, float], alpha: float):
-    """The headline number at phone size, top right, in place of the page's paragraph tile."""
-    from PIL import Image, ImageDraw
+def read_row(img) -> dict[str, float]:
+    """A chain row's estimate read off its pixels, at any scale, as fractions of its axis (0 at
+    -limit, 1 at +limit): the axis is the longest dark run across the chart band, the interval the
+    row of near-black pixels with the most of them, the dot the widest run of tall near-black
+    columns on it (the grey zero line is lighter and one pixel wide)."""
+    a = np.asarray(img.convert("L"), dtype=float)
+    h, w = a.shape
+    s = w / 1680  # 1 at the PNG's 200 dpi
+    y0, x0 = int(0.30 * h), int(0.30 * w)
+    band = a[y0: int(0.515 * h), x0: int(0.68 * w)]
+    dark = band < 150
+    sy = int(np.argmax(dark.sum(1)))
+    cols = np.where(dark[max(0, sy - 1): sy + 2].any(0))[0]
+    if len(cols) < 50 * s:
+        raise ValueError("no axis in the row")
+    runs = np.split(cols, np.where(np.diff(cols) > 1)[0] + 1)
+    axis = max(runs, key=len)
+    left, right = float(axis[0]), float(axis[-1] + 1)
+    ink = band[: max(1, sy - 2)] < 70
+    ly = int(np.argmax(ink.sum(1)))
+    r = max(2, round(14 * s))
+    counts = ink[max(0, ly - r): ly + r + 1].sum(0)
+    cand = np.where(counts >= max(3, round(11 * s)))[0]
+    if not len(cand):
+        raise ValueError("no dot in the row")
+    dot = max(np.split(cand, np.where(np.diff(cand) > 1)[0] + 1), key=len)
+    xd = float(dot.mean()) + 0.5
+    on = np.where(ink[max(0, ly - 1): ly + 2].any(0))[0]
+    line = next(g for g in np.split(on, np.where(np.diff(on) > 1)[0] + 1) if g[0] <= dot[0] and g[-1] >= dot[-1])
 
-    x0, y0, x1 = RESULT_PANEL
-    t1 = f"{cells['mean']:.2f} ft"
-    t2 = f"CI {cells['ci low']:+.2f} to {cells['ci high']:+.2f} ft"
-    t3 = f"mean over {cells['flagged drives']:.0f} drives, {cells['horizon']:.1f} s on"
-    check_slide_numbers(" ".join((t1, t2, t3)), cells)
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    d.rectangle((x0, y0, x1, y0 + 336), fill=(255, 255, 255, 240), outline=(190, 184, 172, 255), width=2)
-    d.text((x0 + 28, y0 + 14), minus(t1), font=font(140), fill=INK, anchor="lt")
-    d.text((x0 + 28, y0 + 178), minus(t2), font=font(44), fill=INK, anchor="lt")
-    d.text((x0 + 28, y0 + 236), t3, font=font(34), fill="#555555", anchor="lt")
-    d.text((x0 + 28, y0 + 282), "Negative means more toward the others.", font=font(34), fill="#555555",
-           anchor="lt")  # README line 11, word for word
-    if alpha < 1.0:
-        layer.putalpha(layer.getchannel("A").point(lambda v: round(v * alpha)))
-    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+    def frac(x: float) -> float:
+        return (x - left) / (right - left)
 
-
-CLEARANCE = REPORTS / "man_left_clearance.csv"
-
-
-def clearance_cells() -> dict[str, float]:
-    """The man left's clearance at 1.5 s, committed minus reference (games resampled), from
-    man_left_clearance.csv: the numbers README line 25 prints."""
-    df = pd.read_csv(CLEARANCE)
-    lv = df[(df.quantity == "level") & np.isclose(df.horizon, 1.52)]
-    if len(lv) != 1:
-        raise ValueError(f"{CLEARANCE.name}: no single level row at 1.52 s")
-    r = lv.iloc[0]
-    return {"level": float(r["diff"]), "ci low": float(r.ci_low_diff), "ci high": float(r.ci_high_diff),
-            "horizon": 1.52}
-
-
-def clearance_overlay(img, ccells: dict[str, float], alpha: float):
-    """v13, under the headline card from "the man left" (v14): README line 25's claim and numbers."""
-    from PIL import Image, ImageDraw
-
-    x0, y0, x1 = RESULT_PANEL
-    y0 += 352
-    t1 = "The man left is no more open"
-    t2 = f"his nearest defender is {ccells['level']:+.2f} ft farther"
-    t3 = f"than in the reference (CI {ccells['ci low']:+.2f} to {ccells['ci high']:+.2f})"
-    check_slide_numbers(" ".join((t2, t3)), ccells)
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    w = x1 - x0 - 56
-    d.rectangle((x0, y0, x1, y0 + 176), fill=(255, 255, 255, 240), outline=(190, 184, 172, 255), width=2)
-    d.text((x0 + 28, y0 + 14), t1, font=fit_font(d, t1, w, 56), fill=INK, anchor="lt")
-    small = min(fit_font(d, t2, w, 34).size, fit_font(d, t3, w, 34).size)
-    d.text((x0 + 28, y0 + 84), minus(t2), font=font(small), fill="#555555", anchor="lt")
-    d.text((x0 + 28, y0 + 128), minus(t3), font=font(small), fill="#555555", anchor="lt")
-    if alpha < 1.0:
-        layer.putalpha(layer.getchannel("A").point(lambda v: round(v * alpha)))
-    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+    return {"diff": frac(xd), "low": frac(float(line[0])), "high": frac(float(line[-1] + 1))}
 
 
-def limit_band(img, cells: dict[str, float]):
-    """Scene 6's limit, next to the claim (v10: out of the voice, on screen in README line 5's words since v14)."""
-    from PIL import ImageDraw
+def check_row(img, row: dict) -> dict[str, float]:
+    """The row's dot and interval, read off its pixels, against the summary's (chain_rows, in
+    the unit drawn); the axis is +-nice_limit as help_figures.py draws it. Returns the values
+    read; raises ValueError naming the first that is off by more than ROW_TOL of the axis."""
+    lim = nice_limit(1.15 * max(abs(row["low"]), abs(row["high"])))
+    got = {k: -lim + 2 * lim * v for k, v in read_row(img).items()}
+    for k in ("diff", "low", "high"):
+        if abs(got[k] - row[k]) > ROW_TOL * 2 * lim:
+            raise ValueError(f"figure 1's {row['link']} row draws its {k} at {got[k]:+.3f}, "
+                             f"the summary says {row[k]:+.3f}")
+    return got
 
-    text = (f"Long help, when the defender farthest from the ball jumps into the drive's path: "
-            f"{cells['long help']:.0f} of {cells['resolved drives']:.0f} drives, too few to tell")
-    check_slide_numbers(text, cells)
-    img = img.copy()
-    d = ImageDraw.Draw(img)
-    view_h = H - BAND
-    d.rectangle((0, view_h, W, H), fill="white")
-    d.rectangle((0, view_h, W, view_h + 5), fill=AMBER)
-    d.text((W / 2, view_h + (BAND + 5) / 2), text, font=fit_font(d, text, 1800, 38), fill=INK, anchor="mm")
-    return img
 
+def figure_rows(summary: pd.DataFrame | None = None) -> tuple[list, list[dict]]:
+    """Figure 1's five rows cut from the PNG at chain_links.py's geometry, each refused unless its
+    dot and interval are the summary's; with the summary's rows."""
+    png = chain_png()
+    rows = chain_rows(summary if summary is not None else pd.read_csv(SUMMARY))
+    crops = [png.crop(b) for b in row_boxes(png)]
+    for crop, row in zip(crops, rows, strict=True):
+        check_row(crop, row)
+    return crops, rows
+
+
+# ---------------------------------------------------------------- the cards, drawn
+
+INK, AMBER, AMBER_INK, GREY_TXT, PAPER, BAND_INK = "#1f1f1f", "#f0a33c", "#a85a00", "#555555", "#f7f5f0", "#231d19"
+BAND_H = 90  # scene 6's band at the frame's foot
+ROWS5_Y = (220, 560)  # scene 5: where rows 1 and 2 sit, scaled to the frame's width
+ROWS5_HEAD_Y = 120
+ROWS6_XY = ((120, 40), (120, 314))  # scene 6: rows 3 and 5 at the PNG's own size, no gap between
+SHARES_BOX = (120, 588, 1804, 788)  # under row 5, no gap: a page tag in a gap reads cut in half
+WASH = 0.55  # scene 6: how far the plan view behind the cards fades toward paper
 
 CLOSING = {
     "title": "What does a help take away?",
@@ -631,16 +505,117 @@ CLOSING = {
     "repo": "github.com/javiersr1996/nobody-helps-the-helper",
     "data": "Data: SkillCorner opendata-basketball (MIT), ten games",
     "libs": "three.js (MIT) and the Quaternius mannequin (CC0), vendored; this repository: MIT",
-    # v12, the pitch around the tool: the package's three public functions (`scbasket.__all__`)
-    "code": "scbasket: help_table  ->  drive_kinds  ->  rotation_table",
+    # D7, the README's What ships: the claim's script
+    "code": "The claim: scripts/near_help_effect.py",
     # v16, the README's "Run it" and its pre-registration (said in the voice without the names)
-    "run": "Run it: scripts/check_readme.py recomputes every number    Fixed in git before computing: 63ffcb2",
+    "run": "Run it: scripts/check_readme.py recomputes every number",
+    "fixed": f"Fixed in git before computing: {COMMIT}",
 }
 
 
-def closing_card():
+def font(size: int, mono: bool = False):
     import matplotlib
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import ImageFont
+
+    name = "DejaVuSansMono-Bold.ttf" if mono else "DejaVuSans-Bold.ttf"
+    return ImageFont.truetype(str(Path(matplotlib.get_data_path()) / "fonts/ttf" / name), size)
+
+
+def fit_font(draw, text: str, max_w: int, start: int, mono: bool = False):
+    size = start
+    while size > 20 and draw.textlength(text, font=font(size, mono)) > max_w:
+        size -= 2
+    return font(size, mono)
+
+
+def alpha(k: int, k0: int) -> float:
+    """An overlay's opacity on frame k when it comes in on frame k0: whole after FADE_F frames."""
+    return float(min(1.0, max(0.0, (k - k0 + 1) / FADE_F)))
+
+
+def fixed_card(lines):
+    """Scene 4, on "We fixed": the commit, in the page's title band's dark, top left."""
+    from PIL import Image, ImageDraw
+
+    text = lines["fixed"][0][0]
+    f = font(46)
+    w = round(ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(text, font=f)) + 64
+    img = Image.new("RGB", (w, 96), BAND_INK)
+    ImageDraw.Draw(img).text((32, 48), text, font=f, fill="white", anchor="lm")
+    return img
+
+
+def count_card(lines):
+    from PIL import Image, ImageDraw
+
+    source, n_line, ref_line = (t for t, _ in lines["count"])
+    n, rest = n_line.split(" ", 1)
+    img = Image.new("RGB", (W, H), "white")
+    d = ImageDraw.Draw(img)
+    d.text((W / 2, 70), source, font=font(58), fill=GREY_TXT, anchor="mt")
+    d.text((W / 2, 175), n, font=font(300), fill=AMBER_INK, anchor="mt")
+    d.text((W / 2, 520), rest, font=fit_font(d, rest, 1800, 62), fill=INK, anchor="mt")
+    d.text((W / 2, 700), ref_line, font=fit_font(d, ref_line, 1800, 96), fill=INK, anchor="mt")
+    return img
+
+
+def rows5_layout(lines, rows, with_second: float):
+    """Scene 5 after the count: figure 1's caption, row 1, and row 2 at opacity `with_second`."""
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (W, H), "white")
+    d = ImageDraw.Draw(img)
+    head = lines["rows"][0][0]
+    d.text((W / 2, ROWS5_HEAD_Y), head, font=font(56), fill=INK, anchor="mt")
+    a, b = rows5_images(rows)
+    img.paste(a, (0, ROWS5_Y[0]))
+    if with_second > 0:
+        box = (0, ROWS5_Y[1], W, ROWS5_Y[1] + b.height)
+        img.paste(Image.blend(img.crop(box), b, with_second), box[:2])
+    return img
+
+
+def rows5_images(rows):
+    from PIL import Image
+
+    s = W / rows[0].width
+    return [r.resize((W, round(r.height * s)), Image.LANCZOS) for r in rows[:2]]
+
+
+def shares_card(lines):
+    from PIL import Image, ImageDraw
+
+    x0, y0, x1, y1 = SHARES_BOX
+    img = Image.new("RGB", (x1 - x0, y1 - y0), "white")
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, img.width - 1, img.height - 1), outline="#cdc8bc", width=2)
+    for i, (t, _) in enumerate(lines["shares"]):
+        d.text((40, 52 + 96 * i), t, font=fit_font(d, t, img.width - 80, 52), fill=INK, anchor="lm")
+    return img
+
+
+def band_card(lines):
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (W, BAND_H), "white")
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W, 5), fill=AMBER)
+    t = lines["band"][0][0]
+    d.text((W / 2, (BAND_H + 5) / 2), t, font=font(48), fill=INK, anchor="mm")
+    return img
+
+
+def row_card(crop):
+    """A figure row as a card over scene 6: the PNG's pixels, a thin rule round them."""
+    from PIL import Image
+
+    img = Image.new("RGB", (crop.width + 4, crop.height + 4), "#cdc8bc")
+    img.paste(crop, (2, 2))
+    return img
+
+
+def closing_card():
+    from PIL import Image, ImageDraw
 
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
@@ -648,160 +623,199 @@ def closing_card():
     d.text((W / 2, 130), c["title"], font=fit_font(d, c["title"], 1700, 150), fill=INK, anchor="mt")
     d.text((W / 2, 330), c["entry"], font=font(46), fill="#555555", anchor="mt")
     d.rectangle((W / 2 - 160, 420, W / 2 + 160, 428), fill=AMBER)
-    d.text((W / 2, 480), c["page"], font=fit_font(d, c["page"], 1760, 70), fill=INK, anchor="mt")
-    d.text((W / 2, 600), c["repo"], font=fit_font(d, c["repo"], 1760, 70), fill=INK, anchor="mt")
-    mono = str(Path(matplotlib.get_data_path()) / "fonts/ttf/DejaVuSansMono-Bold.ttf")
-    d.text((W / 2, 706), c["code"], font=ImageFont.truetype(mono, 46), fill=AMBER_INK, anchor="mt")
-    d.text((W / 2, 786), c["run"], font=ImageFont.truetype(mono, 34), fill=INK, anchor="mt")
-    d.text((W / 2, 856), c["data"], font=fit_font(d, c["data"], 1760, 40), fill="#444444", anchor="mt")
-    d.text((W / 2, 916), c["libs"], font=fit_font(d, c["libs"], 1760, 40), fill="#444444", anchor="mt")
+    d.text((W / 2, 470), c["page"], font=fit_font(d, c["page"], 1760, 70), fill=INK, anchor="mt")
+    d.text((W / 2, 570), c["repo"], font=fit_font(d, c["repo"], 1760, 70), fill=INK, anchor="mt")
+    d.text((W / 2, 680), c["code"], font=fit_font(d, c["code"], 1800, 46, mono=True), fill=AMBER_INK, anchor="mt")
+    d.text((W / 2, 752), c["run"], font=fit_font(d, c["run"], 1800, 46, mono=True), fill=INK, anchor="mt")
+    d.text((W / 2, 826), c["fixed"], font=fit_font(d, c["fixed"], 1800, 40, mono=True), fill="#444444", anchor="mt")
+    d.text((W / 2, 900), c["data"], font=fit_font(d, c["data"], 1760, 40), fill="#444444", anchor="mt")
+    d.text((W / 2, 956), c["libs"], font=fit_font(d, c["libs"], 1760, 40), fill="#444444", anchor="mt")
+    return img
+
+
+def overlays(lines, rows) -> dict[str, tuple[tuple[int, int, int, int], object]]:
+    """Every overlay but the lane (drawn by the page), as (its box in the frame, its pixels):
+    what the cut composes and what the check expects to read back."""
+    a, b = rows5_images(rows)
+    r3, r5 = row_card(rows[2]), row_card(rows[4])
+    fx = fixed_card(lines)
+    sh = shares_card(lines)
+
+    def box(xy, img):
+        return (xy[0], xy[1], xy[0] + img.width, xy[1] + img.height)
+
+    return {"fixed": ((0, 0, fx.width, fx.height), fx),
+            "count": ((0, 0, W, H), count_card(lines)),
+            "row1": (box((0, ROWS5_Y[0]), a), a),
+            "row2": (box((0, ROWS5_Y[1]), b), b),
+            "row3": (box(ROWS6_XY[0], r3), r3),
+            "row5": (box(ROWS6_XY[1], r5), r5),
+            "shares": (SHARES_BOX, sh),
+            "band": ((0, H - BAND_H, W, H), band_card(lines)),
+            "close": ((0, 0, W, H), closing_card())}
+
+
+#: The figure rows each overlay shows (figure 1's order, from 0).
+ROW_OF = {"row1": 0, "row2": 1, "row3": 2, "row5": 4}
+
+
+def paste(img, over, box, a: float):
+    from PIL import Image
+
+    if a <= 0:
+        return img
+    img = img.copy()
+    if a >= 1:
+        img.paste(over, box[:2])
+    else:
+        img.paste(Image.blend(img.crop(box), over, a), box[:2])
     return img
 
 
 # ---------------------------------------------------------------- the frame plan
 
 
-def page_specs(scene: Scene, th: float, hook, w_h: float, w_end: float, t_end: float) -> list[dict]:
-    """One spec per frame of a page scene. `hook` is the page's own clip time at wall second w."""
-    n = scene.frames
-    out: list[dict] = []
-    for k in range(n):
-        s = {"act": "seek", "t": 0.0, "top": 0.0, "ring": 0.0, "line": 0.0, "view": "broadcast",
-             "expect": "broadcast", "p": None, "clock": (scene.start * FPS + k) / FPS,
-             "bars": 0.0}
-        if scene.n == 1:
-            # the whole drive once, 0 to the measure's frame at a quarter speed, under a slow drift
-            # of the page's own camera along its rise (v10: three judges of three rounds read a
-            # still at t = 0 as a slide); scene 2 replays it slowly up to the help
-            s.update(act="drift", t=t_end * k / (n - 1), top=1.0, p=DRIFT * (k + 1) / n, expect="rising")
-        elif scene.n == 2:
-            s.update(t=hook(w_h * k / n), top=max(0.0, 1 - k / 15))
-        elif scene.n == 3:
-            s.update(t=th, ring=min(1.0, k / 12))
-        elif scene.n == 4:
-            clip, hold, fl = 110, 8, 65
-            sec = k / FPS
-            s.update(bars=ease(sec + 1 / FPS, BARS_IN))
-            if k < clip:
-                s.update(t=hook(w_h + (w_end - w_h) * (k + 1) / clip), ring=1.0)
-            elif k < clip + hold:
-                s.update(t=t_end, ring=1.0)
-            elif k < clip + hold + fl:
-                j = k - clip - hold
-                s.update(act="flight", t=t_end, p=(j + 1) / fl, view="rising" if j + 1 < fl else "plan",
-                         expect="rising" if j + 1 < fl else "plan", ring=max(0.0, 1 - j / 10))
-            else:
-                s.update(act="plan", t=t_end, view="plan", expect="plan", p=1.0)
-        elif scene.n == 6:
-            s.update(act="plan", t=t_end, view="plan", expect="plan", p=1.0)
-        out.append(s)
+@dataclass
+class Hook:
+    """The page's hook as read off it: T, the hold and the rise (s), the two slow windows'
+    centres (the help, the kick-out; clip s), the help frame (clip s) and the wall seconds at which
+    the page's clock reaches it and T; `time(w)` is the page's own hookTime."""
+
+    T: float
+    hold: float
+    flight: float
+    centres: tuple[float, float]
+    t_help: float
+    w_help: float
+    w_end: float
+    time: object
+
+
+def slow_centres(ws: np.ndarray, ts: np.ndarray) -> tuple[float, ...]:
+    """The clip times where a broadcast run is slowest, from samples of its clock: the slowest
+    point of each stretch where clip seconds per wall second fall below the middle of their range."""
+    speed = np.gradient(ts, ws)
+    slow = np.where(speed < (speed.min() + speed.max()) / 2)[0]
+    if not len(slow):
+        return ()
+    groups = np.split(slow, np.where(np.diff(slow) > 1)[0] + 1)
+    return tuple(float(ts[g[np.argmin(speed[g])]]) for g in groups)
+
+
+def help_centre(hj: dict) -> float:
+    """The JSON's rule for the help window's centre (the page's clockOf): the first frame at which
+    the helper has covered half his path to the help frame."""
+    h, n = hj["roles"]["helper"], hj["help_index"]
+    path = np.array([f[h] for f in hj["xy"][: n + 1]], float)
+    cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(path, axis=0).T))])
+    return int(np.argmax(cum >= cum[-1] / 2)) / FPS
+
+
+def plan_frames(scenes: list[Scene], hook: Hook, cues: dict[str, tuple[int, int]]) -> dict[int, list[dict]]:
+    """One spec per frame of each page scene: what to do on the page (seek t, a flight to p, plan
+    at t), the title band's and the lane's opacity, and the view the page must report."""
+    by = {s.n: s for s in scenes}
+
+    def spec(**kw) -> dict:
+        s = {"act": "seek", "t": 0.0, "p": None, "top": 0.0, "lane": 0.0, "panel": 1.0, "expect": "broadcast"}
+        s.update(kw)
+        return s
+
+    out: dict[int, list[dict]] = {}
+    # 1-2: the hook from the drive's start to the help frame, the page's own clock (slow at the
+    # help) stretched over the two scenes; the title band up in 1, leaving at the start of 2
+    n12 = by[1].frames + by[2].frames
+    for n, first in ((1, 0), (2, by[1].frames)):
+        out[n] = []
+        for k in range(by[n].frames):
+            g = first + k
+            t = hook.t_help if g == n12 - 1 else float(hook.time(hook.w_help * g / (n12 - 1)))
+            out[n].append(spec(t=t, top=1.0 if n == 1 else max(0.0, 1 - k / TITLE_FADE_F)))
+    # 3: held at the help; the lane on "the easy shot"
+    k_lane = cues["lane"][0]
+    out[3] = [spec(t=hook.t_help, lane=alpha(k, k_lane)) for k in range(by[3].frames)]
+    # 4: on to the release at the page's pace (slow at the kick-out), the lane leaving with the
+    # kick-out; the page's hold and rise; plan to the end
+    n_play = round((hook.w_end - hook.w_help) * FPS)
+    n_hold, n_fl = round(hook.hold * FPS), round(hook.flight * FPS)
+    if n_play + n_hold + n_fl > by[4].frames:
+        raise ValueError(f"scene 4 needs {n_play + n_hold + n_fl} frames to land, it has {by[4].frames}")
+    s4, k_kick = [], None
+    for k in range(n_play):
+        t = hook.T if k == n_play - 1 else float(hook.time(hook.w_help + (hook.w_end - hook.w_help) * (k + 1) / n_play))
+        if k_kick is None and t >= hook.centres[1]:
+            k_kick = k
+        s4.append(spec(t=t, lane=1.0 if k_kick is None else 1 - alpha(k, k_kick)))
+    s4 += [spec(t=hook.T) for _ in range(n_hold)]
+    for j in range(n_fl):
+        last = j + 1 == n_fl
+        s4.append(spec(act="flight", t=hook.T, p=(j + 1) / n_fl, expect="plan" if last else "rising"))
+    s4 += [spec(act="plan", t=hook.T, p=1.0, expect="plan") for _ in range(by[4].frames - len(s4))]
+    out[4] = s4
+    # 6: the plan under the cards, without the drive's panel (the cards would cut it)
+    out[6] = [spec(act="plan", t=hook.T, p=1.0, panel=0.0, expect="plan") for _ in range(by[6].frames)]
     return out
-
-
-# ---------------------------------------------------------------- framing
-
-
-def need_box(r: dict, s: dict, slots=None):
-    """The box a broadcast frame must keep in view: ten players feet to head, their tags, the
-    ring while it shows, the title card while it is up. None for the views framed whole."""
-    if s["view"] != "broadcast":
-        return None
-    keep = range(10) if slots is None else slots
-    pts = [tuple(p) for i in keep for p in r["pts"][2 * i: 2 * i + 2]]
-    for t in r["tags"]:
-        pts += [(t[0], t[1]), (t[2], t[3])]
-    if s["ring"] > 0.05:
-        b = r["ringbox"]
-        pts += [(b[0], b[1]), (b[2], b[3])]
-    if s["top"] > 0.5:
-        c = r["card"]
-        pts += [(c[0], c[1]), (c[2], c[3])]
-    xs = [min(max(x, 0), W) for x, _ in pts]
-    ys = [min(max(y, 0), H) for _, y in pts]
-    return min(xs), min(ys), max(xs), max(ys)
-
-
-def gauss(a: np.ndarray, sigma: float = SIGMA) -> np.ndarray:
-    k = np.exp(-0.5 * (np.arange(-3 * sigma, 3 * sigma + 1) / sigma) ** 2)
-    k /= k.sum()
-    return np.convolve(np.pad(a, 3 * sigma, mode="edge"), k, mode="valid")
-
-
-def plan_crops(boxes: list) -> np.ndarray:
-    """One (x0, y0, width) crop per frame from the boxes to keep in view: the box plus a margin
-    as a 16:9 window, widths dilated by a running maximum (so the zoom-out leads the need) and
-    smoothed, centres smoothed, then widened wherever smoothing left something out."""
-    n = len(boxes)
-    tw, cx, cy = np.empty(n), np.empty(n), np.empty(n)
-    for i, b in enumerate(boxes):
-        if b is None:
-            tw[i], cx[i], cy[i] = W, W / 2, H / 2
-            continue
-        bw, bh = b[2] - b[0] + 2 * MARGIN, b[3] - b[1] + 2 * MARGIN
-        tw[i] = min(W, max(bw, bh * 16 / 9, W / ZOOM_MAX))
-        cx[i], cy[i] = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
-    for _ in range(12):
-        dil = np.array([tw[max(0, i - int(1.5 * SIGMA)): i + int(1.5 * SIGMA) + 1].max() for i in range(n)])
-        ws = np.clip(gauss(dil), W / ZOOM_MAX, W)
-        xs = np.clip(gauss(cx), ws / 2, W - ws / 2)
-        ys = np.clip(gauss(cy), ws * 9 / 32, H - ws * 9 / 32)
-        grew = False
-        for i, b in enumerate(boxes):
-            if b is None:
-                continue
-            dx = max(xs[i] - b[0], b[2] - xs[i]) + 16
-            dy = max(ys[i] - b[1], b[3] - ys[i]) + 16
-            need = max(2 * dx, dy * 32 / 9)
-            if need > ws[i] + 0.5 and ws[i] < W:
-                tw[i] = max(tw[i], min(W, need + 10))
-                grew = True
-        if not grew:
-            break
-    return np.stack([xs - ws / 2, ys - ws * 9 / 32, ws], axis=1)
 
 
 # ---------------------------------------------------------------- capture
 
 
-def interp_xy(js: dict, t: float, slot: int) -> np.ndarray:
-    xy = js["scenes"][0]["xy"]
-    f = min(max(t * js["fps"], 0), len(xy) - 1)
-    i = int(math.floor(f))
-    j = min(i + 1, len(xy) - 1)
+def interp_xy(hj: dict, t: float, slot: int) -> np.ndarray:
+    """The page's posAt for one slot: linear between the two tracking frames around t."""
+    xy, end = hj["xy"], len(hj["xy"]) - 1
+    f = min(max(t * FPS, 0.0), end)
+    i = min(int(math.floor(f + 1e-9)), end)
+    j = min(i + 1, end)
     a, b = np.array(xy[i][slot], float), np.array(xy[j][slot], float)
-    return a + (b - a) * (f - i)
+    return a + (b - a) * max(0.0, f - i)
 
 
-def help_step(js: dict) -> float:
-    """t_h, the centre of the slow-down: the first frame at which the helper has covered half
-    of his path to frame 25 (the page's clockOf rule, recomputed here from the JSON)."""
-    h = js["scenes"][0]["roles"]["helper"]
-    series = np.array([f[h] for f in js["scenes"][0]["xy"]], float)[:26]
-    cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(series, axis=0).T))])
-    return int(np.argmax(cum >= cum[-1] / 2)) / js["fps"]
+def read_hook(pg, hj: dict) -> Hook:
+    """T, the slow windows, the hold and the rise off the page, each checked against the JSON's
+    rules (T = the shot frame / fps; the help window at help_centre, the kick-out's at the pass)."""
+    T, rate, hold, flight = pg.evaluate("[wind.T, wind.RATE, wind.HOLD_S, wind.FLIGHT_S]")
+    if abs(T - hj["shot_index"] / FPS) > 1e-9:
+        raise SystemExit(f"the page's T is {T}, the JSON's shot frame gives {hj['shot_index'] / FPS}")
+    ws = np.linspace(0, T / rate, 6001)
+    ts = np.array(pg.evaluate("(ws) => ws.map(w => wind.hookTime(w))", ws.tolist()))
+    centres = slow_centres(ws, ts)
+    rule = (help_centre(hj), hj["pass_index"] / FPS)
+    if len(centres) != 2 or max(abs(a - b) for a, b in zip(centres, rule, strict=True)) > 0.02:
+        raise SystemExit(f"the page slows at {centres} s, the JSON's rules put the help and the kick-out at {rule}")
+
+    def time(w: float) -> float:
+        return float(pg.evaluate("(w) => wind.hookTime(w)", w))
+
+    t_help = hj["help_index"] / FPS
+    lo, hi = 0.0, T / rate
+    for _ in range(50):  # hookTime is monotone
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if time(mid) < t_help else (lo, mid)
+    return Hook(T=T, hold=hold, flight=flight, centres=centres, t_help=t_help, w_help=(lo + hi) / 2,
+                w_end=T / rate, time=time)
 
 
-def capture(scenes: list[Scene], frames_dir: Path, only: set[int] | None, stats_only: bool,
-            story: bool = False) -> dict[int, int]:
+LANE = {"width": 3.0, "head": 4.0, "headw": 2.6}  # feet: the band, its arrowhead's length and half-width
+
+
+def capture(scenes: list[Scene], frames_dir: Path, out: Path, only: set[int] | None) -> dict[int, int]:
     from drive_wind_page import CHROMIUM_ARGS
     from PIL import Image
     from playwright.sync_api import sync_playwright
 
-    js = json.loads((REPORTS / "wind_scenes.json").read_text(encoding="utf-8"))
-    roles = js["scenes"][0]["roles"]
-    left = roles["left"]
-    slots = [roles[k] for k in ("handler", "handler_def", "helper", "left")] + roles["others"] if story else None
-    th = help_step(js)
-    fig = Image.open(FIGURE_2).convert("RGB")
-    cells = caption_cells()
-    ccells = clearance_cells()
-    caption = caption_text()
-    geo = figure_geometry(fig, cells)
-    scene0 = js["scenes"][0]
-    helper = roles["helper"]
-    closing = closing_card()
+    js = json.loads(SCENES_JSON.read_text(encoding="utf-8"))
+    hj = js["hook"]
+    roles = hj["roles"]
+    cells = summary_cells()
+    lines = card_lines(cells)
+    check_cards(lines, cells, README.read_text(encoding="utf-8"))
+    rows, _ = figure_rows()
+    ov = overlays(lines, rows)
+    cues = cue_frames(scenes)
+    by = {s.n: s for s in scenes}
+    L = dict(LANE, handler=roles["handler"], hoop=js["hoop_x"])
     counts: dict[int, int] = {}
-    keyframes: list[str] = []
+    log: dict = {"cues": {k: v[1] for k, v in cues.items()}, "keyframes": []}
     with sync_playwright() as p:
         browser = p.chromium.launch(args=CHROMIUM_ARGS)
         ctx = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=DPR)
@@ -811,8 +825,9 @@ def capture(scenes: list[Scene], frames_dir: Path, only: set[int] | None, stats_
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto(PAGE.as_uri(), wait_until="load")
         pg.wait_for_function("window.wind && wind.state && document.getElementById('play')", timeout=30000)
-        pg.evaluate("wind.pause()")
-        pg.evaluate("wind.seek(0)")
+        # the page plays its hook on load: stop it, wait out a rise already under way, back to t = 0
+        pg.wait_for_function("wind.state().view !== 'rising'", timeout=30000)
+        pg.evaluate("wind.pause(); wind.view('broadcast'); wind.seek(0)")
         renderer = pg.evaluate(
             "(() => { const c = document.createElement('canvas').getContext('webgl');"
             " const e = c.getExtension('WEBGL_debug_renderer_info');"
@@ -820,50 +835,31 @@ def capture(scenes: list[Scene], frames_dir: Path, only: set[int] | None, stats_
         if re.search(r"swiftshader|software|llvmpipe", renderer, re.I):
             raise SystemExit(f"software renderer ({renderer}): the video must be filmed on the GPU")
         print(f"renderer: {renderer}; device scale {pg.evaluate('devicePixelRatio')}")
-        pg.evaluate(INSTALL_JS, [VIDEO_CSS])
-        T, RATE = pg.evaluate("[wind.T, wind.RATE]")
-        if abs(T - T_END) > 1e-9:
-            raise SystemExit(f"the page's T is {T}, the video assumes {T_END}")
+        pg.evaluate(INSTALL_JS)
+        hook = read_hook(pg, hj)
+        print(f"T {hook.T} s; slow at {hook.centres[0]:.2f} and {hook.centres[1]:.2f} s; help frame "
+              f"{hook.t_help:.2f} s at wall {hook.w_help:.3f} of {hook.w_end:.2f} s; hold {hook.hold}, rise {hook.flight}")
+        log.update(renderer=renderer, T=hook.T, centres=hook.centres, t_help=hook.t_help,
+                   w_help=hook.w_help, w_end=hook.w_end)
+        specs = plan_frames(scenes, hook, cues)
 
-        # the page's own slow-down centre, from its hookTime: the clip rate is lowest at the help
-        # step, so the wall second where d(hookTime)/dw is smallest sits at the centre
-        ws = np.linspace(0, T / RATE, 3041)
-        ts = np.array(pg.evaluate("(ws) => ws.map(w => wind.hookTime(w))", ws.tolist()))
-        page_centre = float(ts[int(np.argmin(np.gradient(ts, ws)))])
-        if abs(page_centre - th) > 0.05:
-            raise SystemExit(f"help step {th:.2f} s from the JSON, {page_centre:.2f} s from hookTime")
-        # the wall second at which the page's clock reaches t_h (hookTime is monotone)
-        lo, hi = 0.0, T / RATE
-        for _ in range(50):
-            mid = (lo + hi) / 2
-            lo, hi = (mid, hi) if pg.evaluate("(w) => wind.hookTime(w)", mid) < th else (lo, mid)
-        w_h, w_end = (lo + hi) / 2, T / RATE
-        print(f"t_h = {th:.2f} s (JSON), {page_centre:.3f} s (hookTime); wall {w_h:.3f} of {w_end:.2f} s")
-        hook = lambda w: float(pg.evaluate("(w) => wind.hookTime(w)", w))  # noqa: E731
+        def scene5(k: int):
+            k1, k2 = cues["row1"][0], cues["row2"][0]
+            count = ov["count"][1]
+            if k < k1:
+                return count
+            img = rows5_layout(lines, rows, alpha(k, k2))
+            return Image.blend(count, img, alpha(k, k1)) if k < k1 + FADE_F else img
 
-        wanted = [sc for sc in scenes if sc.n != 5 and (not only or sc.n in only)]
-        specs = {sc.n: page_specs(sc, th, hook, w_h, w_end, T) for sc in wanted}
+        def scene6(k: int, plan):
+            base = Image.blend(plan, Image.new("RGB", (W, H), PAPER), WASH)
+            for name in ("row3", "band", "row5", "shares"):
+                base = paste(base, ov[name][1], ov[name][0], alpha(k, cues[name][0]))
+            if k >= cues["close"][0]:
+                base = Image.blend(base, ov["close"][1], alpha(k, cues["close"][0]))
+            return base
 
-        # pass 1: what each broadcast frame of scenes 1-4 must keep in view, then the crops
-        series = [(sc.n, k) for sc in wanted if sc.n < 5 for k in range(sc.frames)]
-        boxes = []
-        for n, k in series:
-            s = specs[n][k]
-            r = pg.evaluate(FRAME_JS, [s, left, 2.4, helper]) if s["view"] == "broadcast" else None
-            boxes.append(need_box(r, s, slots) if r else None)
-        crops = plan_crops(boxes) if boxes else np.zeros((0, 3))
-        crop_of = dict(zip(series, crops, strict=True))
-        zoom = W / crops[:, 2] if len(crops) else np.array([1.0])
-        print(f"zoom over scenes 1-4: min {zoom.min():.2f}, median {np.median(zoom):.2f}, max {zoom.max():.2f}")
-        for n in sorted({n for n, _ in series}):
-            z = np.array([W / crop_of[(n, k)][2] for k in range(len(specs[n]))])
-            print(f"  scene {n}: zoom {z.min():.2f} to {z.max():.2f}")
-        if stats_only:
-            browser.close()
-            return counts
-
-        last_page = None
-        last_slide = slide_frame(sum(sc.frames for sc in scenes if sc.n == 5) / FPS - 1e-3, fig, cells, geo, caption)
+        last = None
         prev_eye = None
         for sc in scenes:
             if only and sc.n not in only:
@@ -871,113 +867,120 @@ def capture(scenes: list[Scene], frames_dir: Path, only: set[int] | None, stats_
             g0 = sc.start * FPS
             if sc.n == 5:
                 for k in range(sc.frames):
-                    img = slide_frame(k / FPS, fig, cells, geo, caption)
-                    if k < 10 and last_page is not None:
-                        img = Image.blend(last_page, img, (k + 1) / 10)
+                    img = scene5(k)
+                    if k < FADE_F and last is not None:
+                        img = Image.blend(last, img, alpha(k, 0))
                     img.save(frames_dir / f"{g0 + k:05d}.png", compress_level=1)
+                    last = img
                 counts[5] = sc.frames
                 continue
             held = None
             for k, s in enumerate(specs[sc.n]):
-                cx0, cy0, cw = crop_of.get((sc.n, k), (0.0, 0.0, float(W)))
-                ch = cw * 9 / 16
-                key = json.dumps({a: s[a] for a in ("act", "t", "top", "ring", "line", "p")})
-                key += f"|{cx0:.2f},{cy0:.2f},{cw:.2f}"
-                if s["ring"] > 0:
-                    key += f"|{s['clock']}"
+                key = json.dumps({a: s[a] for a in ("act", "t", "top", "lane", "panel", "p")})
                 if held and held[0] == key:
-                    img = held[1]
+                    page, tags = held[1], held[2]
                 else:
-                    r = pg.evaluate(FRAME_JS, [s, left, 2.4, helper])
-                    verify_frame(sc, k, s, r, js, left, prev_eye, (cx0, cy0, cw, ch), slots)
-                    prev_eye = r["eye"][1] if s["expect"] == "rising" and s["act"] == "flight" else None
+                    r = pg.evaluate(FRAME_JS, [s, L])
+                    verify_frame(sc, k, s, r, hj, prev_eye)
+                    prev_eye = r["eye"][1] if s["expect"] == "rising" else None
+                    if sc.n == 3 and s["lane"] >= 1 and "lane" not in log:
+                        log["lane"] = {"poly": r["poly"], "label": r["label"]}
                     if k in (0, sc.frames // 2, sc.frames - 1):
-                        keyframes.append(
-                            f"scene {sc.n} frame {k}: scene={r['scene']} t={r['t']:.3f} view={r['view']}"
-                            f" cam={r['cam']} eye_h={r['eye'][1]:.1f} p={s['p']} zoom={W / cw:.2f}")
-                    shot = pg.screenshot(type="jpeg", quality=95,
-                                         clip={"x": cx0, "y": cy0, "width": cw, "height": ch})
-                    img = Image.open(io.BytesIO(shot)).convert("RGB").resize((W, H), Image.LANCZOS)
-                    held = (key, img)
-                if sc.n == 4 and s["bars"] > 0:
-                    img = bars_overlay(img, bar_values(scene0, s["t"]), s["bars"])
+                        log["keyframes"].append(f"scene {sc.n} frame {k}: t={r['t']:.3f} view={r['view']} "
+                                                f"cam={r['cam']} eye_h={r['eye'][1]:.1f} p={s['p']} lane={r['lane']}")
+                    shot = pg.screenshot(type="jpeg", quality=95)
+                    page = Image.open(io.BytesIO(shot)).convert("RGB").resize((W, H), Image.LANCZOS)
+                    tags = r["tags"]
+                    held = (key, page, tags)
+                # no page tag cut in half by a card's edge
+                on = [n for n in {4: ("fixed",), 6: ("row3", "band", "row5", "shares", "close")}.get(sc.n, ())
+                      if alpha(k, cues[n][0]) > 0]
+                cut = tag_cut(tags, [ov[n][0] for n in on])
+                if cut:
+                    raise SystemExit(f"scene {sc.n} frame {k}: a card ({', '.join(on)}) cuts the tag at {cut}")
+                img = page
+                if sc.n == 4:
+                    img = paste(img, ov["fixed"][1], ov["fixed"][0], alpha(k, cues["fixed"][0]))
                 if sc.n == 6:
-                    if k < 10:
-                        img = Image.blend(last_slide.convert("RGB"), img, (k + 1) / 10)
-                    img = limit_band(result_overlay(img, cells, min(1.0, (k + 1) / 10)), cells)
-                    if k / FPS >= CLEAR_AT:
-                        img = clearance_overlay(img, ccells, ease(k / FPS, CLEAR_AT))
-                    c_k = k - round(CARD_AT * FPS)
-                    if c_k >= 0:
-                        img = Image.blend(img, closing, min(1.0, (c_k + 1) / 8))
+                    img = scene6(k, page)
+                    if k < FADE_F:
+                        prev = last if last is not None else scene5(by[5].frames - 1)
+                        img = Image.blend(prev, img, alpha(k, 0))
                 img.save(frames_dir / f"{g0 + k:05d}.png", compress_level=1)
-                last_page = held[1] if held else img
+                last = img
             counts[sc.n] = sc.frames
         if errors:
             raise SystemExit("page errors while filming: " + "; ".join(errors[:2]))
         browser.close()
-    print("\n".join(keyframes))
+    print("\n".join(log["keyframes"]))
+    if not only:
+        (out / LOG_NAME).write_text(json.dumps(log, indent=1), encoding="utf-8")
     return counts
 
 
-def verify_frame(sc: Scene, k: int, s: dict, r: dict, js: dict, left: int, prev_eye, crop, slots=None) -> None:
-    """The state machine and the framing, asserted per frame from what the page itself reported."""
+def boxes_meet(a, b) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def tag_cut(tags, cards) -> list | None:
+    """The first page tag a card's edge cuts: some of the tag under the cards and some not
+    (sampled on a 5 x 5 grid of its box). None when every tag is wholly covered or wholly clear."""
+    for t in tags:
+        pts = [(t[0] + (t[2] - t[0]) * i / 4, t[1] + (t[3] - t[1]) * j / 4) for i in range(5) for j in range(5)]
+        under = [any(c[0] <= x <= c[2] and c[1] <= y <= c[3] for c in cards) for x, y in pts]
+        if any(under) and not all(under):
+            return t
+    return None
+
+
+def verify_frame(sc: Scene, k: int, s: dict, r: dict, hj: dict, prev_eye) -> None:
+    """The state machine, the drawing and the overlays, asserted per frame from what the page
+    itself reported."""
     where = f"scene {sc.n} frame {k}"
+    roles = hj["roles"]
     if r["scene"] != 0:
-        raise SystemExit(f"{where}: page scene {r['scene']}, want 0")
+        raise SystemExit(f"{where}: page scene {r['scene']}, want 0 (the hook)")
     if r["view"] != s["expect"]:
         raise SystemExit(f"{where}: view {r['view']}, want {s['expect']}")
     if abs(r["t"] - s["t"]) > 1e-6:
         raise SystemExit(f"{where}: t {r['t']}, want {s['t']}")
     if (r["cam"] == "orthographic") != (s["expect"] == "plan"):
         raise SystemExit(f"{where}: camera {r['cam']} in view {s['expect']}")
-    # the helper-to-man-left line: present exactly when the plan says so, its label the page's own
-    # distance between the two at this frame, and at 1.5 s the CSV's clearance
-    if abs(r["lineop"] - s["line"]) > 1e-6:
-        raise SystemExit(f"{where}: line opacity {r['lineop']}, want {s['line']}")
-    if s["line"] > 0:
-        if r["label"] != f"{r['dist']:.1f} ft":
-            raise SystemExit(f"{where}: line label {r['label']!r} for a distance of {r['dist']:.3f} ft")
-        a = [r["line"][0], r["line"][1]]
-        if math.hypot(a[1][0] - r["proj"][0], a[1][1] - r["proj"][1]) > 0.5:
-            raise SystemExit(f"{where}: the line does not end on the man left")
-        if abs(s["t"] - T_END) < 1e-9:
-            clear = js["scenes"][0]["clearance_ft"]["1.5s"]
-            if abs(r["dist"] - clear) > 0.05:
-                raise SystemExit(f"{where}: helper to man left {r['dist']:.2f} ft, the JSON's clearance {clear:.2f}")
-    if sc.n == 4 and s["expect"] == "plan":  # the page's own bars at this frame are the ones drawn
-        for i, (a, b) in enumerate(bar_values(js["scenes"][0], r["t"])):
-            if r["bars"][i][0] is None or abs(r["bars"][i][0] - a) > 1e-6 or abs(r["bars"][i][1] - b) > 1e-6:
-                raise SystemExit(f"{where}: bars row {i + 1} {r['bars'][i]}, drawn {(a, b)}")
-    dx = math.hypot(r["proj"][0] - r["indep"][0], r["proj"][1] - r["indep"][1])
-    if dx > 0.5:
-        raise SystemExit(f"{where}: the page's projection of the man left differs {dx:.2f} px from the camera matrices")
-    want = interp_xy(js, r["t"], left)
-    if math.hypot(*(np.array(r["man"]) - want)) > 0.01:
-        raise SystemExit(f"{where}: man left at {r['man']}, the JSON has {want.tolist()}")
-    if s["ring"] > 0 and s["expect"] == "broadcast":
-        tag = r["tag"]
-        if tag is None or abs(tag[0] - r["proj"][0]) > 160 or tag[1] > r["proj"][1]:
-            raise SystemExit(f"{where}: the page's own 'the man he left' tag {tag} is not over the ring at {r['proj']}")
-    # (the landing frame swaps to the orthographic camera, whose eye height is its own number)
-    if s["expect"] == "rising" and s["act"] == "flight" and prev_eye is not None and r["eye"][1] < prev_eye - 1e-6:
+    if any(abs(r[k] - s[k]) > 1e-6 for k in ("top", "lane", "panel")):
+        raise SystemExit(f"{where}: title, lane and panel at {r['top']}, {r['lane']}, {r['panel']}, "
+                         f"want {s['top']}, {s['lane']}, {s['panel']}")
+    # the page draws the JSON: the ball handler and the helper where the tracking puts them
+    for role in ("handler", "helper"):
+        want = interp_xy(hj, r["t"], roles[role])
+        if math.hypot(*(np.array(r["players"][roles[role]]) - want)) > 0.01:
+            raise SystemExit(f"{where}: {role} at {r['players'][roles[role]]}, the JSON has {want.tolist()}")
+    if abs(s["t"] - hj["shot_index"] / FPS) < 1e-9:
+        rel = np.array(hj["xy"][hj["shot_index"]][roles["handler"]], float)
+        if math.hypot(*(np.array(r["players"][roles["handler"]]) - rel)) > 1e-6:
+            raise SystemExit(f"{where}: at T the handler is not at the shot frame's position")
+    if s["expect"] == "rising" and prev_eye is not None and r["eye"][1] < prev_eye - 1e-6:
         raise SystemExit(f"{where}: the camera went down during the rise")
-    # in crop coordinates: nobody clipped, and the ring on the man left inside the frame
-    x0, y0, cw, ch = crop
-    to = lambda p: ((p[0] - x0) * W / cw, (p[1] - y0) * H / ch)  # noqa: E731
-    if s["view"] == "broadcast" and cw < W - 0.5:
-        inside = lambda px, py: -2 <= px <= W + 2 and -2 <= py <= H + 2  # noqa: E731
-        for name, pts in (("player", [(max(0, min(W, x)), max(0, min(H, y))) for i in (range(10) if slots is None else slots) for x, y in r["pts"][2 * i: 2 * i + 2]]),
-                          ("tag", [(t[0], t[1]) for t in r["tags"]] + [(t[2], t[3]) for t in r["tags"]])):
-            for p in pts:
-                if not inside(*to(p)):
-                    raise SystemExit(f"{where}: a {name} at {p} falls outside the crop {crop}")
-    if s["ring"] > 0.05 and s["view"] == "broadcast":
-        b = r["ringbox"]
-        for p in ((b[0], b[1]), (b[2], b[3]), tuple(r["proj"])):
-            px, py = to(p)
-            if not (0 <= px <= W and 0 <= py <= H):
-                raise SystemExit(f"{where}: the ring ({px:.0f}, {py:.0f}) is outside the frame")
+    tags = r["tags"]
+    if s["expect"] != "rising":
+        for i, a in enumerate(tags):
+            if a[0] < -1 or a[1] < -1 or a[2] > W + 1 or a[3] > H + 1:
+                raise SystemExit(f"{where}: a tag at {a} leaves the frame")
+            for b in tags[i + 1:]:
+                if boxes_meet(a, b):
+                    raise SystemExit(f"{where}: tags {a} and {b} overlap")
+    if s["lane"] > 0:
+        # the lane starts at the handler's feet as the camera's matrices project them, stays in the
+        # frame, and its label meets no tag
+        poly, lab = r["poly"], r["label"]
+        start = ((poly[0][0] + poly[-1][0]) / 2, (poly[0][1] + poly[-1][1]) / 2)
+        if math.hypot(start[0] - r["handler_px"][0], start[1] - r["handler_px"][1]) > 0.5:
+            raise SystemExit(f"{where}: the lane starts at {start}, the handler's feet are at {r['handler_px']}")
+        for x, y in poly + [(lab[0], lab[1]), (lab[2], lab[3])]:
+            if not (0 <= x <= W and 0 <= y <= H):
+                raise SystemExit(f"{where}: the lane or its label at ({x:.0f}, {y:.0f}) leaves the frame")
+        for b in tags:
+            if boxes_meet(lab, b):
+                raise SystemExit(f"{where}: the lane's label {lab} meets a tag {b}")
 
 
 # ---------------------------------------------------------------- ffmpeg
@@ -1007,32 +1010,154 @@ def assemble(frames_dir: Path, mp4: Path, total_frames: int) -> None:
         raise SystemExit(f"length {dur:.3f} s / {nb} frames, want {TOTAL_MIN} to {TOTAL_MAX} s / {total_frames}")
 
 
+# ---------------------------------------------------------------- the built video, read back
+
+#: A card is present where the luma of its box differs from its own pixels by less than ON_MAX on
+#: every 15 px patch, and absent where some patch differs by more than OFF_MIN: one glyph changed
+#: is a patch past OFF_MIN. First build (2026-11-03): present at most 5, absent at least 178.
+ON_MAX, OFF_MIN = 30.0, 60.0
+LANE_MIN, CALM_MAX = 12.0, 12.0  # the lane: mean luma it adds inside itself; codec noise elsewhere
+
+
+def extract(mp4: Path, frames: list[int]) -> dict[int, object]:
+    """Decoded frames of the MP4 by index, in one pass."""
+    import tempfile
+
+    from PIL import Image
+
+    want = sorted(set(frames))
+    with tempfile.TemporaryDirectory() as tmp:
+        sel = "+".join(f"eq(n\\,{n})" for n in want)
+        done = subprocess.run(["ffmpeg", "-v", "error", "-i", str(mp4), "-vf",
+                               f"select={sel},scale=in_color_matrix=bt709:in_range=tv,format=rgb24",
+                               "-fps_mode", "passthrough", str(Path(tmp) / "%04d.png")],
+                              capture_output=True, text=True)
+        if done.returncode != 0:
+            raise SystemExit(done.stderr[-800:])
+        files = sorted(Path(tmp).glob("*.png"))
+        if len(files) != len(want):
+            raise SystemExit(f"ffmpeg gave {len(files)} frames for {len(want)} asked")
+        return {n: Image.open(f).convert("RGB") for n, f in zip(want, files, strict=True)}
+
+
+def patch_diff(frame, box, want) -> tuple[float, float]:
+    """Mean and worst 15 px patch of the luma difference between a frame's box and `want`."""
+    from PIL import ImageChops, ImageFilter, ImageStat
+
+    d = ImageChops.difference(frame.crop(box).convert("L"), want.convert("L"))
+    return ImageStat.Stat(d).mean[0], float(d.filter(ImageFilter.BoxBlur(7)).getextrema()[1])
+
+
+def lane_read(on, off, poly, label) -> dict[str, float]:
+    """What the lane adds between the frame before its cue and the frame after (scene 3 is held,
+    so nothing else moves): mean luma added inside the band and the label, and the codec's noise
+    elsewhere (99.9th percentile of the change)."""
+    from PIL import Image, ImageDraw
+
+    a = np.asarray(on.convert("L"), float) - np.asarray(off.convert("L"), float)
+    band = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(band).polygon([tuple(p) for p in poly], fill=255)
+    inside = np.asarray(band) > 0
+    lab = np.zeros((H, W), bool)
+    x0, y0, x1, y1 = (int(round(v)) for v in label)
+    lab[max(0, y0): y1, max(0, x0): x1] = True
+    near = np.zeros((H, W), bool)
+    xs, ys = [p[0] for p in poly] + [x0, x1], [p[1] for p in poly] + [y0, y1]
+    near[max(0, int(min(ys)) - 24): int(max(ys)) + 24, max(0, int(min(xs)) - 24): int(max(xs)) + 24] = True
+    return {"band": float(a[inside].mean()), "label": float(np.abs(a[lab]).mean()),
+            "calm": float(np.percentile(np.abs(a[~near]), 99.9))}
+
+
+def check_film(scenes: list[Scene], out: Path, sheet: Path | None = None) -> list[tuple[bool, str]]:
+    """Every overlay read back off the built MP4 at its cue: present CHECK_ON frames after the
+    frame it comes in on, absent on the frame before; each figure row's dot and interval read off
+    the frame against the summary. One row a check; optionally a contact sheet of the frames read."""
+    log = json.loads((out / LOG_NAME).read_text(encoding="utf-8"))
+    cues = cue_frames(scenes)
+    cells = summary_cells()
+    lines = card_lines(cells)
+    check_cards(lines, cells, README.read_text(encoding="utf-8"))
+    rows, chain = figure_rows()
+    ov = overlays(lines, rows)
+    frames = extract(out / MP4_NAME, [n for _, g in cues.values() for n in (g - 1, g + CHECK_ON)])
+    res: list[tuple[bool, str]] = []
+    for name, (_, g) in cues.items():
+        on, off = frames[g + CHECK_ON], frames[g - 1]
+        at = f"{name} ({VOICE[name][1]!r}) at {g / FPS:.2f} s"
+        if name == "lane":
+            got_on = lane_read(on, off, log["lane"]["poly"], log["lane"]["label"])
+            ok = got_on["band"] > LANE_MIN and got_on["label"] > LANE_MIN and got_on["calm"] < CALM_MAX
+            res.append((ok, f"{at}: adds {got_on['band']:.1f} in the band, {got_on['label']:.1f} at the label, "
+                            f"noise elsewhere {got_on['calm']:.1f}"))
+            continue
+        box, want = ov[name]
+        m_on, p_on = patch_diff(on, box, want)
+        m_off, p_off = patch_diff(off, box, want)
+        res.append((p_on < ON_MAX, f"{at}: present {g + CHECK_ON}, worst patch {p_on:.1f} (mean {m_on:.1f})"))
+        res.append((p_off > OFF_MIN, f"{at}: absent {g - 1}, worst patch {p_off:.1f} (mean {m_off:.1f})"))
+        if name in ROW_OF:
+            row = chain[ROW_OF[name]]
+            inner = (box[0] + 2, box[1] + 2, box[2] - 2, box[3] - 2) if name in ("row3", "row5") else box
+            try:
+                got = check_row(on.crop(inner), row)
+                res.append((True, f"{at}: {row['link']} read {got['diff']:+.3f} ({got['low']:+.3f} to "
+                                  f"{got['high']:+.3f}), summary {row['diff']:+.3f} ({row['low']:+.3f} to {row['high']:+.3f})"))
+            except ValueError as e:
+                res.append((False, f"{at}: {e}"))
+    if sheet is not None:
+        contact_sheet([(g, frames[g + CHECK_ON], VOICE[n][1]) for n, (_, g) in cues.items()], sheet)
+    return res
+
+
+def contact_sheet(items: list[tuple[int, object, str]], path: Path) -> None:
+    """One frame a cue, labelled with the cue's time and its words."""
+    from PIL import Image, ImageDraw
+
+    tw, th, lab, cols = 640, 360, 56, 4
+    rows_n = math.ceil(len(items) / cols)
+    sheet = Image.new("RGB", (cols * tw, rows_n * (th + lab)), "white")
+    d = ImageDraw.Draw(sheet)
+    for i, (g, img, words) in enumerate(items):
+        x, y = (i % cols) * tw, (i // cols) * (th + lab)
+        sheet.paste(img.resize((tw, th), Image.LANCZOS), (x, y))
+        d.text((x + 10, y + th + lab / 2), f"{g / FPS:.2f} s  “{words}”", font=font(26), fill=INK, anchor="lm")
+    sheet.save(path, quality=88)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, default=ROOT / "reports" / "video")
     ap.add_argument("--scenes", default="", help="comma list: film only these scenes, no MP4")
-    ap.add_argument("--frame-stats", action="store_true", help="plan the crops, print the zoom, film nothing")
-    ap.add_argument("--all-ten", action="store_true",
-                    help="frame all ten players (the crop then stays at 1.00x: the off-ball attackers stand at the edge)")
     ap.add_argument("--keep-frames", action="store_true")
+    ap.add_argument("--check", action="store_true", help="read the overlays back off the built MP4")
     args = ap.parse_args()
     scenes = parse_script(SCRIPT.read_text(encoding="utf-8"))
     check_against_readme(scenes, README.read_text(encoding="utf-8"))
+    if args.check:
+        res = check_film(scenes, args.out, args.out / SHEET_NAME)
+        for ok, line in res:
+            print(f"{'PASS' if ok else 'FAIL'}  {line}")
+        print(f"{sum(ok for ok, _ in res)}/{len(res)} passed; contact sheet {args.out / SHEET_NAME}")
+        return 0 if all(ok for ok, _ in res) else 1
+    if subprocess.run(["git", "cat-file", "-e", f"{COMMIT}^{{commit}}"], cwd=ROOT).returncode != 0:
+        raise SystemExit(f"{COMMIT} is not a commit of this repository")
     only = {int(x) for x in args.scenes.split(",") if x} or None
     frames_dir = args.out / "wind_frames"
     shutil.rmtree(frames_dir, ignore_errors=True)
     frames_dir.mkdir(parents=True)
     for sc in scenes:
         print(f"scene {sc.n}: {sc.start}-{sc.end} s, {sc.frames} frames, {sc.name}")
-    counts = capture(scenes, frames_dir, only, args.frame_stats, not args.all_ten)
+    for name, (k, g) in cue_frames(scenes).items():
+        print(f"cue {name}: {VOICE[name][1]!r}, frame {g} ({g / FPS:.2f} s), scene {VOICE[name][0]} + {k / FPS:.2f} s")
+    counts = capture(scenes, frames_dir, args.out, only)
     print("frames per scene:", counts)
-    if only or args.frame_stats:
+    if only:
         return 0
     total = sum(s.frames for s in scenes)
     written = len(list(frames_dir.glob("*.png")))
     if written != total or counts != {s.n: s.frames for s in scenes}:
         raise SystemExit(f"{written} frames written, {total} planned")
-    assemble(frames_dir, args.out / "nobody_helps_the_helper.mp4", total)
+    assemble(frames_dir, args.out / MP4_NAME, total)
     if not args.keep_frames:
         shutil.rmtree(frames_dir)
     return 0
