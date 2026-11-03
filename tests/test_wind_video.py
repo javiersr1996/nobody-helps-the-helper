@@ -290,8 +290,9 @@ def test_the_frame_plan_runs_the_hook_to_the_help_holds_then_lands_in_plan() -> 
     assert run[0] == 0.0 and run[-1] == 1.0
     assert all(b >= a for a, b in zip(run, run[1:], strict=False))
     assert {s["t"] for s in plan[3]} == {1.0}
-    k = cues["lane"][0]
-    assert plan[3][k - 1]["lane"] == 0.0 and plan[3][k + FADE_F - 1]["lane"] == 1.0
+    k = cues["rim"][0]
+    assert plan[3][k - 1]["rim"] == 0.0 and plan[3][k + FADE_F - 1]["rim"] == 1.0
+    assert plan[4][0]["rim"] < 1.0 and plan[4][FADE_F - 1]["rim"] == 0.0  # gone as scene 4 starts
     views = [s["expect"] for s in plan[4]]
     assert views[0] == "broadcast" and views[-1] == "plan"
     order = {"broadcast": 0, "rising": 1, "plan": 2}

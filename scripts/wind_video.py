@@ -18,7 +18,7 @@ The hook is the page's: its drive, its length T, its two slow windows (the help 
 kick-out), the hold and the rise are read off `wind.T`, `wind.hookTime`, `wind.HOLD_S` and
 `wind.FLIGHT_S` and checked against `reports/help_scenes.json`, never typed. Scenes 1-2 run the
 page's clock from the drive's start to the help frame, stretched over their 8 s; scene 3 holds the
-help and draws a lane from the ball handler to the rim (D5) on "the easy shot"; scene 4 runs on at
+help and rings the rim, "the easy shot" (D5); scene 4 runs on at
 the page's own pace to the release, holds, rises and lands in plan, the commit on "We fixed".
 Scene 5 is a count card, then figure 1's rows 1 and 2, cut from the PNG the README carries at
 `chain_links.py`'s row geometry; scene 6 the plan view under rows 3 and 5, the shares and the
@@ -88,12 +88,15 @@ TAG_JS = """
 })();
 """
 
-# What the capture adds to the page while it films: an SVG layer for the lane (D5).
+# What the capture adds to the page while it films: an SVG layer for the ring on the rim (D5). A
+# lane on the floor to the rim was tried first: from this camera, high behind the basket, the
+# floor under the rim projects near the frame's foot while the rim sits mid-frame, so the lane
+# ran past the rim and away from it, drawn over the backboard and a defender.
 INSTALL_JS = """
 () => {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
-  svg.id = 'vlane'; svg.setAttribute('viewBox', '0 0 1920 1080');
+  svg.id = 'vrim'; svg.setAttribute('viewBox', '0 0 1920 1080');
   Object.assign(svg.style, {position: 'fixed', left: '0', top: '0', width: '1920px', height: '1080px',
                             pointerEvents: 'none', zIndex: '40', opacity: '0'});
   const mk = (tag, id, attrs) => {
@@ -101,11 +104,10 @@ INSTALL_JS = """
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
     svg.appendChild(e); return e;
   };
-  mk('path', 'vlane-fill', {fill: '#fff', 'fill-opacity': '0.3', stroke: 'none'});
-  mk('path', 'vlane-back', {fill: 'none', stroke: '#000', 'stroke-opacity': '0.55', 'stroke-width': '10',
-                            'stroke-linejoin': 'round'});
-  mk('path', 'vlane-edge', {fill: 'none', stroke: '#fff', 'stroke-width': '5', 'stroke-linejoin': 'round'});
-  const t = mk('text', 'vlane-label', {'font-size': '46', 'font-weight': '800', 'text-anchor': 'start',
+  mk('path', 'vrim-back', {fill: 'none', stroke: '#000', 'stroke-opacity': '0.55', 'stroke-width': '12',
+                           'stroke-linejoin': 'round'});
+  mk('path', 'vrim-edge', {fill: 'none', stroke: '#fff', 'stroke-width': '6', 'stroke-linejoin': 'round'});
+  const t = mk('text', 'vrim-label', {'font-size': '46', 'font-weight': '800', 'text-anchor': 'end',
     'font-family': 'Segoe UI, Arial, sans-serif', fill: '#fff', stroke: '#1a1a1a', 'stroke-width': '9',
     'paint-order': 'stroke', 'stroke-linejoin': 'round'});
   t.textContent = 'the easy shot';
@@ -114,9 +116,9 @@ INSTALL_JS = """
 }
 """
 
-# One evaluate per frame: act on the page, lay the lane out from the page's own positions and
-# projection, wait two animation frames, then read everything the checks need, so nothing can move
-# between the action and the reading.
+# One evaluate per frame: act on the page, lay the ring out through the page's own projection,
+# wait two animation frames, then read everything the checks need, so nothing can move between
+# the action and the reading.
 FRAME_JS = """
 async ([S, L]) => {
   const w = window.wind, g = (i) => document.getElementById(i);
@@ -125,39 +127,36 @@ async ([S, L]) => {
   else if (S.act === 'flight') w.flight(S.p);
   else if (S.act === 'plan') { if (w.state().view !== 'plan') w.flight(1); w.seek(S.t); }
   g('top').style.opacity = String(S.top);
-  g('vlane').style.opacity = String(S.lane);
+  g('vrim').style.opacity = String(S.rim);
   g('panel').style.opacity = String(S.panel);
   await frames(2);
-  // D5: a band on the floor from the ball handler's feet to the floor under the rim, L.width feet
-  // wide, its last L.head feet an arrowhead; straight lines on the floor project to straight lines
-  let poly = null, label = null;
-  if (S.lane > 0) {
-    const a = w.state().positions.players[L.handler], dx = L.hoop - a[0], dy = -a[1];
-    const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-    const at = (s, o) => w.project(a[0] + ux * s + nx * o, a[1] + uy * s + ny * o, 0);
-    const b = len - L.head, hw = L.width / 2;
-    poly = [at(0, hw), at(b, hw), at(b, L.headw), at(len, 0), at(b, -L.headw), at(b, -hw), at(0, -hw)];
-    const d = poly.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('') + 'Z';
-    for (const id of ['vlane-fill', 'vlane-back', 'vlane-edge']) g(id).setAttribute('d', d);
-    // the label right of the arrowhead's widest point, on the floor's side away from the players
-    const right = poly[2][0] > poly[4][0] ? poly[2] : poly[4], lab = g('vlane-label');
-    lab.setAttribute('x', (right[0] + 24).toFixed(1));
-    lab.setAttribute('y', (right[1] + 16).toFixed(1));
+  // D5: a ring L.r feet round the rim's centre, at the rim's height, and its label to its left
+  let ring = null, label = null;
+  if (S.rim > 0) {
+    ring = [];
+    for (let i = 0; i < 72; i++) {
+      const a = 2 * Math.PI * i / 72;
+      ring.push(w.project(L.hoop + L.r * Math.cos(a), L.r * Math.sin(a), L.z));
+    }
+    const d = ring.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('') + 'Z';
+    for (const id of ['vrim-back', 'vrim-edge']) g(id).setAttribute('d', d);
+    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), lab = g('vrim-label');
+    lab.setAttribute('x', (Math.min(...xs) - 28).toFixed(1));
+    lab.setAttribute('y', ((Math.min(...ys) + Math.max(...ys)) / 2 + 16).toFixed(1));
     await frames(1);
     const bb = lab.getBBox();
     label = [bb.x, bb.y, bb.x + bb.width, bb.y + bb.height];
   }
   const st = w.state(), cam = w.camera();
   const m = (A, v) => [0,1,2,3].map(r => A[r]*v[0] + A[4+r]*v[1] + A[8+r]*v[2] + A[12+r]*v[3]);
-  const [hx, hy] = st.positions.players[L.handler];
-  const q = m(cam.projection, m(cam.view, m(cam.world, [hx, hy, 0, 1])));
+  const q = m(cam.projection, m(cam.view, m(cam.world, [L.hoop + L.r, 0, L.z, 1])));
   const indep = [(q[0]/q[3]*0.5 + 0.5) * cam.width, (1 - (q[1]/q[3]*0.5 + 0.5)) * cam.height];
   const tags = Array.from(document.querySelectorAll('#tags .tag')).map(e => {
     const b = e.getBoundingClientRect(); return [b.x, b.y, b.x + b.width, b.y + b.height]; }).filter(b => b[2] > b[0]);
   const V = cam.view, eye = [0,1,2].map(i => -(V[4*i]*V[12] + V[4*i+1]*V[13] + V[4*i+2]*V[14]));
   return {scene: st.scene, t: st.t, view: st.view, cam: cam.type, eye: eye, players: st.positions.players,
-          handler_px: indep, poly: poly, label: label, tags: tags,
-          top: parseFloat(g('top').style.opacity), lane: parseFloat(g('vlane').style.opacity),
+          ring_px: indep, ring: ring, label: label, tags: tags,
+          top: parseFloat(g('top').style.opacity), rim: parseFloat(g('vrim').style.opacity),
           panel: parseFloat(g('panel').style.opacity)};
 }
 """
@@ -255,7 +254,7 @@ def check_against_readme(scenes: list[Scene], readme: str) -> None:
 #: words, never before its scene: another voice will be slower or faster, and an early cut is the
 #: safer. The count card and the band have no word of their own: they come in with their scene.
 VOICE = {
-    "lane": (3, "the easy shot", 1.86),
+    "rim": (3, "the easy shot", 1.86),
     "fixed": (4, "We fixed", 5.91),
     "count": (5, "On ten SkillCorner games", 0.10),
     "row1": (5, "takes away the rim", 10.53),
@@ -368,7 +367,7 @@ def card_lines(c: dict[str, float]) -> dict[str, list[tuple[str, tuple[str, ...]
     """Every line the video writes, by card: (the line, the README phrases it carries; empty when
     the whole line is one). The numbers are formatted from the summary's cells."""
     return {
-        "lane": [("the easy shot", ())],
+        "rim": [("the easy shot", ())],
         "fixed": [(f"Fixed in git before computing: {COMMIT}", ("in git before computing", COMMIT))],
         "count": [("On ten SkillCorner games of the Liga ACB", ()),
                   (f"{c['near help drives']:.0f} drives where the near helper steps in and does not go back", ()),
@@ -634,7 +633,7 @@ def closing_card():
 
 
 def overlays(lines, rows) -> dict[str, tuple[tuple[int, int, int, int], object]]:
-    """Every overlay but the lane (drawn by the page), as (its box in the frame, its pixels):
+    """Every overlay but the ring on the rim (drawn in the page), as (its box in the frame, its pixels):
     what the cut composes and what the check expects to read back."""
     a, b = rows5_images(rows)
     r3, r5 = row_card(rows[2]), row_card(rows[4])
@@ -713,11 +712,11 @@ def help_centre(hj: dict) -> float:
 
 def plan_frames(scenes: list[Scene], hook: Hook, cues: dict[str, tuple[int, int]]) -> dict[int, list[dict]]:
     """One spec per frame of each page scene: what to do on the page (seek t, a flight to p, plan
-    at t), the title band's and the lane's opacity, and the view the page must report."""
+    at t), the title band's, the ring's and the panel's opacity, and the view the page must report."""
     by = {s.n: s for s in scenes}
 
     def spec(**kw) -> dict:
-        s = {"act": "seek", "t": 0.0, "p": None, "top": 0.0, "lane": 0.0, "panel": 1.0, "expect": "broadcast"}
+        s = {"act": "seek", "t": 0.0, "p": None, "top": 0.0, "rim": 0.0, "panel": 1.0, "expect": "broadcast"}
         s.update(kw)
         return s
 
@@ -731,21 +730,20 @@ def plan_frames(scenes: list[Scene], hook: Hook, cues: dict[str, tuple[int, int]
             g = first + k
             t = hook.t_help if g == n12 - 1 else float(hook.time(hook.w_help * g / (n12 - 1)))
             out[n].append(spec(t=t, top=1.0 if n == 1 else max(0.0, 1 - k / TITLE_FADE_F)))
-    # 3: held at the help; the lane on "the easy shot"
-    k_lane = cues["lane"][0]
-    out[3] = [spec(t=hook.t_help, lane=alpha(k, k_lane)) for k in range(by[3].frames)]
-    # 4: on to the release at the page's pace (slow at the kick-out), the lane leaving with the
-    # kick-out; the page's hold and rise; plan to the end
+    # 3: held at the help; the ring on "the easy shot"
+    k_rim = cues["rim"][0]
+    out[3] = [spec(t=hook.t_help, rim=alpha(k, k_rim)) for k in range(by[3].frames)]
+    # 4: on to the release at the page's pace (slow at the kick-out), the ring leaving as the scene
+    # starts (the drive takes the ball handler's tag toward it); the page's hold and rise; plan to
+    # the end
     n_play = round((hook.w_end - hook.w_help) * FPS)
     n_hold, n_fl = round(hook.hold * FPS), round(hook.flight * FPS)
     if n_play + n_hold + n_fl > by[4].frames:
         raise ValueError(f"scene 4 needs {n_play + n_hold + n_fl} frames to land, it has {by[4].frames}")
-    s4, k_kick = [], None
+    s4 = []
     for k in range(n_play):
         t = hook.T if k == n_play - 1 else float(hook.time(hook.w_help + (hook.w_end - hook.w_help) * (k + 1) / n_play))
-        if k_kick is None and t >= hook.centres[1]:
-            k_kick = k
-        s4.append(spec(t=t, lane=1.0 if k_kick is None else 1 - alpha(k, k_kick)))
+        s4.append(spec(t=t, rim=1 - alpha(k, 0)))
     s4 += [spec(t=hook.T) for _ in range(n_hold)]
     for j in range(n_fl):
         last = j + 1 == n_fl
@@ -795,7 +793,7 @@ def read_hook(pg, hj: dict) -> Hook:
                 w_end=T / rate, time=time)
 
 
-LANE = {"width": 3.0, "head": 4.0, "headw": 2.6}  # feet: the band, its arrowhead's length and half-width
+RING = {"r": 1.4, "z": 10.0}  # feet: the ring round the rim's centre and its height (the page's RIM_Z)
 
 
 def capture(scenes: list[Scene], frames_dir: Path, out: Path, only: set[int] | None) -> dict[int, int]:
@@ -805,7 +803,6 @@ def capture(scenes: list[Scene], frames_dir: Path, out: Path, only: set[int] | N
 
     js = json.loads(SCENES_JSON.read_text(encoding="utf-8"))
     hj = js["hook"]
-    roles = hj["roles"]
     cells = summary_cells()
     lines = card_lines(cells)
     check_cards(lines, cells, README.read_text(encoding="utf-8"))
@@ -813,7 +810,7 @@ def capture(scenes: list[Scene], frames_dir: Path, out: Path, only: set[int] | N
     ov = overlays(lines, rows)
     cues = cue_frames(scenes)
     by = {s.n: s for s in scenes}
-    L = dict(LANE, handler=roles["handler"], hoop=js["hoop_x"])
+    L = dict(RING, hoop=js["hoop_x"])
     counts: dict[int, int] = {}
     log: dict = {"cues": {k: v[1] for k, v in cues.items()}, "keyframes": []}
     with sync_playwright() as p:
@@ -876,18 +873,18 @@ def capture(scenes: list[Scene], frames_dir: Path, out: Path, only: set[int] | N
                 continue
             held = None
             for k, s in enumerate(specs[sc.n]):
-                key = json.dumps({a: s[a] for a in ("act", "t", "top", "lane", "panel", "p")})
+                key = json.dumps({a: s[a] for a in ("act", "t", "top", "rim", "panel", "p")})
                 if held and held[0] == key:
                     page, tags = held[1], held[2]
                 else:
                     r = pg.evaluate(FRAME_JS, [s, L])
                     verify_frame(sc, k, s, r, hj, prev_eye)
                     prev_eye = r["eye"][1] if s["expect"] == "rising" else None
-                    if sc.n == 3 and s["lane"] >= 1 and "lane" not in log:
-                        log["lane"] = {"poly": r["poly"], "label": r["label"]}
+                    if sc.n == 3 and s["rim"] >= 1 and "rim" not in log:
+                        log["rim"] = {"ring": r["ring"], "label": r["label"]}
                     if k in (0, sc.frames // 2, sc.frames - 1):
                         log["keyframes"].append(f"scene {sc.n} frame {k}: t={r['t']:.3f} view={r['view']} "
-                                                f"cam={r['cam']} eye_h={r['eye'][1]:.1f} p={s['p']} lane={r['lane']}")
+                                                f"cam={r['cam']} eye_h={r['eye'][1]:.1f} p={s['p']} rim={r['rim']}")
                     shot = pg.screenshot(type="jpeg", quality=95)
                     page = Image.open(io.BytesIO(shot)).convert("RGB").resize((W, H), Image.LANCZOS)
                     tags = r["tags"]
@@ -946,9 +943,9 @@ def verify_frame(sc: Scene, k: int, s: dict, r: dict, hj: dict, prev_eye) -> Non
         raise SystemExit(f"{where}: t {r['t']}, want {s['t']}")
     if (r["cam"] == "orthographic") != (s["expect"] == "plan"):
         raise SystemExit(f"{where}: camera {r['cam']} in view {s['expect']}")
-    if any(abs(r[k] - s[k]) > 1e-6 for k in ("top", "lane", "panel")):
-        raise SystemExit(f"{where}: title, lane and panel at {r['top']}, {r['lane']}, {r['panel']}, "
-                         f"want {s['top']}, {s['lane']}, {s['panel']}")
+    if any(abs(r[k] - s[k]) > 1e-6 for k in ("top", "rim", "panel")):
+        raise SystemExit(f"{where}: title, ring and panel at {r['top']}, {r['rim']}, {r['panel']}, "
+                         f"want {s['top']}, {s['rim']}, {s['panel']}")
     # the page draws the JSON: the ball handler and the helper where the tracking puts them
     for role in ("handler", "helper"):
         want = interp_xy(hj, r["t"], roles[role])
@@ -968,19 +965,18 @@ def verify_frame(sc: Scene, k: int, s: dict, r: dict, hj: dict, prev_eye) -> Non
             for b in tags[i + 1:]:
                 if boxes_meet(a, b):
                     raise SystemExit(f"{where}: tags {a} and {b} overlap")
-    if s["lane"] > 0:
-        # the lane starts at the handler's feet as the camera's matrices project them, stays in the
-        # frame, and its label meets no tag
-        poly, lab = r["poly"], r["label"]
-        start = ((poly[0][0] + poly[-1][0]) / 2, (poly[0][1] + poly[-1][1]) / 2)
-        if math.hypot(start[0] - r["handler_px"][0], start[1] - r["handler_px"][1]) > 0.5:
-            raise SystemExit(f"{where}: the lane starts at {start}, the handler's feet are at {r['handler_px']}")
-        for x, y in poly + [(lab[0], lab[1]), (lab[2], lab[3])]:
+    if s["rim"] > 0:
+        # the ring is round the rim as the camera's matrices project it (its first point, at the
+        # rim's height RING["r"] feet toward midcourt), stays in the frame, and its label meets no tag
+        ring, lab = r["ring"], r["label"]
+        if math.hypot(ring[0][0] - r["ring_px"][0], ring[0][1] - r["ring_px"][1]) > 0.5:
+            raise SystemExit(f"{where}: the ring passes {ring[0]}, the camera puts that point at {r['ring_px']}")
+        for x, y in ring + [(lab[0], lab[1]), (lab[2], lab[3])]:
             if not (0 <= x <= W and 0 <= y <= H):
-                raise SystemExit(f"{where}: the lane or its label at ({x:.0f}, {y:.0f}) leaves the frame")
+                raise SystemExit(f"{where}: the ring or its label at ({x:.0f}, {y:.0f}) leaves the frame")
         for b in tags:
             if boxes_meet(lab, b):
-                raise SystemExit(f"{where}: the lane's label {lab} meets a tag {b}")
+                raise SystemExit(f"{where}: the ring's label {lab} meets a tag {b}")
 
 
 # ---------------------------------------------------------------- ffmpeg
@@ -1016,7 +1012,7 @@ def assemble(frames_dir: Path, mp4: Path, total_frames: int) -> None:
 #: every 15 px patch, and absent where some patch differs by more than OFF_MIN: one glyph changed
 #: is a patch past OFF_MIN. First build (2026-11-03): present at most 5, absent at least 178.
 ON_MAX, OFF_MIN = 30.0, 60.0
-LANE_MIN, CALM_MAX = 12.0, 12.0  # the lane: mean luma it adds inside itself; codec noise elsewhere
+RIM_MIN, CALM_MAX = 12.0, 12.0  # the ring: mean luma it changes on itself; codec noise elsewhere
 
 
 def extract(mp4: Path, frames: list[int]) -> dict[int, object]:
@@ -1048,24 +1044,25 @@ def patch_diff(frame, box, want) -> tuple[float, float]:
     return ImageStat.Stat(d).mean[0], float(d.filter(ImageFilter.BoxBlur(7)).getextrema()[1])
 
 
-def lane_read(on, off, poly, label) -> dict[str, float]:
-    """What the lane adds between the frame before its cue and the frame after (scene 3 is held,
-    so nothing else moves): mean luma added inside the band and the label, and the codec's noise
-    elsewhere (99.9th percentile of the change)."""
+def ring_read(on, off, ring, label) -> dict[str, float]:
+    """What the ring changes between the frame before its cue and the frame after (scene 3 is
+    held, so nothing else moves): mean luma change on its stroke and on its label, and the codec's
+    noise elsewhere (99.9th percentile of the change)."""
     from PIL import Image, ImageDraw
 
-    a = np.asarray(on.convert("L"), float) - np.asarray(off.convert("L"), float)
-    band = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(band).polygon([tuple(p) for p in poly], fill=255)
-    inside = np.asarray(band) > 0
+    a = np.abs(np.asarray(on.convert("L"), float) - np.asarray(off.convert("L"), float))
+    stroke = Image.new("L", (W, H), 0)
+    pts = [tuple(p) for p in ring]
+    ImageDraw.Draw(stroke).line(pts + pts[:1], fill=255, width=6)
+    on_ring = np.asarray(stroke) > 0
     lab = np.zeros((H, W), bool)
     x0, y0, x1, y1 = (int(round(v)) for v in label)
     lab[max(0, y0): y1, max(0, x0): x1] = True
     near = np.zeros((H, W), bool)
-    xs, ys = [p[0] for p in poly] + [x0, x1], [p[1] for p in poly] + [y0, y1]
+    xs, ys = [p[0] for p in ring] + [x0, x1], [p[1] for p in ring] + [y0, y1]
     near[max(0, int(min(ys)) - 24): int(max(ys)) + 24, max(0, int(min(xs)) - 24): int(max(xs)) + 24] = True
-    return {"band": float(a[inside].mean()), "label": float(np.abs(a[lab]).mean()),
-            "calm": float(np.percentile(np.abs(a[~near]), 99.9))}
+    return {"ring": float(a[on_ring].mean()), "label": float(a[lab].mean()),
+            "calm": float(np.percentile(a[~near], 99.9))}
 
 
 def check_film(scenes: list[Scene], out: Path, sheet: Path | None = None) -> list[tuple[bool, str]]:
@@ -1084,11 +1081,11 @@ def check_film(scenes: list[Scene], out: Path, sheet: Path | None = None) -> lis
     for name, (_, g) in cues.items():
         on, off = frames[g + CHECK_ON], frames[g - 1]
         at = f"{name} ({VOICE[name][1]!r}) at {g / FPS:.2f} s"
-        if name == "lane":
-            got_on = lane_read(on, off, log["lane"]["poly"], log["lane"]["label"])
-            ok = got_on["band"] > LANE_MIN and got_on["label"] > LANE_MIN and got_on["calm"] < CALM_MAX
-            res.append((ok, f"{at}: adds {got_on['band']:.1f} in the band, {got_on['label']:.1f} at the label, "
-                            f"noise elsewhere {got_on['calm']:.1f}"))
+        if name == "rim":
+            got_on = ring_read(on, off, log["rim"]["ring"], log["rim"]["label"])
+            ok = got_on["ring"] > RIM_MIN and got_on["label"] > RIM_MIN and got_on["calm"] < CALM_MAX
+            res.append((ok, f"{at}: changes {got_on['ring']:.1f} on the ring, {got_on['label']:.1f} at the "
+                            f"label, noise elsewhere {got_on['calm']:.1f}"))
             continue
         box, want = ov[name]
         m_on, p_on = patch_diff(on, box, want)
