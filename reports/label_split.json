@@ -1,0 +1,63 @@
+{
+ "seed": 20261103,
+ "source": "reports/label_coach.json",
+ "method": "- **Strata.** (coach says help / none) x (doubtful / sure), in that order: help-sure,\n  help-doubtful, none-sure, none-doubtful.\n- **Draw.** Within each stratum the ids, sorted, are permuted by one\n  `numpy.random.default_rng(SEED)` used stratum after stratum; the four permutations are\n  concatenated and the positions alternate dev, held-out, dev, ... So every stratum splits\n  within one drive of half, and the halves are 20 and 20.\n",
+ "dev": [
+  "J03",
+  "J04",
+  "J06",
+  "J07",
+  "J08",
+  "J15",
+  "J17",
+  "J18",
+  "J19",
+  "J23",
+  "J24",
+  "J25",
+  "J26",
+  "J28",
+  "J29",
+  "J31",
+  "J32",
+  "J33",
+  "J35",
+  "J36"
+ ],
+ "held_out": [
+  "J01",
+  "J02",
+  "J05",
+  "J09",
+  "J10",
+  "J11",
+  "J12",
+  "J13",
+  "J14",
+  "J16",
+  "J20",
+  "J21",
+  "J22",
+  "J27",
+  "J30",
+  "J34",
+  "J37",
+  "J38",
+  "J39",
+  "J40"
+ ],
+ "counts": {
+  "dev": {
+   "help_sure": 7,
+   "help_doubtful": 3,
+   "none_sure": 9,
+   "none_doubtful": 1
+  },
+  "held_out": {
+   "help_sure": 6,
+   "help_doubtful": 3,
+   "none_sure": 10,
+   "none_doubtful": 1
+  }
+ }
+}
