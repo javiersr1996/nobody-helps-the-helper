@@ -6,8 +6,8 @@
  },
  "labels": {
   "J01": {
-   "helper": 6,
-   "defender_no": 2,
+   "helper": 7,
+   "defender_no": 3,
    "doubtful": false,
    "note": "3 hace ayuda corta a la altura del tiro libre",
    "t_s": 2.6,
@@ -310,11 +310,11 @@
    "updated_at": "2026-11-03T13:05:45.898Z"
   },
   "J39": {
-   "helper": 8,
-   "defender_no": 4,
-   "doubtful": true,
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
    "note": "4 debería saltar",
-   "t_s": 1.08,
+   "t_s": null,
    "updated_at": "2026-11-03T13:06:21.449Z"
   },
   "J40": {
@@ -325,5 +325,9 @@
    "t_s": null,
    "updated_at": "2026-11-03T13:06:09.839Z"
   }
+ },
+ "corrections": {
+  "J01": "tapped defender 2 (index 6); note says defender 3 helps; coach confirmed 3 on 2026-11-03",
+  "J39": "tapped defender 4 as doubtful, note says 4 should have jumped; coach confirmed nobody helps on 2026-11-03"
  }
 }
