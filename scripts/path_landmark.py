@@ -31,6 +31,14 @@ Definitions, fixed before any outcome was computed under them (commit of this fi
 - **Agree.** Committed under both with the same player, against reference under both.
 
 Prints the alive counts per landmark and per group. Writes {out}/path_landmark.csv.
+
+OUTCOMES (added after the definitions were committed in 2908988): `near_help_effect`'s own
+`effect_rows` and `summarise` (same measures, game bootstrap, readings) on the alive drives
+of each group, with each drive's start moved to its landmark, so the first shot, the passes,
+the free throws and the seconds are all counted from L. `rim` is the drive's endType, which
+on an alive drive can only come after L (no shot before L). `drive_clock` stays the shot
+clock at the drive's start (a balance check); the depth terciles read the handler from L to
+L + 1.5 s (a sensitivity, not reported). Writes {out}/path_landmark_effect_summary.csv.
 """
 
 from __future__ import annotations
@@ -40,7 +48,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from path_help import path_helper
+from near_help_effect import effect_rows, summarise
+from path_help import SHOWN, path_helper
 
 from scbasket.frames import N_SIDE, GameFrames, get_or_build
 from scbasket.help_kinds import (
@@ -130,11 +139,28 @@ def landmark_rows(frames: GameFrames, ev: dict, kinds: pd.DataFrame) -> list[dic
     return rows
 
 
-def game_rows(ds: Dataset, game: int, cache: Path) -> list[dict]:
+def landmark_effects(frames: GameFrames, ev: dict, rows: list[dict], game: int) -> list[dict]:
+    """`effect_rows` of every (landmark, comparison) on its alive drives, starts moved to L."""
+    df = pd.DataFrame(rows)
+    out = []
+    for L in LANDMARKS:
+        alive = df[(df["landmark"] == L) & (df["alive_status"] == "alive")]
+        shifted = {**ev, "drives": ev["drives"].assign(startFrame=ev["drives"]["startFrame"] + L)}
+        for name, (a, b) in GROUPS.items():
+            k = pd.DataFrame({"drive_id": alive["drive_id"], "handler_slot": alive["handler_slot"],
+                              "near_committed": alive[a].astype(bool),
+                              "near_ref": alive[b].astype(bool)})
+            out += [{**r, "landmark": L, "comparison": name}
+                    for r in effect_rows(frames, shifted, k, game)]
+    return out
+
+
+def game_rows(ds: Dataset, game: int, cache: Path) -> tuple[list[dict], list[dict]]:
     frames = get_or_build(ds, game, cache)
     ev = ds.events(game)
     kinds = drive_kinds(frames, ev["drives"], help_table(frames, ev["drives"]))
-    return landmark_rows(frames, ev, kinds)
+    rows = landmark_rows(frames, ev, kinds)
+    return rows, landmark_effects(frames, ev, rows, game)
 
 
 def counts(df: pd.DataFrame) -> list[str]:
@@ -159,9 +185,20 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "reports")
     args = parser.parse_args()
     ds = Dataset(args.root)
-    df = pd.DataFrame([r for g in ds.game_ids for r in game_rows(ds, g, args.cache)])
+    per_game = [game_rows(ds, g, args.cache) for g in ds.game_ids]
+    df = pd.DataFrame([r for rows, _ in per_game for r in rows])
     df.to_csv(args.out / "path_landmark.csv", index=False)
     print("\n".join(counts(df)))
+    effects = pd.DataFrame([r for _, eff in per_game for r in eff])
+    summary = pd.concat(
+        [summarise(sub.drop(columns=["landmark", "comparison"])).assign(landmark=L, comparison=c)
+         for (L, c), sub in effects.groupby(["landmark", "comparison"], sort=False)],
+        ignore_index=True)
+    summary.to_csv(args.out / "path_landmark_effect_summary.csv", index=False)
+    show = summary[(summary["stratum"] == "all") & summary["measure"].isin(SHOWN)]
+    with pd.option_context("display.width", 200, "display.float_format", "{:+.3f}".format):
+        print(show[["landmark", "comparison", "measure", "n_committed", "n_ref", "committed",
+                    "ref", "diff", "ci_low", "ci_high", "reading"]].to_string(index=False))
     return 0
 
 

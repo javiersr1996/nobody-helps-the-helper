@@ -60,3 +60,17 @@ def test_alive_needs_the_window_the_drive_the_ball_and_no_pass_or_shot_before_L(
     assert alive_status(frames, other_chance, NONE, DRIVE, 0, 0, 25) == "alive"
     frames.ball_holder[25] = 3
     assert alive_status(frames, NONE, NONE, DRIVE, 0, 0, 25) == "lost_ball"
+
+
+def test_the_shipped_summary_counts_only_the_alive_drives_of_each_group():
+    rows = pd.read_csv(ROOT / "reports" / "path_landmark.csv")
+    summary = pd.read_csv(ROOT / "reports" / "path_landmark_effect_summary.csv")
+    rim = summary[(summary["stratum"] == "all") & (summary["measure"] == "rim")]
+    groups = {"current": ("cur_committed", "cur_ref"), "path": ("path_committed", "path_none"),
+              "agree": ("agree_committed", "agree_ref")}
+    assert len(rim) == 6
+    for r in rim.itertuples(index=False):
+        alive = rows[(rows["landmark"] == r.landmark) & (rows["alive_status"] == "alive")]
+        a, b = groups[r.comparison]
+        assert r.n_committed == int((alive[a] == True).sum())  # noqa: E712
+        assert r.n_ref == int((alive[b] == True).sum())  # noqa: E712
