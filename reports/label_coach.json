@@ -1,0 +1,329 @@
+{
+ "meta": {
+  "source": "claude.ai/artifact/JEHCL1UsHajcfhghKXHEyC, db collection labels, read 2026-11-03",
+  "helper": "page player index 5-9 (defender_no = index-4) or none",
+  "t_s": "seconds after drive start at the tap"
+ },
+ "labels": {
+  "J01": {
+   "helper": 6,
+   "defender_no": 2,
+   "doubtful": false,
+   "note": "3 hace ayuda corta a la altura del tiro libre",
+   "t_s": 2.6,
+   "updated_at": "2026-11-03T11:41:28.813Z"
+  },
+  "J02": {
+   "helper": 6,
+   "defender_no": 2,
+   "doubtful": false,
+   "note": "2 hace ayuda corta",
+   "t_s": 2.52,
+   "updated_at": "2026-11-03T11:41:53.278Z"
+  },
+  "J03": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T11:42:09.929Z"
+  },
+  "J04": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T11:42:20.046Z"
+  },
+  "J05": {
+   "helper": 7,
+   "defender_no": 3,
+   "doubtful": false,
+   "note": "ayuda corta de 3 en lado fuerte de balón",
+   "t_s": 1.64,
+   "updated_at": "2026-11-03T11:42:44.295Z"
+  },
+  "J06": {
+   "helper": 5,
+   "defender_no": 1,
+   "doubtful": true,
+   "note": "no sé cómo se inicia la jugada, no sé si 1 en vez de ayudar a hecho un cambio defensivo tras bloqueo directo",
+   "t_s": 1.44,
+   "updated_at": "2026-11-03T11:45:11.515Z"
+  },
+  "J07": {
+   "helper": 5,
+   "defender_no": 1,
+   "doubtful": true,
+   "note": "parece que 1 pero va muy tarde",
+   "t_s": 2.52,
+   "updated_at": "2026-11-03T11:45:07.675Z"
+  },
+  "J08": {
+   "helper": 7,
+   "defender_no": 3,
+   "doubtful": false,
+   "note": "",
+   "t_s": 2.52,
+   "updated_at": "2026-11-03T11:44:17.642Z"
+  },
+  "J09": {
+   "helper": 8,
+   "defender_no": 4,
+   "doubtful": false,
+   "note": "4 claramente y 5 es la segunda ayuda muy clara",
+   "t_s": 1.84,
+   "updated_at": "2026-11-03T11:44:49.082Z"
+  },
+  "J10": {
+   "helper": 8,
+   "defender_no": 4,
+   "doubtful": false,
+   "note": "",
+   "t_s": 4.68,
+   "updated_at": "2026-11-03T11:44:59.470Z"
+  },
+  "J11": {
+   "helper": 8,
+   "defender_no": 4,
+   "doubtful": true,
+   "note": "por si mas que una ayuda es una defensa de bloqueo directo",
+   "t_s": 0.92,
+   "updated_at": "2026-11-03T11:46:08.419Z"
+  },
+  "J12": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "hay bloqueo directo y despues nadie ayuda en la penetracion",
+   "t_s": null,
+   "updated_at": "2026-11-03T11:46:38.021Z"
+  },
+  "J13": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T12:58:44.518Z"
+  },
+  "J14": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": true,
+   "note": "puede parecer que el 4 ayuda",
+   "t_s": null,
+   "updated_at": "2026-11-03T12:59:14.849Z"
+  },
+  "J15": {
+   "helper": 5,
+   "defender_no": 1,
+   "doubtful": false,
+   "note": "1 ayuda y 3 hace la segunda ayuda",
+   "t_s": 1.8,
+   "updated_at": "2026-11-03T12:59:31.530Z"
+  },
+  "J16": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T12:59:39.989Z"
+  },
+  "J17": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T12:59:48.225Z"
+  },
+  "J18": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:00:18.188Z"
+  },
+  "J19": {
+   "helper": 7,
+   "defender_no": 3,
+   "doubtful": false,
+   "note": "",
+   "t_s": 2.6,
+   "updated_at": "2026-11-03T13:00:26.918Z"
+  },
+  "J20": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:00:38.355Z"
+  },
+  "J21": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:01:20.401Z"
+  },
+  "J22": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:01:31.936Z"
+  },
+  "J23": {
+   "helper": 7,
+   "defender_no": 3,
+   "doubtful": true,
+   "note": "",
+   "t_s": 3.72,
+   "updated_at": "2026-11-03T13:01:51.159Z"
+  },
+  "J24": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": true,
+   "note": "aqui podria ser 2, pero no parece que salga a parar la penetracion",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:02:15.423Z"
+  },
+  "J25": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:02:32.500Z"
+  },
+  "J26": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:02:43.098Z"
+  },
+  "J27": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:02:50.313Z"
+  },
+  "J28": {
+   "helper": 8,
+   "defender_no": 4,
+   "doubtful": false,
+   "note": "",
+   "t_s": 2.68,
+   "updated_at": "2026-11-03T13:03:06.588Z"
+  },
+  "J29": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:03:17.628Z"
+  },
+  "J30": {
+   "helper": 8,
+   "defender_no": 4,
+   "doubtful": true,
+   "note": "no parece que pare la penetación",
+   "t_s": 3.28,
+   "updated_at": "2026-11-03T13:03:49.579Z"
+  },
+  "J31": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:03:56.135Z"
+  },
+  "J32": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:04:07.347Z"
+  },
+  "J33": {
+   "helper": 8,
+   "defender_no": 4,
+   "doubtful": false,
+   "note": "ayuda corta de 4",
+   "t_s": 3.2,
+   "updated_at": "2026-11-03T13:04:30.350Z"
+  },
+  "J34": {
+   "helper": 6,
+   "defender_no": 2,
+   "doubtful": true,
+   "note": "no entiendo bien la jugada",
+   "t_s": 2.8,
+   "updated_at": "2026-11-03T13:04:53.428Z"
+  },
+  "J35": {
+   "helper": 9,
+   "defender_no": 5,
+   "doubtful": false,
+   "note": "ayuda corta",
+   "t_s": 2.32,
+   "updated_at": "2026-11-03T13:05:05.069Z"
+  },
+  "J36": {
+   "helper": 6,
+   "defender_no": 2,
+   "doubtful": false,
+   "note": "2 y 4 hace la segunda ayuda",
+   "t_s": 2.2,
+   "updated_at": "2026-11-03T13:05:24.171Z"
+  },
+  "J37": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:05:32.331Z"
+  },
+  "J38": {
+   "helper": 9,
+   "defender_no": 5,
+   "doubtful": false,
+   "note": "ayuda corta",
+   "t_s": 2.52,
+   "updated_at": "2026-11-03T13:05:45.898Z"
+  },
+  "J39": {
+   "helper": 8,
+   "defender_no": 4,
+   "doubtful": true,
+   "note": "4 debería saltar",
+   "t_s": 1.08,
+   "updated_at": "2026-11-03T13:06:21.449Z"
+  },
+  "J40": {
+   "helper": "none",
+   "defender_no": null,
+   "doubtful": false,
+   "note": "",
+   "t_s": null,
+   "updated_at": "2026-11-03T13:06:09.839Z"
+  }
+ }
+}
