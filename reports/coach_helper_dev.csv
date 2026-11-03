@@ -1,0 +1,201 @@
+id,drive_id,game,cell,handler_slot,handler_def_slot,window_s,screener_defs,status,slot,defender_index,entry_s
+J03,drive-114169-2-8,114169,"cap 2.0s, step 0 ft, closest",4,1,2.0,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 2.0s, step 0 ft, closest",3,0,2.0,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 2.0s, step 0 ft, closest",2,3,1.44,,helper,0,5.0,0.24
+J07,drive-114243-4-11,114243,"cap 2.0s, step 0 ft, closest",3,2,2.0,,helper,0,5.0,1.28
+J08,drive-184439-4-6,184439,"cap 2.0s, step 0 ft, closest",0,4,2.0,,helper,2,7.0,1.44
+J15,drive-114243-3-15,114243,"cap 2.0s, step 0 ft, closest",0,1,1.4,,helper,0,5.0,1.28
+J17,drive-114234-3-7,114234,"cap 2.0s, step 0 ft, closest",2,4,2.0,,helper,2,7.0,1.48
+J18,drive-114086-3-5,114086,"cap 2.0s, step 0 ft, closest",2,3,1.4,,helper,1,6.0,0.6
+J19,drive-188630-1-10,188630,"cap 2.0s, step 0 ft, closest",3,0,2.0,8,helper,2,7.0,1.68
+J23,drive-184439-1-0,184439,"cap 2.0s, step 0 ft, closest",4,1,2.0,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 2.0s, step 0 ft, closest",2,2,2.0,,none,-1,,
+J25,drive-179612-1-7,179612,"cap 2.0s, step 0 ft, closest",4,2,2.0,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 2.0s, step 0 ft, closest",4,3,2.0,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 2.0s, step 0 ft, closest",4,1,2.0,5,helper,2,7.0,1.44
+J29,drive-179612-2-13,179612,"cap 2.0s, step 0 ft, closest",4,4,2.0,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 2.0s, step 0 ft, closest",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 2.0s, step 0 ft, closest",3,4,2.0,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 2.0s, step 0 ft, closest",1,0,2.0,7,none,-1,,
+J35,drive-188630-2-1,188630,"cap 2.0s, step 0 ft, closest",3,0,1.92,,helper,4,9.0,0.6
+J36,drive-114086-3-0,114086,"cap 2.0s, step 0 ft, closest",2,3,1.8,,helper,1,6.0,1.4
+J03,drive-114169-2-8,114169,"cap 2.0s, step 0 ft, first",4,1,2.0,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 2.0s, step 0 ft, first",3,0,2.0,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 2.0s, step 0 ft, first",2,3,1.44,,helper,0,5.0,0.24
+J07,drive-114243-4-11,114243,"cap 2.0s, step 0 ft, first",3,2,2.0,,helper,0,5.0,1.28
+J08,drive-184439-4-6,184439,"cap 2.0s, step 0 ft, first",0,4,2.0,,helper,2,7.0,1.44
+J15,drive-114243-3-15,114243,"cap 2.0s, step 0 ft, first",0,1,1.4,,helper,4,9.0,0.52
+J17,drive-114234-3-7,114234,"cap 2.0s, step 0 ft, first",2,4,2.0,,helper,2,7.0,1.48
+J18,drive-114086-3-5,114086,"cap 2.0s, step 0 ft, first",2,3,1.4,,helper,1,6.0,0.6
+J19,drive-188630-1-10,188630,"cap 2.0s, step 0 ft, first",3,0,2.0,8,helper,2,7.0,1.68
+J23,drive-184439-1-0,184439,"cap 2.0s, step 0 ft, first",4,1,2.0,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 2.0s, step 0 ft, first",2,2,2.0,,none,-1,,
+J25,drive-179612-1-7,179612,"cap 2.0s, step 0 ft, first",4,2,2.0,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 2.0s, step 0 ft, first",4,3,2.0,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 2.0s, step 0 ft, first",4,1,2.0,5,helper,2,7.0,1.44
+J29,drive-179612-2-13,179612,"cap 2.0s, step 0 ft, first",4,4,2.0,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 2.0s, step 0 ft, first",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 2.0s, step 0 ft, first",3,4,2.0,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 2.0s, step 0 ft, first",1,0,2.0,7,none,-1,,
+J35,drive-188630-2-1,188630,"cap 2.0s, step 0 ft, first",3,0,1.92,,helper,4,9.0,0.6
+J36,drive-114086-3-0,114086,"cap 2.0s, step 0 ft, first",2,3,1.8,,helper,1,6.0,1.4
+J03,drive-114169-2-8,114169,"cap 2.0s, step 2 ft, closest",4,1,2.0,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 2.0s, step 2 ft, closest",3,0,2.0,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 2.0s, step 2 ft, closest",2,3,1.44,,none,-1,,
+J07,drive-114243-4-11,114243,"cap 2.0s, step 2 ft, closest",3,2,2.0,,none,-1,,
+J08,drive-184439-4-6,184439,"cap 2.0s, step 2 ft, closest",0,4,2.0,,none,-1,,
+J15,drive-114243-3-15,114243,"cap 2.0s, step 2 ft, closest",0,1,1.4,,helper,0,5.0,1.28
+J17,drive-114234-3-7,114234,"cap 2.0s, step 2 ft, closest",2,4,2.0,,none,-1,,
+J18,drive-114086-3-5,114086,"cap 2.0s, step 2 ft, closest",2,3,1.4,,none,-1,,
+J19,drive-188630-1-10,188630,"cap 2.0s, step 2 ft, closest",3,0,2.0,8,helper,2,7.0,1.68
+J23,drive-184439-1-0,184439,"cap 2.0s, step 2 ft, closest",4,1,2.0,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 2.0s, step 2 ft, closest",2,2,2.0,,none,-1,,
+J25,drive-179612-1-7,179612,"cap 2.0s, step 2 ft, closest",4,2,2.0,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 2.0s, step 2 ft, closest",4,3,2.0,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 2.0s, step 2 ft, closest",4,1,2.0,5,none,-1,,
+J29,drive-179612-2-13,179612,"cap 2.0s, step 2 ft, closest",4,4,2.0,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 2.0s, step 2 ft, closest",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 2.0s, step 2 ft, closest",3,4,2.0,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 2.0s, step 2 ft, closest",1,0,2.0,7,none,-1,,
+J35,drive-188630-2-1,188630,"cap 2.0s, step 2 ft, closest",3,0,1.92,,occupied,-1,,
+J36,drive-114086-3-0,114086,"cap 2.0s, step 2 ft, closest",2,3,1.8,,helper,1,6.0,1.4
+J03,drive-114169-2-8,114169,"cap 2.0s, step 2 ft, first",4,1,2.0,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 2.0s, step 2 ft, first",3,0,2.0,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 2.0s, step 2 ft, first",2,3,1.44,,none,-1,,
+J07,drive-114243-4-11,114243,"cap 2.0s, step 2 ft, first",3,2,2.0,,none,-1,,
+J08,drive-184439-4-6,184439,"cap 2.0s, step 2 ft, first",0,4,2.0,,none,-1,,
+J15,drive-114243-3-15,114243,"cap 2.0s, step 2 ft, first",0,1,1.4,,helper,0,5.0,1.28
+J17,drive-114234-3-7,114234,"cap 2.0s, step 2 ft, first",2,4,2.0,,none,-1,,
+J18,drive-114086-3-5,114086,"cap 2.0s, step 2 ft, first",2,3,1.4,,none,-1,,
+J19,drive-188630-1-10,188630,"cap 2.0s, step 2 ft, first",3,0,2.0,8,helper,2,7.0,1.68
+J23,drive-184439-1-0,184439,"cap 2.0s, step 2 ft, first",4,1,2.0,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 2.0s, step 2 ft, first",2,2,2.0,,none,-1,,
+J25,drive-179612-1-7,179612,"cap 2.0s, step 2 ft, first",4,2,2.0,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 2.0s, step 2 ft, first",4,3,2.0,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 2.0s, step 2 ft, first",4,1,2.0,5,none,-1,,
+J29,drive-179612-2-13,179612,"cap 2.0s, step 2 ft, first",4,4,2.0,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 2.0s, step 2 ft, first",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 2.0s, step 2 ft, first",3,4,2.0,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 2.0s, step 2 ft, first",1,0,2.0,7,none,-1,,
+J35,drive-188630-2-1,188630,"cap 2.0s, step 2 ft, first",3,0,1.92,,occupied,-1,,
+J36,drive-114086-3-0,114086,"cap 2.0s, step 2 ft, first",2,3,1.8,,helper,1,6.0,1.4
+J03,drive-114169-2-8,114169,"cap 5.0s, step 0 ft, closest",4,1,2.72,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 5.0s, step 0 ft, closest",3,0,2.48,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 5.0s, step 0 ft, closest",2,3,1.44,,helper,0,5.0,0.24
+J07,drive-114243-4-11,114243,"cap 5.0s, step 0 ft, closest",3,2,2.12,,helper,0,5.0,1.28
+J08,drive-184439-4-6,184439,"cap 5.0s, step 0 ft, closest",0,4,2.52,,helper,2,7.0,1.44
+J15,drive-114243-3-15,114243,"cap 5.0s, step 0 ft, closest",0,1,1.4,,helper,0,5.0,1.28
+J17,drive-114234-3-7,114234,"cap 5.0s, step 0 ft, closest",2,4,2.2,,helper,2,7.0,1.48
+J18,drive-114086-3-5,114086,"cap 5.0s, step 0 ft, closest",2,3,1.4,,helper,1,6.0,0.6
+J19,drive-188630-1-10,188630,"cap 5.0s, step 0 ft, closest",3,0,2.2,8,helper,2,7.0,1.68
+J23,drive-184439-1-0,184439,"cap 5.0s, step 0 ft, closest",4,1,3.72,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 5.0s, step 0 ft, closest",2,2,2.88,,helper,1,6.0,2.8
+J25,drive-179612-1-7,179612,"cap 5.0s, step 0 ft, closest",4,2,2.72,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 5.0s, step 0 ft, closest",4,3,3.04,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 5.0s, step 0 ft, closest",4,1,2.28,5,helper,3,8.0,2.24
+J29,drive-179612-2-13,179612,"cap 5.0s, step 0 ft, closest",4,4,3.72,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 5.0s, step 0 ft, closest",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 5.0s, step 0 ft, closest",3,4,2.6,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 5.0s, step 0 ft, closest",1,0,2.8,7,helper,3,8.0,2.24
+J35,drive-188630-2-1,188630,"cap 5.0s, step 0 ft, closest",3,0,1.92,,helper,4,9.0,0.6
+J36,drive-114086-3-0,114086,"cap 5.0s, step 0 ft, closest",2,3,1.8,,helper,1,6.0,1.4
+J03,drive-114169-2-8,114169,"cap 5.0s, step 0 ft, closest, width 5 ft",4,1,2.72,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 5.0s, step 0 ft, closest, width 5 ft",3,0,2.48,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 5.0s, step 0 ft, closest, width 5 ft",2,3,1.44,,helper,0,5.0,0.36
+J07,drive-114243-4-11,114243,"cap 5.0s, step 0 ft, closest, width 5 ft",3,2,2.12,,helper,0,5.0,1.44
+J08,drive-184439-4-6,184439,"cap 5.0s, step 0 ft, closest, width 5 ft",0,4,2.52,,helper,2,7.0,1.56
+J15,drive-114243-3-15,114243,"cap 5.0s, step 0 ft, closest, width 5 ft",0,1,1.4,,helper,0,5.0,1.4
+J17,drive-114234-3-7,114234,"cap 5.0s, step 0 ft, closest, width 5 ft",2,4,2.2,,helper,2,7.0,1.6
+J18,drive-114086-3-5,114086,"cap 5.0s, step 0 ft, closest, width 5 ft",2,3,1.4,,helper,1,6.0,0.72
+J19,drive-188630-1-10,188630,"cap 5.0s, step 0 ft, closest, width 5 ft",3,0,2.2,8,helper,2,7.0,1.88
+J23,drive-184439-1-0,184439,"cap 5.0s, step 0 ft, closest, width 5 ft",4,1,3.72,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 5.0s, step 0 ft, closest, width 5 ft",2,2,2.88,,none,-1,,
+J25,drive-179612-1-7,179612,"cap 5.0s, step 0 ft, closest, width 5 ft",4,2,2.72,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 5.0s, step 0 ft, closest, width 5 ft",4,3,3.04,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 5.0s, step 0 ft, closest, width 5 ft",4,1,2.28,5,helper,2,7.0,1.48
+J29,drive-179612-2-13,179612,"cap 5.0s, step 0 ft, closest, width 5 ft",4,4,3.72,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 5.0s, step 0 ft, closest, width 5 ft",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 5.0s, step 0 ft, closest, width 5 ft",3,4,2.6,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 5.0s, step 0 ft, closest, width 5 ft",1,0,2.8,7,helper,3,8.0,2.36
+J35,drive-188630-2-1,188630,"cap 5.0s, step 0 ft, closest, width 5 ft",3,0,1.92,,helper,4,9.0,0.8
+J36,drive-114086-3-0,114086,"cap 5.0s, step 0 ft, closest, width 5 ft",2,3,1.8,,helper,1,6.0,1.52
+J03,drive-114169-2-8,114169,"cap 5.0s, step 0 ft, closest, width 8 ft",4,1,2.72,5 7,helper,3,8.0,1.92
+J04,drive-114234-4-17,114234,"cap 5.0s, step 0 ft, closest, width 8 ft",3,0,2.48,,helper,4,9.0,1.88
+J06,drive-114243-1-8,114243,"cap 5.0s, step 0 ft, closest, width 8 ft",2,3,1.44,,helper,1,6.0,0.16
+J07,drive-114243-4-11,114243,"cap 5.0s, step 0 ft, closest, width 8 ft",3,2,2.12,,helper,0,5.0,1.08
+J08,drive-184439-4-6,184439,"cap 5.0s, step 0 ft, closest, width 8 ft",0,4,2.52,,helper,2,7.0,1.24
+J15,drive-114243-3-15,114243,"cap 5.0s, step 0 ft, closest, width 8 ft",0,1,1.4,,helper,0,5.0,1.08
+J17,drive-114234-3-7,114234,"cap 5.0s, step 0 ft, closest, width 8 ft",2,4,2.2,,helper,2,7.0,1.32
+J18,drive-114086-3-5,114086,"cap 5.0s, step 0 ft, closest, width 8 ft",2,3,1.4,,helper,1,6.0,0.44
+J19,drive-188630-1-10,188630,"cap 5.0s, step 0 ft, closest, width 8 ft",3,0,2.2,8,helper,2,7.0,1.44
+J23,drive-184439-1-0,184439,"cap 5.0s, step 0 ft, closest, width 8 ft",4,1,3.72,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 5.0s, step 0 ft, closest, width 8 ft",2,2,2.88,,helper,1,6.0,2.8
+J25,drive-179612-1-7,179612,"cap 5.0s, step 0 ft, closest, width 8 ft",4,2,2.72,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 5.0s, step 0 ft, closest, width 8 ft",4,3,3.04,,helper,2,7.0,2.68
+J28,drive-178442-4-4,178442,"cap 5.0s, step 0 ft, closest, width 8 ft",4,1,2.28,5,helper,3,8.0,2.04
+J29,drive-179612-2-13,179612,"cap 5.0s, step 0 ft, closest, width 8 ft",4,4,3.72,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 5.0s, step 0 ft, closest, width 8 ft",2,1,1.44,,helper,3,8.0,0.32
+J32,drive-184439-4-14,184439,"cap 5.0s, step 0 ft, closest, width 8 ft",3,4,2.6,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 5.0s, step 0 ft, closest, width 8 ft",1,0,2.8,7,helper,3,8.0,2.08
+J35,drive-188630-2-1,188630,"cap 5.0s, step 0 ft, closest, width 8 ft",3,0,1.92,,helper,4,9.0,0.36
+J36,drive-114086-3-0,114086,"cap 5.0s, step 0 ft, closest, width 8 ft",2,3,1.8,,helper,1,6.0,1.2
+J03,drive-114169-2-8,114169,"cap 5.0s, step 0 ft, first",4,1,2.72,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 5.0s, step 0 ft, first",3,0,2.48,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 5.0s, step 0 ft, first",2,3,1.44,,helper,0,5.0,0.24
+J07,drive-114243-4-11,114243,"cap 5.0s, step 0 ft, first",3,2,2.12,,helper,0,5.0,1.28
+J08,drive-184439-4-6,184439,"cap 5.0s, step 0 ft, first",0,4,2.52,,helper,2,7.0,1.44
+J15,drive-114243-3-15,114243,"cap 5.0s, step 0 ft, first",0,1,1.4,,helper,4,9.0,0.52
+J17,drive-114234-3-7,114234,"cap 5.0s, step 0 ft, first",2,4,2.2,,helper,2,7.0,1.48
+J18,drive-114086-3-5,114086,"cap 5.0s, step 0 ft, first",2,3,1.4,,helper,1,6.0,0.6
+J19,drive-188630-1-10,188630,"cap 5.0s, step 0 ft, first",3,0,2.2,8,helper,2,7.0,1.68
+J23,drive-184439-1-0,184439,"cap 5.0s, step 0 ft, first",4,1,3.72,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 5.0s, step 0 ft, first",2,2,2.88,,helper,1,6.0,2.8
+J25,drive-179612-1-7,179612,"cap 5.0s, step 0 ft, first",4,2,2.72,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 5.0s, step 0 ft, first",4,3,3.04,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 5.0s, step 0 ft, first",4,1,2.28,5,helper,2,7.0,1.44
+J29,drive-179612-2-13,179612,"cap 5.0s, step 0 ft, first",4,4,3.72,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 5.0s, step 0 ft, first",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 5.0s, step 0 ft, first",3,4,2.6,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 5.0s, step 0 ft, first",1,0,2.8,7,helper,3,8.0,2.24
+J35,drive-188630-2-1,188630,"cap 5.0s, step 0 ft, first",3,0,1.92,,helper,4,9.0,0.6
+J36,drive-114086-3-0,114086,"cap 5.0s, step 0 ft, first",2,3,1.8,,helper,1,6.0,1.4
+J03,drive-114169-2-8,114169,"cap 5.0s, step 2 ft, closest",4,1,2.72,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 5.0s, step 2 ft, closest",3,0,2.48,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 5.0s, step 2 ft, closest",2,3,1.44,,none,-1,,
+J07,drive-114243-4-11,114243,"cap 5.0s, step 2 ft, closest",3,2,2.12,,none,-1,,
+J08,drive-184439-4-6,184439,"cap 5.0s, step 2 ft, closest",0,4,2.52,,none,-1,,
+J15,drive-114243-3-15,114243,"cap 5.0s, step 2 ft, closest",0,1,1.4,,helper,0,5.0,1.28
+J17,drive-114234-3-7,114234,"cap 5.0s, step 2 ft, closest",2,4,2.2,,none,-1,,
+J18,drive-114086-3-5,114086,"cap 5.0s, step 2 ft, closest",2,3,1.4,,none,-1,,
+J19,drive-188630-1-10,188630,"cap 5.0s, step 2 ft, closest",3,0,2.2,8,helper,2,7.0,1.68
+J23,drive-184439-1-0,184439,"cap 5.0s, step 2 ft, closest",4,1,3.72,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 5.0s, step 2 ft, closest",2,2,2.88,,none,-1,,
+J25,drive-179612-1-7,179612,"cap 5.0s, step 2 ft, closest",4,2,2.72,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 5.0s, step 2 ft, closest",4,3,3.04,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 5.0s, step 2 ft, closest",4,1,2.28,5,helper,3,8.0,2.24
+J29,drive-179612-2-13,179612,"cap 5.0s, step 2 ft, closest",4,4,3.72,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 5.0s, step 2 ft, closest",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 5.0s, step 2 ft, closest",3,4,2.6,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 5.0s, step 2 ft, closest",1,0,2.8,7,none,-1,,
+J35,drive-188630-2-1,188630,"cap 5.0s, step 2 ft, closest",3,0,1.92,,occupied,-1,,
+J36,drive-114086-3-0,114086,"cap 5.0s, step 2 ft, closest",2,3,1.8,,helper,1,6.0,1.4
+J03,drive-114169-2-8,114169,"cap 5.0s, step 2 ft, first",4,1,2.72,5 7,none,-1,,
+J04,drive-114234-4-17,114234,"cap 5.0s, step 2 ft, first",3,0,2.48,,none,-1,,
+J06,drive-114243-1-8,114243,"cap 5.0s, step 2 ft, first",2,3,1.44,,none,-1,,
+J07,drive-114243-4-11,114243,"cap 5.0s, step 2 ft, first",3,2,2.12,,none,-1,,
+J08,drive-184439-4-6,184439,"cap 5.0s, step 2 ft, first",0,4,2.52,,none,-1,,
+J15,drive-114243-3-15,114243,"cap 5.0s, step 2 ft, first",0,1,1.4,,helper,0,5.0,1.28
+J17,drive-114234-3-7,114234,"cap 5.0s, step 2 ft, first",2,4,2.2,,none,-1,,
+J18,drive-114086-3-5,114086,"cap 5.0s, step 2 ft, first",2,3,1.4,,none,-1,,
+J19,drive-188630-1-10,188630,"cap 5.0s, step 2 ft, first",3,0,2.2,8,helper,2,7.0,1.68
+J23,drive-184439-1-0,184439,"cap 5.0s, step 2 ft, first",4,1,3.72,7 9,none,-1,,
+J24,drive-114086-3-6,114086,"cap 5.0s, step 2 ft, first",2,2,2.88,,none,-1,,
+J25,drive-179612-1-7,179612,"cap 5.0s, step 2 ft, first",4,2,2.72,8,none,-1,,
+J26,drive-114169-4-5,114169,"cap 5.0s, step 2 ft, first",4,3,3.04,,none,-1,,
+J28,drive-178442-4-4,178442,"cap 5.0s, step 2 ft, first",4,1,2.28,5,helper,3,8.0,2.24
+J29,drive-179612-2-13,179612,"cap 5.0s, step 2 ft, first",4,4,3.72,7,none,-1,,
+J31,drive-188630-1-1,188630,"cap 5.0s, step 2 ft, first",2,1,1.44,,none,-1,,
+J32,drive-184439-4-14,184439,"cap 5.0s, step 2 ft, first",3,4,2.6,8,none,-1,,
+J33,drive-114086-2-2,114086,"cap 5.0s, step 2 ft, first",1,0,2.8,7,none,-1,,
+J35,drive-188630-2-1,188630,"cap 5.0s, step 2 ft, first",3,0,1.92,,occupied,-1,,
+J36,drive-114086-3-0,114086,"cap 5.0s, step 2 ft, first",2,3,1.8,,helper,1,6.0,1.4
