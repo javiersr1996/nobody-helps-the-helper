@@ -32,3 +32,11 @@ uv run python scripts/near_help_effect.py
 uv run --extra figures python scripts/help_scenes.py   # the page's two drives (hook, contrast)
 uv run --extra figures python scripts/help_figures.py --new   # the README's two figures
 ```
+
+### The video (no dataset; Playwright's Chromium, ffmpeg and a GPU)
+
+```bash
+uv run --extra page playwright install chromium
+uv run --extra page --extra figures python scripts/wind_video.py           # reports/video/, 4-6 min
+uv run --extra page --extra figures python scripts/wind_video.py --check   # reads the cut back
+```
