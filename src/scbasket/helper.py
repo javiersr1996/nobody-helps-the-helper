@@ -32,6 +32,15 @@ Definition (positions and distances, plus the provider's pick events; no outcome
   "helper"; "occupied" when an eligible defender is in the path from the start and nobody gets
   in; "none" otherwise.
 
+- **On time or late** (v2, 2026-11-15, from the coach's review of the rule's picks: "the good
+  help stops the drive before the attacker steps into the key"; fixed before any round-2
+  label). The driver STEPS INTO THE KEY at the first frame of the window at which his tracked
+  position is inside the FIBA free-throw lane of the attacked basket (`in_key`: the 4.9 m by
+  5.8 m rectangle from the baseline to the free-throw line, `court.FIBA`, lines included).
+  A helper whose entry frame is AFTER that frame is "late"; otherwise, and when the driver
+  never steps into the key in the window, "on_time". A driver who starts the drive inside the
+  key makes every help late. The timing never changes who the helper is.
+
 `FROZEN` is the cell fixed on the dev half of the labels before the held-out half was scored:
 5.0 s, no step, closest. A definition, never a detector: it measures positions, not intentions.
 """
@@ -43,6 +52,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from scbasket.court import FIBA
 from scbasket.frames import N_SIDE, GameFrames
 from scbasket.help_kinds import MOVE_FRAMES, PATH_FT, drive_kinds
 from scbasket.rotation import _projection, _window_end
@@ -51,6 +61,7 @@ from scbasket.wind import FPS, HOOP, _row_of, help_table
 PICK_BEFORE_FRAMES = MOVE_FRAMES
 CHOICES = ("first", "closest")
 STATUSES = ("helper", "occupied", "none")
+TIMINGS = ("on_time", "late")
 
 
 @dataclass(frozen=True)
@@ -119,6 +130,27 @@ def helper_in_window(xy: np.ndarray, r0: int, n: int, handler: int, eligible: li
     return "helper", eligible[i], int(entry[i])
 
 
+def in_key(p: np.ndarray) -> np.ndarray:
+    """Whether positions `p` (..., 2), in the attacking frame, are inside the FIBA key."""
+    x, y = p[..., 0], p[..., 1]
+    return ((x >= -FIBA.half_length_ft) & (x <= -FIBA.half_length_ft + FIBA.paint_length_ft)
+            & (np.abs(y) <= FIBA.paint_half_width_ft))
+
+
+def key_frame(xy: np.ndarray, r0: int, n: int, handler: int) -> int:
+    """First frame from r0 (0..n) at which the handler is inside the key, or -1."""
+    hit = np.flatnonzero(in_key(xy[r0:r0 + n + 1, handler]))
+    return int(hit[0]) if len(hit) else -1
+
+
+def timing(entry: int, key: int) -> str | None:
+    """"late" when the helper gets in after the driver stepped into the key; None without a
+    helper."""
+    if entry < 0:
+        return None
+    return "late" if 0 <= key < entry else "on_time"
+
+
 def window_frames(frames: GameFrames, ev: dict, d, r0: int, cap: int) -> int:
     """Frames from r0 to the window's end (see the module docstring)."""
     end = cap
@@ -156,12 +188,15 @@ def drive_rows(frames: GameFrames, ev: dict, kinds: pd.DataFrame,
             scr = screener_defenders(frames, ev["picks"], d, r0, n, s)
             eligible = [x for x in range(N_SIDE) if x != hd and x not in scr]
             status, slot, entry = helper_in_window(xy, r0, n, s, eligible, p)
+            key = key_frame(xy, r0, n, s)
             rows.append({"drive_id": k.drive_id, "game": int(k.game), "cell": name(p),
                          "handler_slot": s, "handler_def_slot": hd, "window_s": n / FPS,
                          "screener_defs": " ".join(str(N_SIDE + x) for x in scr),
                          "status": status, "slot": slot,
                          "defender_index": N_SIDE + slot if slot >= 0 else None,
-                         "entry_s": entry / FPS if entry >= 0 else None})
+                         "entry_s": entry / FPS if entry >= 0 else None,
+                         "key_s": key / FPS if key >= 0 else None,
+                         "timing": timing(entry, key)})
     return rows
 
 
@@ -172,8 +207,9 @@ def coach_helper_table(frames: GameFrames, ev: dict, params: Params = FROZEN) ->
     (`Dataset.events`). Columns: `drive_id`, `game`, `cell` (the parameters' name),
     `handler_slot` and `handler_def_slot` (0-4), `window_s`, `screener_defs` (the excluded
     defenders, as player indices 5-9), `status` ("helper", "occupied" or "none"), `slot` (the
-    helper's defender slot 0-4, or -1), `defender_index` (5 + slot, or None) and `entry_s`
-    (seconds from the drive's start to the frame he gets in, or None).
+    helper's defender slot 0-4, or -1), `defender_index` (5 + slot, or None), `entry_s`
+    (seconds from the drive's start to the frame he gets in, or None), `key_s` (seconds to the
+    frame the driver steps into the key, or None) and `timing` ("on_time", "late" or None).
     """
     kinds = drive_kinds(frames, ev["drives"], help_table(frames, ev["drives"]))
     return pd.DataFrame(drive_rows(frames, ev, kinds, (params,)))

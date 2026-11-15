@@ -21,7 +21,10 @@ from scbasket.helper import (
     Params,
     drive_rows,
     helper_in_window,
+    in_key,
+    key_frame,
     screener_defenders,
+    timing,
     window_frames,
 )
 
@@ -138,3 +141,30 @@ def test_the_window_end_at_the_pass_is_load_bearing(monkeypatch):
     # mutation: without the cut at the first pass the late entry becomes a helper
     monkeypatch.setattr(coach_helper, "first_frames", lambda ev, d: (None, None))
     assert _helper(_ev(FIRST + 20)) == 1
+
+
+def test_the_key_is_the_fiba_lane_of_the_attacked_basket():
+    inside = in_key(np.array([[-30.0, 0.0], [-26.9, 8.0], [-45.9, -8.0]]))
+    outside = in_key(np.array([[-26.8, 0.0], [-30.0, 8.1], [30.0, 0.0], [-46.0, 0.0]]))
+    assert inside.all() and not outside.any()
+
+
+def test_a_help_before_the_driver_steps_into_the_key_is_on_time_and_after_it_late():
+    key = key_frame(_xy(), 0, N - 1, 0)
+    assert 45 <= key <= 48  # he crosses the free-throw line, 26.9 ft out, about 1.9 s in
+    _, _, entry = helper_in_window(_xy(), 0, N - 1, 0, ALL)
+    assert entry < key and timing(entry, key) == "on_time"
+    slow = _xy({6: [(0, (-30.0, 12.0)), (55, (-30.0, 12.0)), (70, (-32.0, 2.0)),
+                    (N, (-32.0, 2.0))], 8: [(0, (-24.0, 15.0)), (N, (-24.0, 15.0))]})
+    status, slot, entry = helper_in_window(slow, 0, N - 1, 0, ALL)
+    assert (status, slot) == ("helper", 1) and entry > key
+    assert timing(entry, key) == "late"
+
+
+def test_without_a_helper_there_is_no_timing_and_outside_the_key_every_help_is_on_time():
+    assert timing(-1, 10) is None
+    assert timing(30, -1) == "on_time"
+    assert timing(30, 30) == "on_time"  # the same frame is not after
+    assert timing(30, 0) == "late"  # the drive starts inside the key
+    row = drive_rows(_frames(_xy(), np.arange(FIRST, FIRST + N)), _ev(), KINDS, (FROZEN,))[0]
+    assert row["timing"] == "on_time" and row["key_s"] > row["entry_s"]

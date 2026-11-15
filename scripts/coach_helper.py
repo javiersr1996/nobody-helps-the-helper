@@ -48,7 +48,8 @@ Modes. `dev`: the grid and the frozen cell on the 20 dev drives (reports/coach_h
 it never computes a held-out drive. `held_out`: the frozen cell on the 20 held-out drives, run
 once (reports/coach_helper_held_out*.csv). `all`: the frozen cell on every drive of
 `help_kinds.drive_kinds` (the 618 `label_sample.py` drew from), how many get a helper and the
-agreement with the old rules (reports/coach_helper.csv). No outcome is computed (21d).
+agreement with the old rules (reports/coach_helper.csv), and since v2 the on-time / late split
+of the helpers (`helper.timing`). No outcome is computed (21d).
 """
 
 from __future__ import annotations
@@ -66,7 +67,7 @@ from path_help import path_kinds
 
 from scbasket.frames import N_SIDE, get_or_build
 from scbasket.help_kinds import NEAR_STEP_FT, drive_kinds
-from scbasket.helper import CHOICES, FROZEN, STATUSES, Params, drive_rows, name
+from scbasket.helper import CHOICES, FROZEN, STATUSES, TIMINGS, Params, drive_rows, name
 from scbasket.io import Dataset
 from scbasket.wind import FPS, help_table
 
@@ -194,6 +195,10 @@ def run_all(ds: Dataset, cache: Path, out: Path) -> None:
         f"{s} {int(st.get(s, 0))}" for s in STATUSES)
         + f"; window under 1.0 s {int((df['window_s'] < 1.0).sum())}; a screener's defender "
           f"excluded on {int((df['screener_defs'] != '').sum())}")
+    tm = df["timing"].value_counts()
+    print("  v2 timing of the helpers: " + ", ".join(f"{s} {int(tm.get(s, 0))}" for s in TIMINGS)
+          + f"; the driver steps into the key in the window on {int(df['key_s'].notna().sum())}"
+            f", starts inside it on {int((df['key_s'] == 0).sum())}")
     mine = df["defender_index"].fillna(-1).astype(int)
     for rule in ("current", "path_2s"):
         both = (mine >= 0) & (df[rule] >= 0)
