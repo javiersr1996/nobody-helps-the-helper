@@ -72,7 +72,7 @@ MP4_NAME, LOG_NAME, SHEET_NAME = "nobody_helps_the_helper.mp4", "wind_film_log.j
 FPS = 25
 W, H = 1920, 1080
 DPR = 2
-TOTAL_MIN, TOTAL_MAX = 59.0, 60.0  # a minute: not a second over
+TOTAL_MIN, TOTAL_MAX = 59.0, 180.0  # the rules since 2026-11-15: at most 3 minutes
 
 # Larger tags (the page's 13 px read at about 3 px on a phone), set before the page's own script
 # measures them; the controls are not filmed.
@@ -185,7 +185,7 @@ HEADER = re.compile(r"^\*\*\[(\d+):(\d{2})-(\d+):(\d{2})\] Scene (\d+), ([^.]*)\
 def parse_script(text: str) -> list[Scene]:
     """The scenes, in order, from the `**[m:ss-m:ss] Scene N, name.**` headers and the quoted
     lines (`>`) under each. Refuses windows that are not contiguous from 0, or a total that is
-    not a minute: 59 to 60 s, never over."""
+    not 59 s to 3 minutes: never over."""
     scenes: list[Scene] = []
     for ln in text.splitlines():
         m = HEADER.match(ln)

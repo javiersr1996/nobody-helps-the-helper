@@ -64,8 +64,8 @@ def test_real_script_windows_are_contiguous_and_a_minute() -> None:
 
 
 @pytest.mark.parametrize(("old", "new", "named"), [("[0:03-0:08]", "[0:04-0:08]", "starts at 4"),
-                                                   ("[0:42-1:00]", "[0:42-1:20]", "add up to 80"),
-                                                   ("[0:42-1:00]", "[0:42-1:01]", "add up to 61")])
+                                                   ("[0:42-1:00]", "[0:42-3:20]", "add up to 200"),
+                                                   ("[0:42-1:00]", "[0:42-3:01]", "add up to 181")])
 def test_a_gap_or_a_cut_of_the_wrong_length_is_refused(old: str, new: str, named: str) -> None:
     spoiled = TEXT.replace(old, new)
     assert spoiled != TEXT
