@@ -1,4 +1,4 @@
-"""Tests for scripts/coach_helper.py: the defender who gets into the driver's path to the rim.
+"""Tests for scbasket.helper: the defender who gets into the driver's path to the rim.
 
 One hand-built scene in the attacking frame (hoop at (-40.76, 0)), keyframed, 80 frames. The
 handler (attacker 0, row 0) drives from (-16, 0) to (-30, 0) in 2.4 s with his own defender
@@ -9,18 +9,14 @@ brushes past him at the edge of the path before slot 1 gets in. Slots 2 and 4 st
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 from test_wind import _frames
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-import coach_helper  # noqa: E402
-from coach_helper import (  # noqa: E402
+from scbasket import helper as coach_helper
+from scbasket.helper import (
     FROZEN,
     Params,
     drive_rows,

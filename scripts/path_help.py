@@ -70,6 +70,7 @@ from scbasket.help_kinds import (
     _status,
     drive_kinds,
 )
+from scbasket.helper import in_path
 from scbasket.io import Dataset
 from scbasket.rotation import _window_end
 from scbasket.wind import HOOP, OPEN_FT, _row_of, help_table
@@ -82,22 +83,6 @@ REACH_FT = PATH_FT
 PATH_STATUSES = ("helper", "none", "occupied", "no_window")
 COMPARISONS = ("current", "path", "agree")
 SHOWN = ("rim", "passes", "secs", "xpts", "clock", "three", "quality")
-
-
-def in_path(xy: np.ndarray, r0: int, handler: int, defenders: list[int], n: int,
-            lane_ft: float = LANE_FT, reach_ft: float = REACH_FT
-            ) -> tuple[np.ndarray, np.ndarray]:
-    """For frames r0..r0+n and each of `defenders` (slots 0-4): in the handler's path (bool)
-    and the distance to the handler-to-hoop segment (feet), both shaped (n + 1, len)."""
-    h = xy[r0:r0 + n + 1, handler]
-    d = xy[r0:r0 + n + 1][:, [N_SIDE + k for k in defenders]]
-    ab = HOOP - h
-    length2 = np.maximum((ab ** 2).sum(-1), 1e-9)
-    u = ((d - h[:, None]) * ab[:, None]).sum(-1) / length2[:, None]
-    closest = h[:, None] + np.clip(u, 0.0, 1.0)[..., None] * ab[:, None]
-    seg = np.linalg.norm(d - closest, axis=-1)
-    reach = np.linalg.norm(d - h[:, None], axis=-1)
-    return (u > 0) & (u < 1) & (seg <= lane_ft) & (reach <= reach_ft), seg
 
 
 def path_helper(frames: GameFrames, r0: int, handler: int, handler_def: int,

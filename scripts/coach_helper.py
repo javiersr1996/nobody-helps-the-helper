@@ -10,6 +10,8 @@ help, the first. No pre-label rule beats "always nobody" on exact agreement
 (reports/label_split.json); its definition, parameters, tests and dev scores were committed
 before `held_out` was run once.
 
+The rule itself lives in `scbasket.helper` (`coach_helper_table`); this script scores it.
+
 Definition (positions and distances, plus the provider's pick events; no outcome column):
 
 - **Window.** From the drive's start frame to the first pass or shot of the chance from the
@@ -20,7 +22,7 @@ Definition (positions and distances, plus the provider's pick events; no outcome
   fallback, as in `help_kinds`), minus the SCREENER'S DEFENDER of every pick of the chance
   whose ball handler is the driver, from PICK_BEFORE_FRAMES before the start to the window's
   end: his move is the coverage of the screen, not a help.
-- **In the path.** `path_help.in_path`: in front of the handler on his segment to the hoop,
+- **In the path.** `helper.in_path`: in front of the handler on his segment to the hoop,
   within WIDTH_FT of the segment and within WIDTH_FT of the handler (PATH_FT, no new width).
 - **Gets in.** Not in the path at the start frame, in it at a later frame of the window. With
   STEP_FT > 0 he must also have moved at least STEP_FT toward the handler (the near help's
@@ -54,118 +56,27 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from label_agreement import coach_pick, permutation, score, wilson
-from label_sample import first_frames
-from path_help import in_path, path_kinds
+from path_help import path_kinds
 
-from scbasket.frames import N_SIDE, GameFrames, get_or_build
-from scbasket.help_kinds import MOVE_FRAMES, NEAR_STEP_FT, PATH_FT, drive_kinds
+from scbasket.frames import N_SIDE, get_or_build
+from scbasket.help_kinds import NEAR_STEP_FT, drive_kinds
+from scbasket.helper import CHOICES, FROZEN, STATUSES, Params, drive_rows, name
 from scbasket.io import Dataset
-from scbasket.rotation import _projection, _window_end
-from scbasket.wind import FPS, _row_of, help_table
+from scbasket.wind import FPS, help_table
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "raw" / "opendata-basketball"
 REPORTS = ROOT / "reports"
 SEED = 20261103
-PICK_BEFORE_FRAMES = MOVE_FRAMES
-CHOICES = ("first", "closest")
-STATUSES = ("helper", "occupied", "none")
-
-
-@dataclass(frozen=True)
-class Params:
-    cap_frames: int
-    step_ft: float
-    choice: str
-    width_ft: float = PATH_FT
-
-
 GRID = tuple(Params(cap, step, choice) for cap, step, choice in itertools.product(
     (int(2.0 * FPS), int(5.0 * FPS)), (0.0, NEAR_STEP_FT), CHOICES))
-FROZEN = Params(cap_frames=int(5.0 * FPS), step_ft=0.0, choice="closest")
 SENSITIVITY_WIDTH_FT = (5.0, 8.0)
-
-
-def name(p: Params) -> str:
-    return (f"cap {p.cap_frames / FPS:.1f}s, step {p.step_ft:.0f} ft, {p.choice}"
-            + ("" if p.width_ft == PATH_FT else f", width {p.width_ft:.0f} ft"))
-
-
-def helper_in_window(xy: np.ndarray, r0: int, n: int, handler: int, eligible: list[int],
-                     p: Params = FROZEN) -> tuple[str, int, int]:
-    """(status, defender slot or -1, entry frame from r0 or -1) over frames r0..r0+n."""
-    if n < 1 or not eligible:
-        return "none", -1, -1
-    inside, seg = in_path(xy, r0, handler, eligible, n, p.width_ft, p.width_ft)
-    gets_in = inside[1:].any(axis=0) & ~inside[0]
-    entry = np.where(gets_in, inside[1:].argmax(axis=0) + 1, -1)
-    if p.step_ft > 0:
-        for i, s in enumerate(eligible):
-            if gets_in[i]:
-                step = max(_projection(xy[r0, N_SIDE + s], xy[r0 + t, N_SIDE + s],
-                                       xy[r0 + t, handler]) for t in range(1, entry[i] + 1))
-                gets_in[i] = step >= p.step_ft
-    if not gets_in.any():
-        return ("occupied" if inside[0].any() else "none"), -1, -1
-    closest = np.where(inside, seg, np.inf).min(axis=0)
-    if p.choice == "closest":
-        order = np.lexsort((entry, closest))
-    else:
-        order = np.lexsort((closest, entry))
-    i = next(int(i) for i in order if gets_in[i])
-    return "helper", eligible[i], int(entry[i])
-
-
-def window_frames(frames: GameFrames, ev: dict, d, r0: int, cap: int) -> int:
-    """Frames from r0 to the window's end (see the module docstring)."""
-    end = cap
-    for f in first_frames(ev, d):
-        if f is not None:
-            end = min(end, f - int(d.startFrame))
-    return max(0, min(end, _window_end(frames, r0, max(end, 0)) - r0))
-
-
-def screener_defenders(frames: GameFrames, picks: pd.DataFrame, d, r0: int, n: int,
-                       handler: int) -> list[int]:
-    """Slots of the screeners' defenders on the driver's picks of the chance in the window."""
-    sf = int(d.startFrame)
-    mine = picks[(picks["chanceId"] == d.chanceId)
-                 & (picks["ballhandlerId"] == frames.off_ids[r0, handler])
-                 & (picks["frame"] >= sf - PICK_BEFORE_FRAMES) & (picks["frame"] <= sf + n)]
-    ids = [int(x) for x in frames.def_ids[r0]]
-    return sorted({ids.index(int(x)) for x in mine["screenerDefId"].dropna() if int(x) in ids})
-
-
-def drive_rows(frames: GameFrames, ev: dict, kinds: pd.DataFrame,
-               params: tuple[Params, ...], wanted: set[str] | None = None) -> list[dict]:
-    """One row per (drive of `kinds` in `wanted`, parameter cell)."""
-    xy = frames.xy.astype(np.float64)
-    drives = ev["drives"].set_index("id")
-    rows = []
-    for k in kinds.itertuples(index=False):
-        if wanted is not None and k.drive_id not in wanted:
-            continue
-        d = drives.loc[k.drive_id]
-        r0 = _row_of(frames.frame_idx, int(k.start_frame))
-        s, hd = int(k.handler_slot), int(k.handler_def_slot)
-        for p in params:
-            n = window_frames(frames, ev, d, r0, p.cap_frames)
-            scr = screener_defenders(frames, ev["picks"], d, r0, n, s)
-            eligible = [x for x in range(N_SIDE) if x != hd and x not in scr]
-            status, slot, entry = helper_in_window(xy, r0, n, s, eligible, p)
-            rows.append({"drive_id": k.drive_id, "game": int(k.game), "cell": name(p),
-                         "handler_slot": s, "handler_def_slot": hd, "window_s": n / FPS,
-                         "screener_defs": " ".join(str(N_SIDE + x) for x in scr),
-                         "status": status, "slot": slot,
-                         "defender_index": N_SIDE + slot if slot >= 0 else None,
-                         "entry_s": entry / FPS if entry >= 0 else None})
-    return rows
 
 
 def game_rows(ds: Dataset, game: int, cache: Path, params, wanted=None) -> list[dict]:

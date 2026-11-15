@@ -40,6 +40,7 @@ from path_landmark import LANDMARKS, landmark_rows
 from scbasket.court import HOOP_X
 from scbasket.frames import N_SIDE, GameFrames, get_or_build
 from scbasket.help_kinds import MOVE_FRAMES, NEAR_STEP_FT, drive_kinds
+from scbasket.helper import first_frames
 from scbasket.io import Dataset
 from scbasket.quality import COURT_LENGTH_FT, COURT_WIDTH_FT
 from scbasket.rotation import _projection
@@ -73,15 +74,6 @@ PAGE_DRIVE_FIELDS = ("id", "fps", "n_frames", "drive_start_index", "pass_index",
 def sample_order(n_universe: int, seed: int = SEED, k: int = N_SAMPLE) -> list[int]:
     """Positions into the universe, in the drawn order."""
     return [int(i) for i in np.random.default_rng(seed).choice(n_universe, k, replace=False)]
-
-
-def first_frames(ev: dict, d) -> tuple[int | None, int | None]:
-    """The chance's first pass and first shot start frames at or after the drive's start."""
-    out = []
-    for table in (ev["passes"], ev["shots"]):
-        mine = table[(table["chanceId"] == d.chanceId) & (table["startFrame"] >= d.startFrame)]
-        out.append(int(mine["startFrame"].min()) if len(mine) else None)
-    return out[0], out[1]
 
 
 def clip_rows(frames: GameFrames, r0: int, end_offset: int) -> tuple[int, int]:

@@ -13,6 +13,7 @@ A definition, never a detector: it measures vectors, not intentions. See the REA
 """
 
 from scbasket.help_kinds import drive_kinds
+from scbasket.helper import coach_helper_table
 from scbasket.io import (
     Dataset,
     iter_frames,
@@ -25,6 +26,7 @@ from scbasket.wind import help_table
 
 __all__ = [
     "Dataset",
+    "coach_helper_table",
     "drive_kinds",
     "help_table",
     "iter_frames",
