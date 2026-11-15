@@ -1,0 +1,957 @@
+{
+ "seed": 20261115,
+ "n_universe": 618,
+ "rule": "scbasket.helper FROZEN (v2)",
+ "drives": [
+  {
+   "id": "K01",
+   "drive_id": "drive-114099-1-1",
+   "game": 114099,
+   "universe_position": 180,
+   "repeat_of": null,
+   "start_frame": 9342,
+   "handler_index": 0,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 9,
+    "entry_s": 1.68,
+    "key_s": 1.6,
+    "timing": "late",
+    "window_s": 2.0,
+    "screener_defs": "8"
+   }
+  },
+  {
+   "id": "K02",
+   "drive_id": "drive-114099-1-6",
+   "game": 114099,
+   "universe_position": 185,
+   "repeat_of": null,
+   "start_frame": 22274,
+   "handler_index": 2,
+   "handler_def_index": 8,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 1.76,
+    "timing": null,
+    "window_s": 2.24,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K03",
+   "drive_id": "drive-184439-3-0",
+   "game": 184439,
+   "universe_position": 465,
+   "repeat_of": null,
+   "start_frame": 62829,
+   "handler_index": 2,
+   "handler_def_index": 9,
+   "v2": {
+    "status": "helper",
+    "defender_index": 5,
+    "entry_s": 2.84,
+    "key_s": 2.48,
+    "timing": "late",
+    "window_s": 3.04,
+    "screener_defs": "7"
+   }
+  },
+  {
+   "id": "K04",
+   "drive_id": "drive-178442-3-11",
+   "game": 178442,
+   "universe_position": 340,
+   "repeat_of": "J27",
+   "start_frame": 81644,
+   "handler_index": 4,
+   "handler_def_index": 8,
+   "v2": {
+    "status": "occupied",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 1.08,
+    "timing": null,
+    "window_s": 1.44,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K05",
+   "drive_id": "drive-114243-4-11",
+   "game": 114243,
+   "universe_position": 53,
+   "repeat_of": "J07",
+   "start_frame": 133791,
+   "handler_index": 3,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 5,
+    "entry_s": 1.28,
+    "key_s": 0.96,
+    "timing": "late",
+    "window_s": 2.12,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K06",
+   "drive_id": "drive-114243-1-6",
+   "game": 114243,
+   "universe_position": 5,
+   "repeat_of": null,
+   "start_frame": 11457,
+   "handler_index": 4,
+   "handler_def_index": 9,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 2.84,
+    "timing": null,
+    "window_s": 3.2,
+    "screener_defs": "5"
+   }
+  },
+  {
+   "id": "K07",
+   "drive_id": "drive-184439-3-8",
+   "game": 184439,
+   "universe_position": 473,
+   "repeat_of": null,
+   "start_frame": 70804,
+   "handler_index": 4,
+   "handler_def_index": 9,
+   "v2": {
+    "status": "helper",
+    "defender_index": 8,
+    "entry_s": 1.72,
+    "key_s": null,
+    "timing": "on_time",
+    "window_s": 1.92,
+    "screener_defs": "7"
+   }
+  },
+  {
+   "id": "K08",
+   "drive_id": "drive-178442-3-7",
+   "game": 178442,
+   "universe_position": 336,
+   "repeat_of": null,
+   "start_frame": 77027,
+   "handler_index": 4,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "helper",
+    "defender_index": 8,
+    "entry_s": 0.56,
+    "key_s": 1.04,
+    "timing": "on_time",
+    "window_s": 1.72,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K09",
+   "drive_id": "drive-184439-3-17",
+   "game": 184439,
+   "universe_position": 481,
+   "repeat_of": null,
+   "start_frame": 84352,
+   "handler_index": 4,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": null,
+    "timing": null,
+    "window_s": 3.12,
+    "screener_defs": "6 8"
+   }
+  },
+  {
+   "id": "K10",
+   "drive_id": "drive-178442-4-14",
+   "game": 178442,
+   "universe_position": 358,
+   "repeat_of": null,
+   "start_frame": 124382,
+   "handler_index": 2,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 9,
+    "entry_s": 2.32,
+    "key_s": 2.16,
+    "timing": "late",
+    "window_s": 2.4,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K11",
+   "drive_id": "drive-114169-4-8",
+   "game": 114169,
+   "universe_position": 173,
+   "repeat_of": null,
+   "start_frame": 146082,
+   "handler_index": 4,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 9,
+    "entry_s": 2.04,
+    "key_s": null,
+    "timing": "on_time",
+    "window_s": 2.32,
+    "screener_defs": "6"
+   }
+  },
+  {
+   "id": "K12",
+   "drive_id": "drive-114086-4-1",
+   "game": 114086,
+   "universe_position": 288,
+   "repeat_of": null,
+   "start_frame": 104002,
+   "handler_index": 2,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "helper",
+    "defender_index": 7,
+    "entry_s": 1.76,
+    "key_s": 1.48,
+    "timing": "late",
+    "window_s": 1.96,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K13",
+   "drive_id": "drive-114086-3-5",
+   "game": 114086,
+   "universe_position": 270,
+   "repeat_of": "J18",
+   "start_frame": 73510,
+   "handler_index": 2,
+   "handler_def_index": 8,
+   "v2": {
+    "status": "helper",
+    "defender_index": 6,
+    "entry_s": 0.6,
+    "key_s": 0.56,
+    "timing": "late",
+    "window_s": 1.4,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K14",
+   "drive_id": "drive-191313-1-4",
+   "game": 191313,
+   "universe_position": 567,
+   "repeat_of": "J34",
+   "start_frame": 4407,
+   "handler_index": 0,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "helper",
+    "defender_index": 6,
+    "entry_s": 1.32,
+    "key_s": 1.2,
+    "timing": "late",
+    "window_s": 2.8,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K15",
+   "drive_id": "drive-179612-2-20",
+   "game": 179612,
+   "universe_position": 406,
+   "repeat_of": null,
+   "start_frame": 53862,
+   "handler_index": 0,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "occupied",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 1.24,
+    "timing": null,
+    "window_s": 2.0,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K16",
+   "drive_id": "drive-184439-4-4",
+   "game": 184439,
+   "universe_position": 491,
+   "repeat_of": null,
+   "start_frame": 102547,
+   "handler_index": 1,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 1.84,
+    "timing": null,
+    "window_s": 2.72,
+    "screener_defs": "7"
+   }
+  },
+  {
+   "id": "K17",
+   "drive_id": "drive-114086-1-2",
+   "game": 114086,
+   "universe_position": 227,
+   "repeat_of": null,
+   "start_frame": 2599,
+   "handler_index": 0,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "helper",
+    "defender_index": 6,
+    "entry_s": 1.36,
+    "key_s": 1.76,
+    "timing": "on_time",
+    "window_s": 2.32,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K18",
+   "drive_id": "drive-191313-4-9",
+   "game": 191313,
+   "universe_position": 616,
+   "repeat_of": null,
+   "start_frame": 121255,
+   "handler_index": 3,
+   "handler_def_index": 8,
+   "v2": {
+    "status": "helper",
+    "defender_index": 9,
+    "entry_s": 0.8,
+    "key_s": 0.8,
+    "timing": "on_time",
+    "window_s": 1.08,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K19",
+   "drive_id": "drive-188630-2-5",
+   "game": 188630,
+   "universe_position": 521,
+   "repeat_of": null,
+   "start_frame": 33659,
+   "handler_index": 3,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 9,
+    "entry_s": 1.92,
+    "key_s": 1.56,
+    "timing": "late",
+    "window_s": 1.92,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K20",
+   "drive_id": "drive-191313-2-8",
+   "game": 191313,
+   "universe_position": 584,
+   "repeat_of": null,
+   "start_frame": 36477,
+   "handler_index": 0,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 0.76,
+    "timing": null,
+    "window_s": 2.72,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K21",
+   "drive_id": "drive-114086-4-3",
+   "game": 114086,
+   "universe_position": 290,
+   "repeat_of": null,
+   "start_frame": 107331,
+   "handler_index": 4,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": null,
+    "timing": null,
+    "window_s": 2.12,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K22",
+   "drive_id": "drive-179612-2-19",
+   "game": 179612,
+   "universe_position": 405,
+   "repeat_of": null,
+   "start_frame": 52522,
+   "handler_index": 1,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "helper",
+    "defender_index": 5,
+    "entry_s": 0.64,
+    "key_s": 0.92,
+    "timing": "on_time",
+    "window_s": 1.4,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K23",
+   "drive_id": "drive-191313-1-6",
+   "game": 191313,
+   "universe_position": 569,
+   "repeat_of": "J30",
+   "start_frame": 6945,
+   "handler_index": 1,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 9,
+    "entry_s": 1.96,
+    "key_s": 1.68,
+    "timing": "late",
+    "window_s": 2.88,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K24",
+   "drive_id": "drive-114169-2-8",
+   "game": 114169,
+   "universe_position": 145,
+   "repeat_of": "J03",
+   "start_frame": 56447,
+   "handler_index": 4,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 2.24,
+    "timing": null,
+    "window_s": 2.72,
+    "screener_defs": "5 7"
+   }
+  },
+  {
+   "id": "K25",
+   "drive_id": "drive-114099-1-3",
+   "game": 114099,
+   "universe_position": 182,
+   "repeat_of": "J01",
+   "start_frame": 9720,
+   "handler_index": 2,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "helper",
+    "defender_index": 7,
+    "entry_s": 1.64,
+    "key_s": 1.72,
+    "timing": "on_time",
+    "window_s": 2.68,
+    "screener_defs": "6"
+   }
+  },
+  {
+   "id": "K26",
+   "drive_id": "drive-178442-4-22",
+   "game": 178442,
+   "universe_position": 366,
+   "repeat_of": null,
+   "start_frame": 137862,
+   "handler_index": 4,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "helper",
+    "defender_index": 9,
+    "entry_s": 1.88,
+    "key_s": 1.76,
+    "timing": "late",
+    "window_s": 4.8,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K27",
+   "drive_id": "drive-184439-1-13",
+   "game": 184439,
+   "universe_position": 451,
+   "repeat_of": null,
+   "start_frame": 25717,
+   "handler_index": 3,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 1.28,
+    "timing": null,
+    "window_s": 2.12,
+    "screener_defs": "9"
+   }
+  },
+  {
+   "id": "K28",
+   "drive_id": "drive-184439-1-9",
+   "game": 184439,
+   "universe_position": 447,
+   "repeat_of": null,
+   "start_frame": 18867,
+   "handler_index": 4,
+   "handler_def_index": 8,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": null,
+    "timing": null,
+    "window_s": 0.92,
+    "screener_defs": "6"
+   }
+  },
+  {
+   "id": "K29",
+   "drive_id": "drive-179612-3-8",
+   "game": 179612,
+   "universe_position": 418,
+   "repeat_of": null,
+   "start_frame": 81920,
+   "handler_index": 0,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "helper",
+    "defender_index": 7,
+    "entry_s": 1.32,
+    "key_s": 1.52,
+    "timing": "on_time",
+    "window_s": 3.28,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K30",
+   "drive_id": "drive-179612-2-10",
+   "game": 179612,
+   "universe_position": 396,
+   "repeat_of": null,
+   "start_frame": 40227,
+   "handler_index": 4,
+   "handler_def_index": 8,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": null,
+    "timing": null,
+    "window_s": 1.6,
+    "screener_defs": "6"
+   }
+  },
+  {
+   "id": "K31",
+   "drive_id": "drive-188630-4-17",
+   "game": 188630,
+   "universe_position": 562,
+   "repeat_of": null,
+   "start_frame": 120042,
+   "handler_index": 4,
+   "handler_def_index": 9,
+   "v2": {
+    "status": "helper",
+    "defender_index": 6,
+    "entry_s": 4.2,
+    "key_s": 2.04,
+    "timing": "late",
+    "window_s": 4.32,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K32",
+   "drive_id": "drive-178442-3-9",
+   "game": 178442,
+   "universe_position": 338,
+   "repeat_of": null,
+   "start_frame": 77944,
+   "handler_index": 1,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 5,
+    "entry_s": 2.92,
+    "key_s": 2.2,
+    "timing": "late",
+    "window_s": 3.92,
+    "screener_defs": "8"
+   }
+  },
+  {
+   "id": "K33",
+   "drive_id": "drive-178442-4-15",
+   "game": 178442,
+   "universe_position": 359,
+   "repeat_of": null,
+   "start_frame": 125907,
+   "handler_index": 1,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": null,
+    "timing": null,
+    "window_s": 1.92,
+    "screener_defs": "8"
+   }
+  },
+  {
+   "id": "K34",
+   "drive_id": "drive-114234-1-13",
+   "game": 114234,
+   "universe_position": 68,
+   "repeat_of": null,
+   "start_frame": 20852,
+   "handler_index": 2,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 5,
+    "entry_s": 4.04,
+    "key_s": 3.12,
+    "timing": "late",
+    "window_s": 4.8,
+    "screener_defs": "6"
+   }
+  },
+  {
+   "id": "K35",
+   "drive_id": "drive-114099-2-5",
+   "game": 114099,
+   "universe_position": 192,
+   "repeat_of": null,
+   "start_frame": 52412,
+   "handler_index": 1,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": null,
+    "timing": null,
+    "window_s": 1.0,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K36",
+   "drive_id": "drive-191313-2-2",
+   "game": 191313,
+   "universe_position": 578,
+   "repeat_of": null,
+   "start_frame": 29407,
+   "handler_index": 1,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 2.92,
+    "timing": null,
+    "window_s": 3.72,
+    "screener_defs": "7"
+   }
+  },
+  {
+   "id": "K37",
+   "drive_id": "drive-114086-2-17",
+   "game": 114086,
+   "universe_position": 259,
+   "repeat_of": null,
+   "start_frame": 58768,
+   "handler_index": 3,
+   "handler_def_index": 9,
+   "v2": {
+    "status": "helper",
+    "defender_index": 6,
+    "entry_s": 2.16,
+    "key_s": null,
+    "timing": "on_time",
+    "window_s": 2.4,
+    "screener_defs": "5"
+   }
+  },
+  {
+   "id": "K38",
+   "drive_id": "drive-191313-4-7",
+   "game": 191313,
+   "universe_position": 614,
+   "repeat_of": null,
+   "start_frame": 115227,
+   "handler_index": 3,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "helper",
+    "defender_index": 8,
+    "entry_s": 1.24,
+    "key_s": 1.44,
+    "timing": "on_time",
+    "window_s": 1.72,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K39",
+   "drive_id": "drive-114234-2-8",
+   "game": 114234,
+   "universe_position": 80,
+   "repeat_of": "J14",
+   "start_frame": 48912,
+   "handler_index": 1,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "helper",
+    "defender_index": 8,
+    "entry_s": 1.32,
+    "key_s": null,
+    "timing": "on_time",
+    "window_s": 1.4,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K40",
+   "drive_id": "drive-114099-3-7",
+   "game": 114099,
+   "universe_position": 205,
+   "repeat_of": null,
+   "start_frame": 97902,
+   "handler_index": 4,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "helper",
+    "defender_index": 9,
+    "entry_s": 0.52,
+    "key_s": null,
+    "timing": "on_time",
+    "window_s": 1.8,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K41",
+   "drive_id": "drive-114243-3-14",
+   "game": 114243,
+   "universe_position": 40,
+   "repeat_of": null,
+   "start_frame": 107033,
+   "handler_index": 1,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "helper",
+    "defender_index": 5,
+    "entry_s": 1.6,
+    "key_s": 1.48,
+    "timing": "late",
+    "window_s": 3.0,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K42",
+   "drive_id": "drive-114086-2-1",
+   "game": 114086,
+   "universe_position": 243,
+   "repeat_of": null,
+   "start_frame": 33620,
+   "handler_index": 0,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "helper",
+    "defender_index": 7,
+    "entry_s": 2.28,
+    "key_s": 2.28,
+    "timing": "on_time",
+    "window_s": 2.72,
+    "screener_defs": "5"
+   }
+  },
+  {
+   "id": "K43",
+   "drive_id": "drive-178442-1-12",
+   "game": 178442,
+   "universe_position": 312,
+   "repeat_of": null,
+   "start_frame": 28545,
+   "handler_index": 0,
+   "handler_def_index": 8,
+   "v2": {
+    "status": "helper",
+    "defender_index": 7,
+    "entry_s": 1.6,
+    "key_s": 1.72,
+    "timing": "on_time",
+    "window_s": 1.8,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K44",
+   "drive_id": "drive-191313-2-10",
+   "game": 191313,
+   "universe_position": 586,
+   "repeat_of": null,
+   "start_frame": 38372,
+   "handler_index": 0,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "helper",
+    "defender_index": 8,
+    "entry_s": 1.56,
+    "key_s": null,
+    "timing": "on_time",
+    "window_s": 2.92,
+    "screener_defs": "7"
+   }
+  },
+  {
+   "id": "K45",
+   "drive_id": "drive-178442-2-9",
+   "game": 178442,
+   "universe_position": 325,
+   "repeat_of": null,
+   "start_frame": 54157,
+   "handler_index": 0,
+   "handler_def_index": 9,
+   "v2": {
+    "status": "helper",
+    "defender_index": 5,
+    "entry_s": 1.12,
+    "key_s": 1.72,
+    "timing": "on_time",
+    "window_s": 1.92,
+    "screener_defs": "9"
+   }
+  },
+  {
+   "id": "K46",
+   "drive_id": "drive-114243-1-8",
+   "game": 114243,
+   "universe_position": 7,
+   "repeat_of": "J06",
+   "start_frame": 18789,
+   "handler_index": 2,
+   "handler_def_index": 8,
+   "v2": {
+    "status": "helper",
+    "defender_index": 5,
+    "entry_s": 0.24,
+    "key_s": 0.0,
+    "timing": "late",
+    "window_s": 1.44,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K47",
+   "drive_id": "drive-184439-3-11",
+   "game": 184439,
+   "universe_position": 476,
+   "repeat_of": "J12",
+   "start_frame": 72839,
+   "handler_index": 0,
+   "handler_def_index": 5,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 1.84,
+    "timing": null,
+    "window_s": 2.72,
+    "screener_defs": "6"
+   }
+  },
+  {
+   "id": "K48",
+   "drive_id": "drive-114169-2-10",
+   "game": 114169,
+   "universe_position": 147,
+   "repeat_of": null,
+   "start_frame": 60485,
+   "handler_index": 0,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 2.32,
+    "timing": null,
+    "window_s": 2.6,
+    "screener_defs": "7"
+   }
+  },
+  {
+   "id": "K49",
+   "drive_id": "drive-114234-2-5",
+   "game": 114234,
+   "universe_position": 78,
+   "repeat_of": null,
+   "start_frame": 47187,
+   "handler_index": 1,
+   "handler_def_index": 6,
+   "v2": {
+    "status": "none",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 1.32,
+    "timing": null,
+    "window_s": 2.2,
+    "screener_defs": ""
+   }
+  },
+  {
+   "id": "K50",
+   "drive_id": "drive-114099-2-0",
+   "game": 114099,
+   "universe_position": 188,
+   "repeat_of": null,
+   "start_frame": 38549,
+   "handler_index": 3,
+   "handler_def_index": 7,
+   "v2": {
+    "status": "occupied",
+    "defender_index": null,
+    "entry_s": null,
+    "key_s": 1.4,
+    "timing": null,
+    "window_s": 2.12,
+    "screener_defs": ""
+   }
+  }
+ ]
+}
