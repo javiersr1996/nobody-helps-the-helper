@@ -33,6 +33,20 @@ uv run --extra figures python scripts/help_scenes.py   # the page's two drives (
 uv run --extra figures python scripts/help_figures.py --new   # the README's two figures
 ```
 
+### The helper measure against the coach's labels (needs the dataset)
+
+The rule is `scbasket.helper` (`coach_helper_table`). The labels, the samples and the keys are
+committed under `reports/`, so every score below is recomputed, not re-labelled.
+
+```bash
+uv run python scripts/label_agreement.py        # the rules it replaced, on the 40 round-1 labels
+uv run python scripts/coach_helper.py dev       # the grid and the frozen cell: 16 of 20
+uv run python scripts/coach_helper.py held_out  # the frozen cell, held out: 13 of 20 (always-none 11)
+uv run python scripts/coach_helper.py all       # the 618 drives: helper 364 (on time 194, late 170)
+uv run python scripts/label_round2.py sample    # round 2: the same 40 new drives and 10 repeats
+uv run python scripts/label_round2.py score     # once reports/label_coach2.json exists
+```
+
 ### The video (no dataset; Playwright's Chromium, ffmpeg and a GPU)
 
 ```bash
