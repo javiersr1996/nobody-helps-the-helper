@@ -1,0 +1,353 @@
+<title>¿Quién ayuda? Ronda 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: una pizarra de entrenador. La pista arriba, los controles de reproducción debajo, la etiqueta al final. */
+:root {
+  --bg: #eef0f2; --panel: #ffffff; --fg: #1a1f27; --muted: #5d6673; --line: #d5d9df;
+  --floor: #e7d8bd; --court: #ffffff; --paint: #d9c3a0;
+  --off: #c8462a; --def: #1f3a6b; --ball: #f08c00; --sel: #1e8a4c; --pale: 0.35;
+  --sans: "Barlow", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151a; --panel: #1b2027; --fg: #e8ebef; --muted: #9ba4b0; --line: #2d343e;
+  --floor: #3a3226; --court: #d8d2c4; --paint: #4a3e2d;
+  --off: #ef7a5a; --def: #8fb0ea; --ball: #ffb347; --sel: #5fd08f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151a; --panel: #1b2027; --fg: #e8ebef; --muted: #9ba4b0; --line: #2d343e;
+  --floor: #3a3226; --court: #d8d2c4; --paint: #4a3e2d;
+  --off: #ef7a5a; --def: #8fb0ea; --ball: #ffb347; --sel: #5fd08f; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.45 var(--sans); }
+main { max-width: 560px; margin: 0 auto; padding-block: 12px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 12px; }
+h1 { font-size: 1.35rem; margin: 0; line-height: 1.2; text-wrap: balance; }
+.intro { margin: 0; color: var(--muted); font-size: .95rem; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.drive-id { font: 600 1.1rem var(--mono); }
+.progress { font: .85rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+canvas#court { width: 100%; display: block; border-radius: 6px; background: var(--floor); touch-action: manipulation; }
+.phase { font: 500 .85rem var(--mono); color: var(--muted); min-height: 1.3em; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button { font: 600 1rem var(--sans); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; min-height: 44px; padding: 0 14px; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--sel); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--sel); box-shadow: inset 0 0 0 2px var(--sel); }
+button.def { min-width: 48px; color: var(--def); font-family: var(--mono); }
+button.def[aria-pressed="true"] { background: var(--sel); color: var(--panel); border-color: var(--sel); }
+.speed button { min-width: 56px; font-family: var(--mono); font-weight: 500; }
+input[type=range] { width: 100%; accent-color: var(--def); min-height: 32px; }
+.track { position: relative; height: 18px; }
+.mark { position: absolute; top: 0; transform: translateX(-50%); font: .72rem var(--mono); color: var(--muted); white-space: nowrap; }
+.mark::before { content: ""; display: block; width: 2px; height: 6px; margin: 0 auto 1px; background: var(--muted); }
+fieldset { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: 0; padding: 12px; display: grid; gap: 10px; }
+legend { font-weight: 700; padding: 0 6px; }
+textarea { width: 100%; box-sizing: border-box; font: 1rem var(--sans); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px; min-height: 2.6em; resize: vertical; }
+.saved { font: .85rem var(--mono); color: var(--muted); min-height: 1.2em; }
+.saved.ok { color: var(--sel); }
+.warn { background: var(--panel); border: 1px solid var(--off); border-radius: 8px; padding: 10px 12px; font-size: .92rem; }
+.chips { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.chip { min-height: 34px; padding: 0; font: 500 .8rem var(--mono); border-radius: 6px; }
+.chip.done { background: var(--sel); color: var(--panel); border-color: var(--sel); }
+.chip.cur { box-shadow: inset 0 0 0 2px var(--def); }
+.legend { font-size: .85rem; color: var(--muted); margin: 0; }
+.legend b.o { color: var(--off); } .legend b.d { color: var(--def); } .legend b.b { color: var(--ball); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<main>
+  <header>
+    <h1>¿Quién hace la ayuda?</h1>
+    <p class="intro">Cincuenta penetraciones elegidas al azar. Mira cada una y toca al defensor que ayuda, en la pista o en su número. Si nadie ayuda, pulsa "Nadie ayuda". Si la ayuda llega cuando el atacante ya ha pisado la zona, marca además "Llega tarde". No verás qué elige ninguna regla. Lo que marques se guarda solo.</p>
+  </header>
+
+  <div id="warn" class="warn" hidden></div>
+
+  <div class="top">
+    <span class="drive-id" id="driveId">K01</span>
+    <span class="progress" id="progress">0 de 50 etiquetadas</span>
+  </div>
+
+  <canvas id="court" aria-label="Vista cenital de la penetración: defensores numerados del 1 al 5"></canvas>
+  <p class="legend"><b class="o">Rojo</b>: ataque · <b class="d">azul con número</b>: defensa · <b class="b">punto naranja</b>: balón · pálido: jugador sin detectar en ese instante (posición estimada).</p>
+  <div class="phase" id="phase"></div>
+
+  <div>
+    <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Instante de la jugada">
+    <div class="track" id="track"></div>
+  </div>
+  <div class="row">
+    <button id="play" type="button">Reproducir</button>
+    <div class="row speed" role="group" aria-label="Velocidad">
+      <button type="button" data-speed="0.25">0,25x</button>
+      <button type="button" data-speed="0.5" aria-pressed="true">0,5x</button>
+      <button type="button" data-speed="1">1x</button>
+    </div>
+  </div>
+
+  <fieldset>
+    <legend>Tu etiqueta</legend>
+    <div class="row" id="defButtons" role="group" aria-label="Defensor que ayuda"></div>
+    <div class="row">
+      <button type="button" id="none">Nadie ayuda</button>
+      <button type="button" id="late" aria-pressed="false">Llega tarde</button>
+      <button type="button" id="doubt" aria-pressed="false">Dudosa</button>
+    </div>
+    <label for="note" class="legend">Nota (opcional): por qué, o qué hace su hombre</label>
+    <textarea id="note"></textarea>
+    <div class="saved" id="saved"></div>
+  </fieldset>
+
+  <div class="row">
+    <button type="button" id="prev">Anterior</button>
+    <button type="button" id="next">Siguiente</button>
+  </div>
+  <div class="chips" id="chips" aria-label="Ir a una jugada"></div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("court"), ctx = canvas.getContext("2d");
+  const W = 49.21, X0 = -45.93, VX0 = -47.8, X1 = 4.0, RIM_X = -40.76;
+  const LS_KEY = "quien_ayuda_labels_r2";
+  let data = null, labels = {}, db = null, cur = 0, f = 0, playing = false, speed = 0.5, last = 0;
+  let scale = 7, pad = 10, cssW = 360, cssH = 360;
+
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const fmt = (t) => t.toFixed(1).replace(".", ",");
+  const drive = () => data.drives[cur];
+  const tOf = (fr) => (fr - drive().drive_start_index) / drive().fps;
+
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) { return {}; } }
+  function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(labels)); } catch (e) {} }
+
+  // Court coordinates (ft): x along the court, attacked rim at x = RIM_X; +y is the attack's left.
+  // Screen: basket at the top, the attack's left on the screen's left.
+  const sx = (y) => pad + (W / 2 - y) * scale;
+  const sy = (x) => pad + (x - VX0) * scale;
+
+  function resize() {
+    cssW = canvas.parentElement.clientWidth;
+    scale = (cssW - 2 * pad) / W;
+    cssH = Math.round(2 * pad + (X1 - VX0) * scale);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+    canvas.style.height = cssH + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function poly(pts, close) {
+    ctx.beginPath();
+    pts.forEach(([x, y], k) => (k ? ctx.lineTo(sx(y), sy(x)) : ctx.moveTo(sx(y), sy(x))));
+    if (close) ctx.closePath();
+  }
+  function arcPts(cx, cy, r, a0, a1, n = 48) {
+    const out = [];
+    for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return out;
+  }
+
+  function drawCourt() {
+    ctx.fillStyle = css("--floor"); ctx.fillRect(0, 0, cssW, cssH);
+    const half = W / 2, keyHalf = 8.04, keyLen = 19.03;
+    ctx.fillStyle = css("--paint");
+    poly([[X0, keyHalf], [X0 + keyLen, keyHalf], [X0 + keyLen, -keyHalf], [X0, -keyHalf]], true); ctx.fill();
+    ctx.strokeStyle = css("--court"); ctx.lineWidth = 1.6;
+    poly([[X0, half], [0, half], [0, -half], [X0, -half]], true); ctx.stroke();
+    poly([[X0, keyHalf], [X0 + keyLen, keyHalf], [X0 + keyLen, -keyHalf], [X0, -keyHalf]], false); ctx.stroke();
+    poly(arcPts(X0 + keyLen, 0, 5.91, 0, 2 * Math.PI), true); ctx.stroke();
+    poly(arcPts(0, 0, 5.91, Math.PI / 2, 3 * Math.PI / 2), false); ctx.stroke();
+    const R3 = 22.15, side3 = 21.65, a3 = Math.asin(side3 / R3);
+    poly([[X0, side3], [RIM_X + Math.sqrt(R3 * R3 - side3 * side3), side3]], false); ctx.stroke();
+    poly([[X0, -side3], [RIM_X + Math.sqrt(R3 * R3 - side3 * side3), -side3]], false); ctx.stroke();
+    poly(arcPts(RIM_X, 0, R3, -a3, a3), false); ctx.stroke();
+    poly(arcPts(RIM_X, 0, 4.1, -Math.PI / 2, Math.PI / 2), false); ctx.stroke();
+    ctx.lineWidth = 2.4; poly([[X0 + 3.94, 2.95], [X0 + 3.94, -2.95]], false); ctx.stroke();
+    ctx.strokeStyle = css("--ball"); ctx.lineWidth = 2;
+    poly(arcPts(RIM_X, 0, 0.75, 0, 2 * Math.PI, 20), true); ctx.stroke();
+  }
+
+  function pos(fr, k) { return drive().players_xy[fr][k]; }
+
+  function draw() {
+    if (!data) return;
+    const d = drive(), fr = Math.min(d.n_frames - 1, Math.round(f));
+    drawCourt();
+    const r = Math.max(7, 1.25 * scale), pale = parseFloat(css("--pale")) || 0.35;
+    const lab = labels[d.id];
+    // Trails: the last 0.8 s of each player.
+    const back = Math.round(0.8 * d.fps);
+    for (let k = 0; k < 10; k++) {
+      const pts = [];
+      for (let g = Math.max(0, fr - back); g <= fr; g++) pts.push(pos(g, k));
+      ctx.globalAlpha = 0.35; ctx.strokeStyle = k < 5 ? css("--off") : css("--def"); ctx.lineWidth = 2;
+      poly(pts, false); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    for (let k = 0; k < 10; k++) {
+      const [x, y] = pos(fr, k), det = d.detected[fr][k], p = d.players[k];
+      const X = sx(y), Y = sy(x);
+      ctx.globalAlpha = det ? 1 : pale;
+      if (p.side === "defense") {
+        if (lab && lab.helper === k) {
+          ctx.strokeStyle = css("--sel"); ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(X, Y, r + 5, 0, 2 * Math.PI); ctx.stroke();
+        }
+        ctx.fillStyle = css("--def"); ctx.beginPath(); ctx.arc(X, Y, r, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = css("--panel"); ctx.font = `700 ${Math.round(r * 1.25)}px Barlow, system-ui, sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(k - 4), X, Y + 1);
+      } else {
+        ctx.fillStyle = css("--off"); ctx.beginPath(); ctx.arc(X, Y, r * 0.85, 0, 2 * Math.PI); ctx.fill();
+        if (p.handler) { ctx.strokeStyle = css("--fg"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, r * 0.85 + 2.5, 0, 2 * Math.PI); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+    const b = d.ball_xy[fr];
+    if (b) { ctx.fillStyle = css("--ball"); ctx.beginPath(); ctx.arc(sx(b[1]), sy(b[0]), Math.max(4, 0.6 * scale), 0, 2 * Math.PI); ctx.fill(); }
+    const t = tOf(fr);
+    let ph = t < 0 ? "antes de la penetración" : "penetración";
+    if (d.pass_index !== null && fr >= d.pass_index) ph = "después del pase";
+    if (d.shot_index !== null && fr >= d.shot_index) ph = "tiro";
+    $("phase").textContent = `${t < 0 ? "−" : ""}${fmt(Math.abs(t))} s · ${ph}`;
+    $("scrub").value = String(fr);
+  }
+
+  function buildTrack() {
+    const d = drive(), n = d.n_frames - 1, tr = $("track");
+    tr.textContent = "";
+    const add = (fr, txt) => { if (fr === null || fr === undefined) return; const m = document.createElement("span");
+      m.className = "mark"; m.style.left = (100 * fr / n) + "%"; m.textContent = txt; tr.appendChild(m); };
+    add(d.drive_start_index, "inicio");
+    add(d.pass_index, "pase");
+    add(d.shot_index, "tiro");
+    $("scrub").max = String(n);
+  }
+
+  function renderLabelUI() {
+    const d = drive(), lab = labels[d.id] || {};
+    $("driveId").textContent = d.id;
+    document.querySelectorAll("button.def").forEach((bt) => bt.setAttribute("aria-pressed", String(lab.helper === Number(bt.dataset.k))));
+    $("none").setAttribute("aria-pressed", String(lab.helper === "none"));
+    $("doubt").setAttribute("aria-pressed", String(!!lab.doubtful));
+    $("late").setAttribute("aria-pressed", String(!!lab.late));
+    $("late").disabled = typeof lab.helper !== "number";
+    $("note").value = lab.note || "";
+    const done = Object.keys(labels).filter((id) => labels[id] && labels[id].helper !== undefined).length;
+    $("progress").textContent = `${done} de ${data.drives.length} etiquetadas`;
+    document.querySelectorAll(".chip").forEach((c, k) => {
+      const l = labels[data.drives[k].id];
+      c.classList.toggle("done", !!(l && l.helper !== undefined)); c.classList.toggle("cur", k === cur);
+    });
+    $("prev").disabled = cur === 0; $("next").disabled = cur === data.drives.length - 1;
+  }
+
+  let saving = Promise.resolve();
+  function store(patch) {
+    const d = drive(), prev = labels[d.id] || {};
+    const lab = Object.assign({}, prev, patch, { drive: d.id, updated_at: new Date().toISOString() });
+    labels[d.id] = lab; saveLocal(); renderLabelUI(); draw();
+    if (lab.helper === undefined) { $("saved").textContent = "Elige un defensor o \"Nadie ayuda\"."; $("saved").className = "saved"; return; }
+    if (!db) { $("saved").textContent = "Guardado solo en este navegador."; $("saved").className = "saved"; return; }
+    $("saved").textContent = "Guardando…"; $("saved").className = "saved";
+    const body = { helper: lab.helper, defender_no: lab.helper === "none" ? null : lab.helper - 4,
+      late: !!lab.late, doubtful: !!lab.doubtful, note: lab.note || "", updated_at: lab.updated_at };
+    saving = saving.then(() => db.collection("labels2").doc(d.id).set(body)).then(() => {
+      $("saved").textContent = `Guardado: ${body.helper === "none" ? "nadie ayuda" : "defensor " + body.defender_no}${body.late ? ", llega tarde" : ""}${body.doubtful ? " (dudosa)" : ""}.`;
+      $("saved").className = "saved ok";
+    }).catch((e) => { $("saved").textContent = "No se pudo guardar en el servidor; queda en este navegador. " + (e && e.code ? "(" + e.code + ")" : ""); $("saved").className = "saved"; });
+  }
+
+  function chooseHelper(k) { store({ helper: k }); }
+
+  function goto(k) {
+    cur = Math.max(0, Math.min(data.drives.length - 1, k)); f = 0; buildTrack(); renderLabelUI();
+    $("saved").textContent = ""; play(true);
+  }
+
+  function play(on) {
+    playing = on;
+    if (on && f >= drive().n_frames - 1) f = 0;
+    $("play").textContent = playing ? "Pausa" : "Reproducir";
+    last = performance.now();
+    if (playing) requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (!playing) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    f += dt * drive().fps * speed;
+    if (f >= drive().n_frames - 1) { f = drive().n_frames - 1; draw(); play(false); return; }
+    draw(); requestAnimationFrame(tick);
+  }
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (!data) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left, py = ev.clientY - rect.top, fr = Math.round(f);
+    let best = -1, bestD = Infinity;
+    for (let k = 5; k < 10; k++) {
+      const [x, y] = pos(fr, k), dd = Math.hypot(sx(y) - px, sy(x) - py);
+      if (dd < bestD) { bestD = dd; best = k; }
+    }
+    if (best >= 0 && bestD <= Math.max(26, 2.2 * scale)) chooseHelper(best);
+  });
+
+  $("scrub").addEventListener("input", (e) => { play(false); f = Number(e.target.value); draw(); });
+  $("play").addEventListener("click", () => play(!playing));
+  document.querySelectorAll(".speed button").forEach((bt) => bt.addEventListener("click", () => {
+    speed = Number(bt.dataset.speed);
+    document.querySelectorAll(".speed button").forEach((o) => o.setAttribute("aria-pressed", String(o === bt)));
+  }));
+  $("none").addEventListener("click", () => store({ helper: "none", late: false }));
+  $("late").addEventListener("click", () => store({ late: !(labels[drive().id] || {}).late }));
+  $("doubt").addEventListener("click", () => store({ doubtful: !(labels[drive().id] || {}).doubtful }));
+  $("note").addEventListener("change", (e) => store({ note: e.target.value.slice(0, 500) }));
+  $("prev").addEventListener("click", () => goto(cur - 1));
+  $("next").addEventListener("click", () => goto(cur + 1));
+  window.addEventListener("resize", resize);
+
+  function showWarn(msg) { $("warn").textContent = msg; $("warn").hidden = false; }
+
+  async function start() {
+    labels = loadLocal();
+    try {
+      const res = await fetch("label_sample2.json");
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+    } catch (e) { showWarn("No se pudieron cargar las jugadas. Recarga la página."); return; }
+    const defs = $("defButtons");
+    for (let k = 5; k < 10; k++) {
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "def"; bt.dataset.k = String(k);
+      bt.textContent = String(k - 4); bt.setAttribute("aria-label", "Defensor " + (k - 4));
+      bt.addEventListener("click", () => chooseHelper(k)); defs.appendChild(bt);
+    }
+    const chips = $("chips");
+    data.drives.forEach((d, k) => { const c = document.createElement("button"); c.type = "button"; c.className = "chip";
+      c.textContent = d.id.slice(1); c.setAttribute("aria-label", "Jugada " + d.id); c.addEventListener("click", () => goto(k)); chips.appendChild(c); });
+    const firstOpen = data.drives.findIndex((d) => !(labels[d.id] && labels[d.id].helper !== undefined));
+    cur = firstOpen < 0 ? 0 : firstOpen;
+    resize(); buildTrack(); renderLabelUI(); play(true);
+
+    const timer = setTimeout(() => { if (!db) showWarn("El guardado en el servidor no responde: lo que marques queda en este navegador."); }, 10000);
+    try {
+      const got = window.claude && window.claude.use ? await window.claude.use("db") : null;
+      clearTimeout(timer);
+      if (!got) { showWarn("Sin guardado en el servidor (¿sesión de claude.ai cerrada?): lo que marques queda en este navegador."); return; }
+      db = got;
+      const snap = await db.collection("labels2").get();
+      snap.docs.forEach((doc) => { const v = doc.data(); if (v) labels[doc.id] = Object.assign({}, labels[doc.id] || {}, v); });
+      saveLocal(); renderLabelUI(); draw();
+      // Push anything labelled offline before the server answered.
+      Object.keys(labels).forEach((id) => {
+        const l = labels[id]; if (!l || l.helper === undefined) return;
+        if (snap.docs.some((doc) => doc.id === id)) return;
+        db.collection("labels2").doc(id).set({ helper: l.helper, defender_no: l.helper === "none" ? null : l.helper - 4,
+          late: !!l.late, doubtful: !!l.doubtful, note: l.note || "", updated_at: l.updated_at || new Date().toISOString() }).catch(() => {});
+      });
+    } catch (e) { clearTimeout(timer); showWarn("El guardado en el servidor falló: lo que marques queda en este navegador."); }
+  }
+  start();
+})();
+</script>
