@@ -38,6 +38,7 @@ file, before any round-2 label exists.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 from pathlib import Path
@@ -164,12 +165,15 @@ def run_score(out: Path) -> None:
     coach = {j: coach_pick(labels[j]) for j in key}
     picks = {j: key[j]["v2"]["defender_index"] for j in key}
     rng = np.random.default_rng(SEED)
+    rows = []
     print(f"v2 on the {len(new)} new drives of round 2")
     for tag in ("with_doubtful", "without_doubtful"):
         ids = [j for j in new if tag == "with_doubtful" or not labels[j]["doubtful"]]
         s = score(picks, coach, ids)
         print(_line(tag, s, *permutation(picks, coach, ids, rng, s["exact"])))
         c = cut(picks, coach, ids)
+        rows.append({"sample": tag, "n": s["n"], "exact": s["exact"], "always_none": s["n_none"],
+                     "wins": c["wins"], "losses": c["losses"], "p": c["p"]})
         print(f"  {'':18s} against always none: wins {c['wins']}, losses {c['losses']}, "
               f"one-sided sign test p {c['p']:.3f}"
               + (f" -> {'CLEARLY BEATS' if c['clearly'] else 'DOES NOT clearly beat'} it "
@@ -191,6 +195,13 @@ def run_score(out: Path) -> None:
           + (", ".join(f"{j} ({key[j]['repeat_of']}: {then[j] or 'none'} then, "
                        f"{coach[j] or 'none'} now)" for j in reps if then[j] != coach[j])
              or "none"))
+    rows.append({"sample": "repeats", "n": len(reps),
+                 "exact": sum(then[j] == coach[j] for j in reps), "always_none": "",
+                 "wins": "", "losses": "", "p": ""})
+    with (out / "label_round2_scores.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
 
 
 def main() -> int:

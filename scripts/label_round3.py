@@ -51,6 +51,12 @@ fixed in the commit that adds this file, before any round-3 label exists.
   frame. One-sided exact sign test (positive), SEES if p < ALPHA. The same at 1.0, 1.5 and 2.0 s,
   reported. A second helper who is the handler's matchup is counted apart.
 - Nothing here is tuned after the labels; a review after the score fixes words, never scores.
+
+ADDED AFTER THE ONE SCORE (2026-12-14, after 85a67c3; NOT pre-registered, said as such): the row
+`exploratory_top_rotator_clip_end`. On every drive where he names a second helper (the handler's
+matchup included) and the man left exists, is his second helper the defender (any but the helper)
+with the largest rotation at the clip's last frame? k of n, against about 1 in 4 by chance. It
+adds a row and changes no other.
 """
 
 from __future__ import annotations
@@ -269,6 +275,20 @@ def scores(key: dict, labels: dict) -> list[dict]:
     out.append({"test": "second_is_handler_matchup", "sample": "with_doubtful",
                 "k1": matchup_seconds, "n1": sum(r["has_second"] for r in rows), "k2": "",
                 "n2": "", "p": "", "reading": "reported"})
+    hit = n = 0
+    for r in rows:
+        kd = r["kd"]
+        if r["second"] is None or kd["man_left_index"] is None:
+            continue
+        vals = {int(i): v["clip_end"] for i, v in kd["rotation"].items()
+                if v["clip_end"] is not None}
+        if r["second"] not in vals or len(vals) < 2:
+            continue
+        n += 1
+        hit += max(vals, key=vals.get) == r["second"]
+    out.append({"test": "exploratory_top_rotator_clip_end", "sample": "with_doubtful",
+                "k1": hit, "n1": n, "k2": "", "n2": "", "p": "",
+                "reading": "exploratory, added after the score"})
     return out
 
 

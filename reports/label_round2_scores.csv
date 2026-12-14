@@ -1,0 +1,4 @@
+sample,n,exact,always_none,wins,losses,p
+with_doubtful,40,20,17,10,7,0.3145294189453125
+without_doubtful,35,19,17,9,7,0.4018096923828125
+repeats,10,6,,,,

@@ -10,3 +10,4 @@ tracking_sees_second_1.0s,with_doubtful,3,6,3,,0.65625,reported
 tracking_sees_second_1.5s,with_doubtful,4,6,2,,0.34375,reported
 tracking_sees_second_2.0s,with_doubtful,2,5,3,,0.8125,reported
 second_is_handler_matchup,with_doubtful,7,14,,,,reported
+exploratory_top_rotator_clip_end,with_doubtful,8,13,,,,"exploratory, added after the score"
