@@ -56,7 +56,21 @@ ADDED AFTER THE ONE SCORE (2026-12-14, after 85a67c3; NOT pre-registered, said a
 `exploratory_top_rotator_clip_end`. On every drive where he names a second helper (the handler's
 matchup included) and the man left exists, is his second helper the defender (any but the helper)
 with the largest rotation at the clip's last frame? k of n, against about 1 in 4 by chance. It
-adds a row and changes no other.
+adds a row and changes no other. (The audit of 2026-12-14 showed "1 in 4" is the wrong chance:
+the handler's matchup is the top rotator in 16 of 37 drives whatever the label.)
+
+ADDED AFTER THE ONE SCORE, from the audit (2026-12-14; NOT pre-registered, said as such): four
+rows `after_score_*`, measures that read positions only (the page file), never his eye. Round 4
+(`label_round4.py`) fixes the same four before its labels.
+- `position_type`: the helper is the off-ball defender (not the handler's matchup) nearest the
+  rim at the drive's start, the last man by position; second-help share for those against the
+  rest, one-sided Fisher.
+- `third_defender`: the primary with only the second helpers who are not the handler's matchup.
+- `back_by_position`: at the clip's last frame the helper is the defender nearest the man left;
+  share after "corta" against after "last", one-sided Fisher.
+- `cover_gap_auc`: at the clip's last frame, the helper's distance to the man left minus the
+  nearest other defender's; drives with a second helper against without, AUC and one-sided
+  permutation p (PERMUTATIONS draws, seed SEED).
 """
 
 from __future__ import annotations
@@ -88,6 +102,8 @@ POST = int(0.4 * FPS)
 CAP = int(7.0 * FPS)
 HORIZONS = {"1.0s": 25, "1.5s": 38, "2.0s": 50}
 TYPES = ("corta", "last", "otra")
+PERMUTATIONS = 20000
+DEFENDERS = range(N_SIDE, 2 * N_SIDE)
 
 
 def select(key1: dict, labels1: dict, key2: dict, labels2: dict) -> list[dict]:
@@ -225,8 +241,87 @@ def share(rows: list[dict], field: str) -> tuple[int, int]:
     return sum(bool(r[field]) for r in rows), len(rows)
 
 
-def scores(key: dict, labels: dict) -> list[dict]:
-    """Every score of the module docstring, one dict per line of the report."""
+def _dist(p: list[float], q: list[float]) -> float:
+    return math.hypot(p[0] - q[0], p[1] - q[1])
+
+
+def last_by_position(drive: dict, handler_def: int) -> int:
+    """Page index of the off-ball defender (not the handler's matchup) nearest the rim at the
+    drive's start: the last man by position."""
+    f, rim = drive["players_xy"][drive["drive_start_index"]], META["attacked_rim_xy"]
+    return min((j for j in DEFENDERS if j != handler_def), key=lambda j: _dist(f[j], rim))
+
+
+def nearest_to(drive: dict, attacker: int) -> int:
+    """Page index of the defender nearest `attacker` at the clip's last frame."""
+    f = drive["players_xy"][-1]
+    return min(DEFENDERS, key=lambda j: _dist(f[j], f[attacker]))
+
+
+def cover_gap(drive: dict, helper: int, left: int) -> float:
+    """At the clip's last frame, the helper's distance to the man left minus the nearest other
+    defender's (ft): positive when somebody else is closer to him."""
+    f = drive["players_xy"][-1]
+    others = min(_dist(f[j], f[left]) for j in DEFENDERS if j != helper)
+    return _dist(f[helper], f[left]) - others
+
+
+def auc_greater(pos: list[float], neg: list[float], seed: int = SEED,
+                n_perm: int = PERMUTATIONS) -> tuple[float, float]:
+    """AUC of `pos` over `neg` (ties count half) and its one-sided permutation p."""
+    def auc(a: np.ndarray, b: np.ndarray) -> float:
+        diff = a[:, None] - b[None, :]
+        return float(((diff > 0) + 0.5 * (diff == 0)).mean())
+    a, b = np.asarray(pos, float), np.asarray(neg, float)
+    if not len(a) or not len(b):
+        return math.nan, 1.0
+    obs, both, rng = auc(a, b), np.concatenate([a, b]), np.random.default_rng(seed)
+    hits = 0
+    for _ in range(n_perm):
+        p = rng.permutation(both)
+        hits += auc(p[:len(a)], p[len(a):]) >= obs - 1e-12
+    return obs, (hits + 1) / (n_perm + 1)
+
+
+def position_rows(rows: list[dict], page: dict, prefix: str, reading: str) -> list[dict]:
+    """The four position-only measures (docstring), on `rows` with `helper`, `left` (or None),
+    `type`, `second` and the handler's matchup `hdef`."""
+    drv = {d["id"]: d for d in page["drives"]}
+    out = []
+    pos = [r for r in rows if last_by_position(drv[r["id"]], r["hdef"]) == r["helper"]]
+    rest = [r for r in rows if r not in pos]
+    (a, n1), (c, n2) = share(pos, "has_second"), share(rest, "has_second")
+    out.append({"test": f"{prefix}position_type", "sample": "with_doubtful", "k1": a, "n1": n1,
+                "k2": c, "n2": n2, "p": fisher_greater(a, n1 - a, c, n2 - c),
+                "reading": reading})
+    by = {t: [r for r in rows if r["type"] == t] for t in TYPES}
+    third = {t: sum(r["second"] is not None and r["second"] != r["hdef"] for r in by[t])
+             for t in TYPES}
+    nl, nc = len(by["last"]), len(by["corta"])
+    out.append({"test": f"{prefix}third_defender", "sample": "with_doubtful",
+                "k1": third["last"], "n1": nl, "k2": third["corta"], "n2": nc,
+                "p": fisher_greater(third["last"], nl - third["last"],
+                                    third["corta"], nc - third["corta"]), "reading": reading})
+    near = {t: [nearest_to(drv[r["id"]], r["left"]) == r["helper"] for r in by[t]
+                if r["left"] is not None] for t in TYPES}
+    bc, bl = sum(near["corta"]), sum(near["last"])
+    out.append({"test": f"{prefix}back_by_position", "sample": "with_doubtful", "k1": bc,
+                "n1": len(near["corta"]), "k2": bl, "n2": len(near["last"]),
+                "p": fisher_greater(bc, len(near["corta"]) - bc, bl, len(near["last"]) - bl),
+                "reading": reading})
+    gaps = [(r["second"] is not None, cover_gap(drv[r["id"]], r["helper"], r["left"]))
+            for r in rows if r["left"] is not None]
+    yes, no = [g for s, g in gaps if s], [g for s, g in gaps if not s]
+    auc, p = auc_greater(yes, no)
+    out.append({"test": f"{prefix}cover_gap_auc", "sample": "with_doubtful",
+                "k1": round(auc, 3), "n1": len(yes), "k2": "", "n2": len(no), "p": p,
+                "reading": reading})
+    return out
+
+
+def scores(key: dict, labels: dict, page: dict | None = None) -> list[dict]:
+    """Every score of the module docstring, one dict per line of the report; the
+    `after_score_*` rows only when the page file is given."""
     rows = []
     for d in key["drives"]:
         lab = labels[d["id"]]
@@ -289,7 +384,27 @@ def scores(key: dict, labels: dict) -> list[dict]:
     out.append({"test": "exploratory_top_rotator_clip_end", "sample": "with_doubtful",
                 "k1": hit, "n1": n, "k2": "", "n2": "", "p": "",
                 "reading": "exploratory, added after the score"})
+    if page is not None:
+        pos_rows = [{**r, "helper": r["kd"]["helper_index"], "left": r["kd"]["man_left_index"],
+                     "hdef": r["kd"]["handler_def_index"]} for r in rows]
+        out += position_rows(pos_rows, page, "after_score_", "after the score (audit)")
     return out
+
+
+def print_rows(res: list[dict]) -> None:
+    def pct(k: object, n: object) -> str:
+        if n in ("", 0) or not isinstance(n, int):
+            return f"{k}" if k != "" else ""
+        lo, hi = wilson(int(k), n)
+        return f"{k}/{n} [{100 * lo:.0f},{100 * hi:.0f}]"
+    for r in res:
+        p = "" if r["p"] == "" else f"p {r['p']:.3f}"
+        if r["test"].endswith("_auc"):
+            cells = f"AUC {r['k1']:.2f}, n {r['n1']} vs {r['n2']}"
+            print(f"{r['test']:40s} {r['sample']:16s} {cells:33s} {p:8s} {r['reading']}")
+            continue
+        print(f"{r['test']:40s} {r['sample']:16s} {pct(r['k1'], r['n1']):16s} "
+              f"{pct(r['k2'], r['n2']):16s} {p:8s} {r['reading']}")
 
 
 def run_score(out: Path) -> None:
@@ -298,18 +413,11 @@ def run_score(out: Path) -> None:
     missing = sorted({d["id"] for d in key["drives"]} - set(labels))
     if missing:
         raise SystemExit(f"no label for {', '.join(missing)}")
-    res = scores(key, labels)
-    for r in res:
-        def pct(k: object, n: object) -> str:
-            if n in ("", 0) or not isinstance(n, int):
-                return f"{k}" if k != "" else ""
-            lo, hi = wilson(int(k), n)
-            return f"{k}/{n} [{100 * lo:.0f},{100 * hi:.0f}]"
-        p = "" if r["p"] == "" else f"p {r['p']:.3f}"
-        print(f"{r['test']:32s} {r['sample']:16s} {pct(r['k1'], r['n1']):16s} "
-              f"{pct(r['k2'], r['n2']):16s} {p:8s} {r['reading']}")
+    page = json.loads((out / "label_sample3.json").read_text(encoding="utf-8"))
+    res = scores(key, labels, page)
+    print_rows(res)
     with (out / "label_round3_scores.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(res[0]))
+        w = csv.DictWriter(f, fieldnames=list(res[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(res)
 

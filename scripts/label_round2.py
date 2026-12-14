@@ -199,7 +199,7 @@ def run_score(out: Path) -> None:
                  "exact": sum(then[j] == coach[j] for j in reps), "always_none": "",
                  "wins": "", "losses": "", "p": ""})
     with (out / "label_round2_scores.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 
