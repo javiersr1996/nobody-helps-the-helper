@@ -67,7 +67,9 @@ SCRIPT = ROOT / "tasks" / "video_script_wind.md"
 SCENES_JSON = REPORTS / "help_scenes.json"
 SUMMARY = REPORTS / "near_help_effect_summary.csv"
 CHAIN_PNG = REPORTS / "figures" / "help_chain_links.png"
-README = ROOT / "README.md"
+# The film of 2026-11-02 ("What does a help take away?") speaks the README of that day, kept
+# verbatim since the README moved to the second help (2026-12-14).
+README = ROOT / "docs" / "archive" / "README_what_does_a_help_take_away.md"
 MP4_NAME, LOG_NAME, SHEET_NAME = "nobody_helps_the_helper.mp4", "wind_film_log.json", "wind_cues.jpg"
 FPS = 25
 W, H = 1920, 1080

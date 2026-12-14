@@ -1,55 +1,55 @@
-# What does a help take away?
+# Who helps the helper?
 
-When a drive beats its defender, the off-ball defender nearest the ball can step in. Coaches expect that help to take away the easy shot and make the attack work for the next one: more passes, more seconds off the clock, a worse shot. We fixed that expectation in git before computing it (`63ffcb2`) and measured it on ten SkillCorner games of the Liga ACB: 246 drives where the near helper steps in and does not go back, against 199 where he stays home. The help takes away the rim: 33 % of those drives end at the basket, against 44 % (CI -17 to -4 points). It adds a pass in about one drive in five (+0.19, CI +0.05 to +0.33; 8 of 10 games). It does not take away time: on the 213 and 169 drives with a shot, it comes 3.47 s after the drive starts in both groups (CI -0.46 to +0.38). And it does not take away value: 0.77 expected points per drive against 0.76 (CI -0.06 to +0.09), the provider's shot score checked as a make probability. The rim attempt turns into a three, and the drive is worth the same.
+When a defender steps out to stop a drive, he leaves his own man. Who covers that man? Coaches call it helping the helper, and teach it. I am a basketball coach, and I labelled it blind on SkillCorner's open tracking of ten Liga ACB games, with my expectation written in git before the first label (`aaa65d1`): a short help shows and goes back, so nobody needs to help the helper; the last man's help leaves the basket, so somebody rotates. That is what I saw. After the last man's help, somebody helped the helper in **11 of 15** drives; after a short help, in **2 of 18** (one-sided Fisher exact test, p 0.0004), and in 8 of those 18 the helper went back to his man. Half the second helps, 7 of 14, came from the beaten defender, the driver's own man. The drives that break the rule are the ones to watch: 4 times in 15 the last man helps and nobody rotates. One labeller, who knew what he expected, so the next step is a second coach, blind.
 
-A PySport x SkillCorner Analytics Cup 2.0 entry. The page: [javiersr1996.github.io/nobody-helps-the-helper](https://javiersr1996.github.io/nobody-helps-the-helper/).
+A PySport x SkillCorner Analytics Cup 2.0 entry.
+<!-- VIDEO: the YouTube link goes here once it is uploaded. -->
 
-## How it is measured
+## Why my eye and not a rule
 
-The help: the off-ball defender nearest the ball moves at least 2 ft toward the handler within 1.0 s and, at 2.0 s, stands more than 1 ft farther from where his man started than at the start: **246 of 618** drives. The reference: he moves less than 1 ft toward the handler (199 drives).
+The open data has every player's position and the provider's events (drives, picks, passes), but no help. I wrote rules to find the first helper and checked them against my blind labels. None written before the labels beats "nobody ever helps": that answer matches me on 21 of 40 drives, the best rule on 20. A rule written on my definition matched me on 16 of the 20 drives it was written on, and on 13 of 20 it was not (11 for "nobody ever helps"). Frozen again in git (`7907bfc`), it matched me on 20 of 40 fresh drives, against 17: not clearly better, by the sign test I fixed before labelling (p 0.315). And on 10 drives I labelled twice, blind, I gave the same answer 6 times. So the ground truth here is my eye, not a rule.
 
-From the drive's start to the first shot of the same chance: the passes (to the chance's end without one), the seconds, and the shot clock at the shot, three measures fixed in git, with the coach's expected direction, before computing. Each reads SUPPORTS if its 95 % interval (games resampled) excludes 0 the expected way, AGAINST if the other way, OPEN otherwise. The rim, the three, the score and the points were seen in an earlier probe: reported, not read.
+## How it was labelled
 
-Expected points, secondary: the provider's 0-100 shot score / 100 times the shot's value, 0 without a shot; 3 drives with an unscored shot left out. Undocumented as a make probability, it reads as one on 1,433 scored shots: 0.432 predicted against 0.417 made, slope 1.00 (`reports/shot_quality_calibration.csv`).
+Three rounds, on a page that shows positions only and nothing from any rule (`scripts/label_page*.html`); every sample, key and test went into git before the labels. Rounds 1 and 2: who helps, on 80 drives. Round 3 (`scripts/label_round3.py`, fixed in `aaa65d1`): the 38 drives where I had named the helper, leaving out 3 where I named another man when I labelled them twice and 1 where the helper was the driver's own defender. Each clip runs to the first shot or 2.0 s after the first pass. For each drive I marked the type of help, short (the nearest defender) or the last man's (the one guarding the basket); who covers the man the helper left, or nobody; and whether the helper goes back to his man. My definitions: to help is to step out to stop the drive; defending a screen is not a help, and sinking in drop or flat pick coverage is not a second help.
 
-## The result
+![Figure 1: second help and recovery by type of help](reports/figures/second_help_bars.png)
 
-![Figure 1: the coach's chain](reports/figures/help_chain_links.png)
+*Figure 1. Round 3: one coach's labels on 38 drives, with 95 % Wilson intervals.*
 
-*Figure 1. The coach's chain: near help minus stays home.*
+## Does tracking see it?
 
-The help takes the rim (seen before) and adds a pass, and no link after that holds: passes read SUPPORTS (0.68 against 0.49), seconds OPEN, and the shot clock OPEN, the wrong way inside noise (8.8 against 8.4 s left, +0.41, CI -0.25 to +1.27). The first shot is a three in 25 % against 13 % (CI +6 to +19 points).
+For every defender but the helper: how far he moves toward the man left (his displacement projected toward where the man left ends up), minus the same toward the other off-ball attackers. It was computed and committed before the labels. The test fixed before labelling compares the second helper I named, when he is not the driver's own defender, with his teammates at the clip's end: only 6 drives qualify, 5 go the right way (sign test p 0.11), so it stays open. Looking after the score, not fixed before: the defender who moves most toward the man left is the one I named in 8 of 13 drives, where chance gives about 1 in 4.
 
-## Why: who helps the helper?
+![Figure 2: one drive](reports/figures/second_help_one_drive.png)
 
-The help leaves a man: the attacker the helper guarded at the start. For each of the other three defenders, his move toward the man left minus toward the other off-ball attackers reads **-0.22 ft** at 1.5 s (CI -0.58 to +0.13): none of them, on average, moves toward the man left more than toward the others. The data rule out more than **+0.13 ft**, about a tenth of one rotation (**+1.35 ft**, one moving as far as his helper stepped). And the man left is no more open: at 1.5 s his nearest defender is +0.46 ft farther than in the reference (CI -0.13 to +1.06), though he started closer and gains +0.82 ft more (CI +0.19 to +1.46); that defender is the helper himself in 56 % (70 % when he stays home). Coaches teach the cover on the pass, which starts within 1.5 s in only **28 of 246** drives, too few to measure. The first shot's nearest defender stands 3.91 against 3.65 ft (+0.26, CI -0.23 to +0.79; 212 and 167 shots), seen before, not read.
-
-![Figure 2: one drive](reports/figures/help_one_drive_kickout_three.png)
-
-*Figure 2. One drive, by rule: the first help, in game order, whose first shot is a three after a kick-out. Its helper is the shooter's nearest defender, 3.6 ft away. Not the rule.*
-
-## How solid it is
-
-Fixed before computing (`63ffcb2`) is not a strict pre-registration: the earlier probe used the same data. Resampling drives gives the same readings. Per game, passes go the expected way in 8 of 10, seconds in 3, the shot clock in 4. By terciles of the drive's depth, the point estimates put the rim down and the three up in all three, seconds and shot clock flat: strata chosen after, not read. An association, not a shown effect: committed drives also go deeper over the same 1.5 s (the handler gets 13.6 ft closer to the hoop, against 12.0). The why was seen before it was claimed, and narrowed to near help after seeing long help; its interval holds 0 in all **48** threshold combinations (CI tops +0.08 to +0.35), each game left out and games resampled (CI -0.51 to +0.11).
+*Figure 2. One drive, chosen by rule: the first last-man help, in label order, whose second helper is the driver's own defender.*
 
 ## Limits
 
-- Long help (the defender farthest from the ball jumps into the drive's path): 7 of 618 drives, too few to tell.
-- The man left is the provider's matchup; a hidden Markov model after Franks et al. (2015) agrees in **79 %** of these drives (the nearest attacker alone: 84 %), and where they agree the absence holds.
-- The frame mirrors by the handler's lateral motion; the provider's direction agrees on 67 % (left) and 72 % (right).
+- One labeller, who knew his expectation and marked the type of help and the second help together. A coach blind to the expectation is the next test.
+- 38 drives from 9 of the 10 games: the intervals are wide.
+- The man left is the attacker the provider's matchup gives the helper at the drive's start.
+- Some positions are extrapolated by the provider; the labelling page draws them pale.
+- Earlier work here measured the second help on a rule's helper that did not match my definition; it stays as history (`tasks/archive/`), not as a claim.
 
-## What ships
+## Use it on your team
 
-The claim: `scripts/near_help_effect.py` and `scripts/shot_quality_calibration.py`; the why: `wind` and `rotation`; both on `help_kinds`. `docs/bounce/` is an earlier rebound study. `scripts/check_readme.py` recomputes every number here.
+- `scripts/label_round3.py sample` draws the drives and the tracking measure; `scripts/label_page3.html` labels them; `score` runs the tests on your labels.
+- The first-help rule is `scbasket.helper.coach_helper_table`; the rotation measure is `rotation` in `scripts/label_round3.py`.
+- My labels and the keys: `reports/label_coach*.json`, `reports/label_sample*_key.json`.
 
 ## Run it
 
 ```bash
 uv sync --extra dev
 uv run pytest -q
+uv run python scripts/label_round3.py score
+uv run python scripts/label_round2.py score
+uv run python scripts/check_readme.py
 ```
 
-All commands: [docs/RUN.md](docs/RUN.md).
+The first two scores read the committed labels and rewrite `reports/label_round*_scores.csv` unchanged; the last recomputes every number in this README. From the raw data: [docs/RUN.md](docs/RUN.md).
 
 ## Licence
 

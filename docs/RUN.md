@@ -47,6 +47,18 @@ uv run python scripts/label_round2.py sample    # round 2: the same 40 new drive
 uv run python scripts/label_round2.py score     # once reports/label_coach2.json exists
 ```
 
+### The second help, round 3: the README's claim since 2026-12-14
+
+`sample` needs the dataset (the clips and the tracking measure); `score` and the figures read
+only committed files.
+
+```bash
+uv run python scripts/label_round3.py sample    # the 38 drives, their clips and the rotation key
+uv run python scripts/label_round3.py score     # the claim, from reports/label_coach3.json
+uv run --extra figures python scripts/second_help_figures.py   # the README's two figures
+uv run python scripts/check_readme.py
+```
+
 ### The video (no dataset; Playwright's Chromium, ffmpeg and a GPU)
 
 ```bash

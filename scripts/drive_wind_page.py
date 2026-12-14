@@ -251,7 +251,8 @@ class Data:
         self.hoop_x = self.js["hoop_x"]
         self.effect = pd.read_csv(REPORTS / "near_help_effect.csv").set_index("drive_id")
         self.summary = pd.read_csv(REPORTS / "near_help_effect_summary.csv")
-        self.readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.readme = (ROOT / "docs" / "archive" / "README_what_does_a_help_take_away.md").read_text(
+            encoding="utf-8")
         self._csv: dict[str, pd.DataFrame] = {}
 
     def csv(self, name: str) -> pd.DataFrame:

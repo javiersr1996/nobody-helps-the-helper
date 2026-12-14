@@ -1,8 +1,8 @@
-"""C2: guard the root README.md of the entry.
+"""C2: guard the root README.md of the entry, "Who helps the helper?" (since 2026-12-14).
 
 Usage: uv run python scripts/check_readme.py [README.md]
 
-Three checks, one line each, exit 0 if all pass and 1 otherwise:
+Checks, one line each, exit 0 if all pass and 1 otherwise:
 
   words    at most 1000. A word is a whitespace-separated token of the prose left after
            removing fenced code blocks, HTML comments and the URL of every link and image
@@ -17,12 +17,16 @@ Three checks, one line each, exit 0 if all pass and 1 otherwise:
            something else, when an entry finds no bold span, and when a bold span matches
            no entry. A bold number with no source is a failure, not a skip.
   plain    an entry with `bold=False` is a number in plain text: anchor and printed value
-           must stand together exactly once. An entry whose CSV is `CODE` reads a constant
-           of the package (a threshold of the definition) instead of a CSV.
+           must stand together exactly once. An entry whose CSV is `CODE` reads the committed
+           labels and keys, or a constant of a script, instead of a CSV.
+
+The README of 2026-11-02 ("What does a help take away?") is kept in docs/archive/ for the page
+of that day, which `wind_html.py` still checks against it.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from collections.abc import Callable
@@ -33,24 +37,14 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from label_round3 import AFTER_PASS, FPS  # noqa: E402
+
 MAX_WORDS = 1000
 FIGURES = (
-    "reports/figures/help_chain_links.png",
-    "reports/figures/help_one_drive_kickout_three.png",
+    "reports/figures/second_help_bars.png",
+    "reports/figures/second_help_one_drive.png",
 )
-HEADLINE = 38  # frames: 1.52 s, the headline horizon (decision D4)
-
-
-def pct0(x: float) -> str:
-    return f"{100 * x:.0f} %"
-
-
-def ft(x: float) -> str:
-    return f"{x:.2f} ft"
-
-
-def span(pair: tuple[float, float]) -> str:
-    return f"{pair[0]:+.2f} to {pair[1]:+.2f}"
 
 
 def plain(x: object) -> str:
@@ -59,51 +53,6 @@ def plain(x: object) -> str:
 
 def csv(name: str, reports: Path = REPORTS) -> pd.DataFrame:
     return pd.read_csv(reports / name)
-
-
-def resolved(t: pd.DataFrame) -> pd.DataFrame:
-    return t[t["status"] == "ok"]
-
-
-def is_true(col: pd.Series) -> pd.Series:
-    return col.astype(str) == "True"
-
-
-def summary(df: pd.DataFrame, helped: bool) -> pd.Series:
-    rows = df[(df["horizon"] == HEADLINE) & (is_true(df["helped"]) == helped)]
-    assert len(rows) == 1
-    return rows.iloc[0]
-
-
-def one(df: pd.DataFrame, **where: object) -> pd.Series:
-    rows = df
-    for col, val in where.items():
-        rows = rows[rows[col] == val]
-    assert len(rows) == 1, where
-    return rows.iloc[0]
-
-
-def direction_agreement(t: pd.DataFrame, label: str) -> float:
-    """Share of drives the provider labels `label` whose un-mirrored lateral sign agrees."""
-    ok = resolved(t)
-    rows = ok[ok["provider_direction"] == label]
-    return float(((rows["provider_direction"] == "left") == (rows["flip"] == 1)).mean())
-
-
-def hmm_agreement(df: pd.DataFrame, series: str) -> float:
-    """hmm_matchups_summary.csv: the HMM's agreement with the provider, committed drives."""
-    return float(one(df, section="agreement", config="frozen", group="committed",
-                     series=series)["value"])
-
-
-def clearance(df: pd.DataFrame, quantity: str) -> pd.Series:
-    """man_left_clearance.csv: the man left's clearance, committed minus reference, at 1.5 s."""
-    return one(df, quantity=quantity, horizon=HEADLINE / 25)
-
-
-def ci_of_diff(row: pd.Series) -> tuple[float, float]:
-    """The difference's 95 % interval, resampling games (the script's primary)."""
-    return float(row["ci_low_diff"]), float(row["ci_high_diff"])
 
 
 @dataclass(frozen=True)
@@ -117,283 +66,132 @@ class Source:
     bold: bool = True  # False: plain text, still matched and checked
 
 
-def sft(x: float) -> str:
-    return f"{x:+.2f} ft"
+CODE = "code"  # not a CSV: the selector reads committed JSON or a constant and ignores its argument
+R3 = "label_round3_scores.csv"
+R2 = "label_round2_scores.csv"
+AGREE = "label_agreement.csv"
+DEV = "coach_helper_dev_scores.csv"
+HELD = "coach_helper_held_out_scores.csv"
+ALL618 = "coach_helper.csv"
+FROZEN_CELL = "cap 5.0s, step 0 ft, closest"
+WORDS = {10: "ten"}
 
 
-def ft1(x: float) -> str:
-    return f"{x:.1f} ft"
-
-
-def near(df: pd.DataFrame, measure: str, kind: str, horizon: float,
-         variant: str = "primary") -> pd.Series:
-    """One row of help_kinds_summary.csv: a variant (primary unless named) at a horizon, s."""
-    rows = df[(df["measure"] == measure) & (df["kind"] == kind) & (df["variant"] == variant)
-              & ((df["horizon"] - horizon).abs() < 1e-9)]
-    assert len(rows) == 1, (measure, kind, variant, horizon)
+def row(df: pd.DataFrame, **where: object) -> pd.Series:
+    rows = df
+    for col, val in where.items():
+        rows = rows[rows[col] == val]
+    assert len(rows) == 1, where
     return rows.iloc[0]
 
 
-def robust(df: pd.DataFrame, check: str, group: str = "committed") -> pd.DataFrame:
-    """The rows of near_robustness.csv of one check and group at the headline horizon."""
-    return df[(df["check"] == check) & (df["group"] == group)
-              & ((df["horizon"] - 1.52).abs() < 1e-9)]
+def r3(df: pd.DataFrame, test: str, sample: str = "with_doubtful") -> pd.Series:
+    return row(df, test=test, sample=sample)
 
 
-def pass_count(df: pd.DataFrame, who: str) -> int:
-    return int(one(df, measure="count", who=who, group="committed")["n"])
+def of(k: object, n: object) -> str:
+    return f"{int(k)} of {int(n)}"
 
 
-def count(df: pd.DataFrame, kind: str, variant: str) -> int:
-    rows = df[(df["measure"] == "count") & (df["kind"] == kind) & (df["variant"] == variant)]
-    assert len(rows) == 1, (kind, variant)
-    return int(rows["n"].iloc[0])
+def json_of(name: str) -> dict:
+    return json.loads((REPORTS / name).read_text(encoding="utf-8"))
 
 
-def ci_of(row: pd.Series) -> tuple[float, float]:
-    return row["ci_low"], row["ci_high"]
+def frozen(df: pd.DataFrame) -> pd.Series:
+    return row(df, cell=FROZEN_CELL, doubtful="with_doubtful")
 
 
-KINDS = "help_kinds_summary.csv"
-COMMIT = "near_committed"
-EFFECT = "near_help_effect_summary.csv"
-DRIVES = "near_help_effect.csv"
-CALIB = "shot_quality_calibration.csv"
-CODE = "code"  # not a CSV: the selector reads a constant of the package and ignores its argument
-#: Figure 2's drive, the first that help_figures.py's rule picks (tests/test_help_figures.py).
-FIGURE_2_DRIVE = "drive-114243-2-7"
-WORDS = {3: "three", 5: "five", 10: "ten"}
-ORDINALS = {10: "tenth"}
+def best_old_rule(df: pd.DataFrame) -> int:
+    rows = df[(df["half"] == "all") & (df["doubtful"] == "with_doubtful")
+              & ~df["rule"].isin(["always_none", "always_nearest"])]
+    return int(rows["exact"].max())
 
 
-def word(n: int) -> str:
-    """A small count spelled out, as the README writes it; any other value prints as digits."""
-    return WORDS.get(n, str(n))
+def first_help_drives() -> int:
+    """Drives labelled blind for the first help: all of round 1 and round 2's new ones."""
+    key2 = json_of("label_sample2_key.json")["drives"]
+    return len(json_of("label_coach.json")["labels"]) + sum(not d["repeat_of"] for d in key2)
 
 
-def effect(df: pd.DataFrame, measure: str) -> pd.Series:
-    """near_help_effect_summary.csv: one measure, committed near help against stays home."""
-    return one(df, stratum="all", measure=measure)
+def left_out() -> tuple[int, int]:
+    """Round-1 helps he named differently when labelled twice; helps by the driver's own man."""
+    labels1 = json_of("label_coach.json")["labels"]
+    labels2 = json_of("label_coach2.json")["labels"]
+    key1 = {d["id"]: d for d in json_of("label_sample_key.json")["drives"]}
+    key2 = json_of("label_sample2_key.json")["drives"]
+    changed = sum(labels1[d["repeat_of"]]["helper"] != "none"
+                  and labels2[d["id"]]["helper"] != labels1[d["repeat_of"]]["helper"]
+                  for d in key2 if d["repeat_of"])
+    own = sum(lab["helper"] == key1[j]["handler_def_index"] for j, lab in labels1.items())
+    own += sum(labels2[d["id"]]["helper"] == d["handler_def_index"]
+               for d in key2 if not d["repeat_of"])
+    return changed, own
 
 
-def span0_points(pair: tuple[float, float]) -> str:
-    return f"{100 * pair[0]:+.0f} to {100 * pair[1]:+.0f}"
+def round3_drives() -> int:
+    return len(json_of("label_sample3_key.json")["drives"])
 
 
-def games_expected(df: pd.DataFrame, measure: str, sign: int) -> tuple[int, int]:
-    """near_help_effect.csv, recounted: games where the per-game mean difference has the
-    coach's sign, and the games with both groups."""
-    g = df.groupby(["game", "group"])[measure].mean().unstack().dropna()
-    return int(((g["committed"] - g["ref"]) * sign > 0).sum()), len(g)
-
-
-def primaries() -> dict[str, int]:
-    """near_help_effect.PRIMARY: the measures fixed in git before the run, with their sign."""
-    from near_help_effect import PRIMARY
-
-    return PRIMARY
-
-
-def same_readings(df: pd.DataFrame) -> str:
-    """'same' if resampling drives gives every primary the reading resampling games gives."""
-    from near_help_effect import reading
-
-    same = all(reading(effect(df, m)["ci_low_drives"], effect(df, m)["ci_high_drives"], sign)
-               == effect(df, m)["reading"] for m, sign in primaries().items())
-    return "same" if same else "different"
-
-
-def depth_holds(df: pd.DataFrame) -> str:
-    """'three' if in each depth tercile the rim falls and the three rises, and the seconds and
-    the shot clock stay flat (their interval holds 0): the README's sentence, whole."""
-    strata = ("depth_shallow", "depth_middle", "depth_deep")
-
-    def flat(row: pd.Series) -> bool:
-        return row["ci_low"] < 0 < row["ci_high"]
-
-    ok = all(one(df, stratum=s, measure="rim")["diff"] < 0
-             and one(df, stratum=s, measure="three")["diff"] > 0
-             and flat(one(df, stratum=s, measure="secs"))
-             and flat(one(df, stratum=s, measure="clock")) for s in strata)
-    return "three" if ok else "none"
-
-
-def seconds_of(frames: int) -> str:
-    from scbasket.wind import FPS
-
-    return f"{frames / FPS:.1f} s"
-
-
-def feet(x: float) -> str:
-    return f"{x:g} ft"
-
-
-def tenth(df: pd.DataFrame) -> str:
-    """The bound as a share of one rotation, said as an ordinal (0.098 is "a tenth")."""
-    bound = near(df, "paired_diff", COMMIT, 1.52)["ci_high"]
-    n = round(near(df, "scale", COMMIT, 1.52, "one_rotates")["mean"] / bound)
-    return ORDINALS.get(n, f"1/{n}")
-
-
-def hk():
-    """scbasket.help_kinds, where the definition's thresholds are fixed."""
-    from scbasket import help_kinds
-
-    return help_kinds
-
-
-def unscored(df: pd.DataFrame) -> int:
-    """Drives left out of expected points: a first shot with no score, in either group."""
-    p, x = effect(df, "passes"), effect(df, "xpts")
-    return int(p["n_committed"] - x["n_committed"] + p["n_ref"] - x["n_ref"])
-
-
-def loo_holds(df: pd.DataFrame) -> str:
-    """'out' if, with each game left out in turn, the interval still holds 0."""
-    rows = robust(df, "leave_one_out")
-    return "out" if ((rows["ci_low"] < 0) & (rows["ci_high"] > 0)).all() else "out: FAILS"
+def round3_games() -> int:
+    return len({d["game"] for d in json_of("label_sample3_key.json")["drives"]})
 
 
 SOURCES: tuple[Source, ...] = (
-    # The opening: the coach's chain on committed near help against stays home
-    # (near_help_effect_summary.csv, the `all` rows; games recounted from near_help_effect.csv).
-    Source("measured it on ", DRIVES, lambda d: int(d["game"].nunique()), word, False),
-    Source("Liga ACB: ", EFFECT, lambda d: int(effect(d, "passes")["n_committed"]), plain, False),
-    Source("does not go back, against ", EFFECT, lambda d: int(effect(d, "passes")["n_ref"]),
-           plain, False),
-    Source("takes away the rim: ", EFFECT, lambda d: effect(d, "rim")["committed"], pct0, False),
-    Source("end at the basket, against ", EFFECT, lambda d: effect(d, "rim")["ref"], pct0, False),
-    Source("against 44 % (CI ", EFFECT, lambda d: ci_of(effect(d, "rim")), span0_points, False),
-    Source("about one drive in ", EFFECT, lambda d: round(1 / effect(d, "passes")["diff"]), word,
+    # The opening: the data, the result, the rule's exceptions.
+    Source("open tracking of ", ALL618, lambda d: int(d["game"].nunique()),
+           lambda n: WORDS[int(n)], False),
+    Source("somebody helped the helper in ", R3,
+           lambda d: of(r3(d, "second_after_last_vs_corta")["k1"],
+                        r3(d, "second_after_last_vs_corta")["n1"]), plain),
+    Source("after a short help, in ", R3,
+           lambda d: of(r3(d, "second_after_last_vs_corta")["k2"],
+                        r3(d, "second_after_last_vs_corta")["n2"]), plain),
+    Source("exact test, p ", R3, lambda d: float(r3(d, "second_after_last_vs_corta")["p"]),
+           lambda p: f"{p:.4f}", False),
+    Source("and in ", R3, lambda d: r3(d, "back_after_corta_vs_last"),
+           lambda r: f"{int(r['k1'])} of those {int(r['n1'])}", False),
+    Source("the second helps, ", R3, lambda d: r3(d, "second_is_handler_matchup"),
+           lambda r: of(r["k1"], r["n1"]), False),
+    Source("rule are the ones to watch: ", R3, lambda d: r3(d, "second_after_last_vs_corta"),
+           lambda r: f"{int(r['n1']) - int(r['k1'])} times in {int(r['n1'])}", False),
+    # Why my eye: the first-help rules against the labels.
+    Source("that answer matches me on ", AGREE,
+           lambda d: row(d, rule="always_none", half="all", doubtful="with_doubtful"),
+           lambda r: of(r["exact"], r["n"]), False),
+    Source("the best rule on ", AGREE, best_old_rule, plain, False),
+    Source("matched me on ", DEV, frozen, lambda r: f"{int(r['exact'])} of the {int(r['n'])}",
            False),
-    Source("one drive in five (", EFFECT, lambda d: f"{effect(d, 'passes')['diff']:+.2f}", plain,
+    Source("and on ", HELD, frozen, lambda r: of(r["exact"], r["n"]), False),
+    Source("it was not (", HELD, lambda d: int(frozen(d)["n_none"]), plain, False),
+    Source("it matched me on ", R2, lambda d: row(d, sample="with_doubtful"),
+           lambda r: f"{int(r['exact'])} of {int(r['n'])} fresh drives, against "
+                     f"{int(r['always_none'])}", False),
+    Source("before labelling (p ", R2, lambda d: float(row(d, sample="with_doubtful")["p"]),
+           lambda p: f"{p:.3f}", False),
+    Source("And on ", R2, lambda d: int(row(d, sample="repeats")["n"]),
+           lambda n: f"{n} drives", False),
+    Source("the same answer ", R2, lambda d: int(row(d, sample="repeats")["exact"]),
+           lambda k: f"{k} times", False),
+    # How it was labelled.
+    Source("who helps, on ", CODE, lambda _: first_help_drives(), lambda n: f"{n} drives",
            False),
-    Source("five (+0.19, CI ", EFFECT, lambda d: ci_of(effect(d, "passes")), span, False),
-    Source("+0.33; ", DRIVES, lambda d: games_expected(d, "passes", 1),
-           lambda v: f"{v[0]} of {v[1]} games", False),
-    Source("take away time: on the ", EFFECT,
-           lambda d: (int(effect(d, "secs")["n_committed"]), int(effect(d, "secs")["n_ref"])),
-           lambda v: f"{v[0]} and {v[1]}", False),
-    # "in both groups": the two means print the same, or the check prints both and fails
-    Source("it comes ", EFFECT,
-           lambda d: (f"{effect(d, 'secs')['committed']:.2f}", f"{effect(d, 'secs')['ref']:.2f}"),
-           lambda v: f"{v[0]} s" if v[0] == v[1] else f"{v[0]} and {v[1]} s", False),
-    Source("drive starts in both groups (CI ", EFFECT, lambda d: ci_of(effect(d, "secs")), span,
+    Source("fixed in `aaa65d1`): the ", CODE, lambda _: round3_drives(),
+           lambda n: f"{n} drives", False),
+    Source("leaving out ", CODE, lambda _: left_out()[0], plain, False),
+    Source("twice and ", CODE, lambda _: left_out()[1], plain, False),
+    Source("the first shot or ", CODE, lambda _: AFTER_PASS / FPS, lambda s: f"{s:.1f} s",
            False),
-    Source("take away value: ", EFFECT, lambda d: f"{effect(d, 'xpts')['committed']:.2f}", plain,
-           False),
-    Source("expected points per drive against ", EFFECT,
-           lambda d: f"{effect(d, 'xpts')['ref']:.2f}", plain, False),
-    Source("against 0.76 (CI ", EFFECT, lambda d: ci_of(effect(d, "xpts")), span, False),
-    # How it is measured: the definition's thresholds (scbasket.help_kinds) and the counts.
-    Source("moves at least ", CODE, lambda _: hk().NEAR_STEP_FT, feet, False),
-    Source("toward the handler within ", CODE, lambda _: hk().MOVE_FRAMES, seconds_of, False),
-    Source("and, at ", CODE, lambda _: hk().OUTCOME_FRAMES, seconds_of, False),
-    Source("stands more than ", CODE, lambda _: hk().RECOVER_FT, feet, False),
-    Source("than at the start: ", KINDS,
-           lambda d: (count(d, "flag", "near_committed"), count(d, "drives", "resolved")),
-           lambda v: f"{v[0]} of {v[1]}"),
-    Source("he moves less than ", CODE, lambda _: hk().NEAR_STAY_FT, feet, False),
-    Source("toward the handler (", KINDS, lambda d: count(d, "flag", "near_ref"), plain, False),
-    Source("the shot clock at the shot, ", CODE, lambda _: len(primaries()), word, False),
-    # The provider's score as a make probability (shot_quality_calibration.csv, the `all` row).
-    Source("without a shot; ", EFFECT, unscored, plain, False),
-    Source("reads as one on ", CALIB, lambda d: int(one(d, group="all")["n"]),
-           lambda v: f"{v:,}", False),
-    Source("scored shots: ", CALIB, lambda d: f"{one(d, group='all')['score']:.3f}", plain,
-           False),
-    Source("predicted against ", CALIB, lambda d: f"{one(d, group='all')['made']:.3f}", plain,
-           False),
-    Source("slope ", CALIB, lambda d: f"{one(d, group='all')['slope']:.2f}", plain, False),
-    # The result: the three primaries' readings, the clock and the three.
-    Source("passes read ", EFFECT, lambda d: effect(d, "passes")["reading"], plain, False),
-    Source("passes read SUPPORTS (", EFFECT, lambda d: f"{effect(d, 'passes')['committed']:.2f}",
-           plain, False),
-    Source("SUPPORTS (0.68 against ", EFFECT, lambda d: f"{effect(d, 'passes')['ref']:.2f}",
-           plain, False),
-    Source("), seconds ", EFFECT, lambda d: effect(d, "secs")["reading"], plain, False),
-    Source("and the shot clock ", EFFECT, lambda d: effect(d, "clock")["reading"], plain, False),
-    Source("the wrong way inside noise (", EFFECT,
-           lambda d: f"{effect(d, 'clock')['committed']:.1f}", plain, False),
-    Source("(8.8 against ", EFFECT, lambda d: f"{effect(d, 'clock')['ref']:.1f} s", plain, False),
-    Source("8.4 s left, ", EFFECT, lambda d: f"{effect(d, 'clock')['diff']:+.2f}", plain, False),
-    Source("+0.41, CI ", EFFECT, lambda d: ci_of(effect(d, "clock")), span, False),
-    Source("is a three in ", EFFECT, lambda d: effect(d, "three")["committed"], pct0, False),
-    Source("25 % against ", EFFECT, lambda d: effect(d, "three")["ref"], pct0, False),
-    Source("13 % (CI ", EFFECT, lambda d: ci_of(effect(d, "three")), span0_points, False),
-    # Why: the measure of who covers the man left (help_kinds_summary.csv), at 1.5 s.
-    Source("off-ball attackers reads ", KINDS,
-           lambda d: near(d, "paired_diff", COMMIT, 1.52)["mean"], ft),
-    Source("**-0.22 ft** at ", CODE, lambda _: hk().BEAT_FRAMES, seconds_of, False),
-    Source("**-0.22 ft** at 1.5 s (CI ", KINDS,
-           lambda d: ci_of(near(d, "paired_diff", COMMIT, 1.52)), span, False),
-    Source("The data rule out more than ", KINDS,
-           lambda d: near(d, "paired_diff", COMMIT, 1.52)["ci_high"], sft),
-    Source("about a ", KINDS, tenth, plain, False),
-    Source("one rotation (", KINDS,
-           lambda d: near(d, "scale", COMMIT, 1.52, "one_rotates")["mean"], sft),
-    Source("no more open: at ", CODE, lambda _: hk().BEAT_FRAMES, seconds_of, False),
-    Source("his nearest defender is ", "man_left_clearance.csv",
-           lambda d: clearance(d, "level")["diff"], sft, False),
-    Source("farther than in the reference (CI ", "man_left_clearance.csv",
-           lambda d: ci_of_diff(clearance(d, "level")), span, False),
-    Source("he started closer and gains ", "man_left_clearance.csv",
-           lambda d: clearance(d, "gain")["diff"], sft, False),
-    Source("+0.82 ft more (CI ", "man_left_clearance.csv",
-           lambda d: ci_of_diff(clearance(d, "gain")), span, False),
-    Source("the helper himself in ", KINDS,
-           lambda d: near(d, "paired_diff", COMMIT, 1.52)["nearest_helper"], pct0, False),
-    Source("56 % (", KINDS,
-           lambda d: near(d, "paired_diff", "near_committed_ref", 1.52)["nearest_helper"], pct0,
-           False),
-    Source("which starts within ", CODE, lambda _: hk().BEAT_FRAMES, seconds_of, False),
-    Source("within 1.5 s in only ", "near_pass.csv",
-           lambda d: (pass_count(d, "pass_in_window"), pass_count(d, "drives")),
-           lambda v: f"{v[0]} of {v[1]}"),
-    Source("nearest defender stands ", EFFECT, lambda d: f"{effect(d, 'open')['committed']:.2f}",
-           plain, False),
-    Source("3.91 against ", EFFECT, lambda d: f"{effect(d, 'open')['ref']:.2f} ft", plain, False),
-    Source("3.65 ft (", EFFECT, lambda d: f"{effect(d, 'open')['diff']:+.2f}", plain, False),
-    Source("+0.26, CI ", EFFECT, lambda d: ci_of(effect(d, "open")), span, False),
-    Source("+0.79; ", EFFECT,
-           lambda d: (int(effect(d, "open")["n_committed"]), int(effect(d, "open")["n_ref"])),
-           lambda v: f"{v[0]} and {v[1]} shots", False),
-    Source("nearest defender, ", DRIVES,
-           lambda d: float(one(d, drive_id=FIGURE_2_DRIVE)["open"]), ft1, False),
-    # How solid: drives resampled, games counted, depth, and the why's robustness
-    # (near_sensitivity.csv, near_robustness.csv).
-    Source("Resampling drives gives the ", EFFECT, same_readings, plain, False),
-    Source("passes go the expected way in ", DRIVES, lambda d: games_expected(d, "passes", 1),
-           lambda v: f"{v[0]} of {v[1]}", False),
-    Source("of 10, seconds in ", DRIVES, lambda d: games_expected(d, "secs", 1)[0], plain, False),
-    Source("the shot clock in ", DRIVES, lambda d: games_expected(d, "clock", -1)[0], plain,
-           False),
-    Source("the three up in all ", EFFECT, depth_holds, plain, False),
-    Source("over the same ", CODE, lambda _: hk().BEAT_FRAMES, seconds_of, False),
-    Source("the handler gets ", DRIVES,
-           lambda d: d.loc[d["group"] == "committed", "progress"].mean(), ft1, False),
-    Source("closer to the hoop, against ", DRIVES,
-           lambda d: f"{d.loc[d['group'] == 'ref', 'progress'].mean():.1f}", plain, False),
-    Source("holds 0 in all ", "near_sensitivity.csv",
-           lambda d: len(d) if ((d["ci_low"] < 0) & (d["ci_high"] > 0)).all() else -1, plain),
-    Source("(CI tops ", "near_sensitivity.csv", lambda d: (d["ci_high"].min(), d["ci_high"].max()),
-           span, False),
-    Source(", each game left ", "near_robustness.csv", loo_holds, plain, False),
-    Source("games resampled (CI ", "near_robustness.csv",
-           lambda d: ci_of(robust(d, "game_cluster").iloc[0]), span, False),
-    # Limits: long help, the HMM cross-check of the provider's matchups, the mirror.
-    Source("jumps into the drive's path): ", KINDS,
-           lambda d: (count(d, "flag", "long"), count(d, "drives", "resolved")),
-           lambda v: f"{v[0]} of {v[1]}", False),
-    Source("agrees in ", "hmm_matchups_summary.csv",
-           lambda d: hmm_agreement(d, "hmm"), pct0),
-    Source("the nearest attacker alone: ", "hmm_matchups_summary.csv",
-           lambda d: float(one(d, section="agreement", config="baseline", group="committed",
-                               series="closest_attacker")["value"]), pct0, False),
-    Source("direction agrees on ", "help_table.csv",
-           lambda d: direction_agreement(d, "left"), pct0, False),
-    Source("% (left) and ", "help_table.csv",
-           lambda d: direction_agreement(d, "right"), pct0, False),
+    Source("labels on ", CODE, lambda _: round3_drives(), lambda n: f"{n} drives", False),
+    # Does tracking see it?
+    Source("only ", R3, lambda d: r3(d, "tracking_sees_second_clip_end"),
+           lambda r: f"{int(r['n1'])} drives qualify, {int(r['k1'])} go the right way", False),
+    Source("(sign test p ", R3, lambda d: float(r3(d, "tracking_sees_second_clip_end")["p"]),
+           lambda p: f"{p:.2f}", False),
+    Source("the one I named in ", R3, lambda d: r3(d, "exploratory_top_rotator_clip_end"),
+           lambda r: of(r["k1"], r["n1"]), False),
+    # Limits.
+    Source("- ", ALL618, lambda d: (round3_drives(), round3_games(), int(d["game"].nunique())),
+           lambda v: f"{v[0]} drives from {v[1]} of the {v[2]}", False),
 )
 
 BOLD = re.compile(r"\*\*(.+?)\*\*")

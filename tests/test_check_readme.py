@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from check_readme import run  # noqa: E402
+from check_readme import MAX_WORDS, rendered_words, run  # noqa: E402
 
 README = ROOT / "README.md"
 
@@ -20,39 +20,40 @@ def test_real_readme_passes() -> None:
 
 def test_changed_bold_number_fails(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
-    assert "more than **+0.13 ft**" in text  # the claim's bound
+    assert "helper in **11 of 15**" in text  # the claim's headline count
     copy = tmp_path / "README.md"
-    copy.write_text(text.replace("more than **+0.13 ft**", "more than **+0.12 ft**"),
+    copy.write_text(text.replace("helper in **11 of 15**", "helper in **12 of 15**"),
                     encoding="utf-8")
     failed = [(name, detail) for ok, name, detail in run(copy) if not ok]
     assert len(failed) == 1
-    assert "rule out more than" in failed[0][0]
-    assert "+0.12 ft" in failed[0][1] and "+0.13 ft" in failed[0][1]
+    assert "somebody helped the helper in" in failed[0][0]
+    assert "12 of 15" in failed[0][1] and "11 of 15" in failed[0][1]
 
 
 def test_changed_plain_number_fails(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
-    assert "it comes 3.47 s after" in text  # the opening's time link, in plain text
+    assert "exact test, p 0.0004" in text  # the primary test, in plain text
     copy = tmp_path / "README.md"
-    copy.write_text(text.replace("it comes 3.47 s after", "it comes 3.48 s after"),
+    copy.write_text(text.replace("exact test, p 0.0004", "exact test, p 0.0005"),
                     encoding="utf-8")
     failed = [name for ok, name, _ in run(copy) if not ok]
-    assert failed == ["plain after 'it comes ' <- near_help_effect_summary.csv"]
+    assert failed == ["plain after 'exact test, p ' <- label_round3_scores.csv"]
 
 
 def test_a_longer_number_behind_the_anchor_fails(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
-    old = "against 199 where he stays home"
+    old = "fresh drives, against 17:"
     assert old in text
     copy = tmp_path / "README.md"
-    copy.write_text(text.replace(old, "against 1990 where he stays home"), encoding="utf-8")
+    copy.write_text(text.replace(old, "fresh drives, against 170:"), encoding="utf-8")
     failed = [name for ok, name, _ in run(copy) if not ok]
-    assert failed == ["plain after 'does not go back, against ' <- near_help_effect_summary.csv"]
+    assert failed == ["plain after 'it matched me on ' <- label_round2_scores.csv"]
 
 
 def test_code_tokens_count_toward_the_rendered_limit(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
+    over = MAX_WORDS - rendered_words(text) + 1  # one code token past the limit
     copy = tmp_path / "README.md"
-    copy.write_text(text + "\n```bash\n" + "word " * 20 + "\n```\n", encoding="utf-8")
+    copy.write_text(text + "\n```bash\n" + "word " * over + "\n```\n", encoding="utf-8")
     failed = [name for ok, name, _ in run(copy) if not ok]
     assert failed == ["rendered"]

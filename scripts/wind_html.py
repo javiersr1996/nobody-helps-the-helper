@@ -65,7 +65,9 @@ from scbasket.court import FIBA
 from scbasket.help_kinds import BEAT_FRAMES, MOVE_FRAMES
 
 ROOT = Path(__file__).resolve().parents[1]
-README = ROOT / "README.md"
+# The page of 2026-11-02 ("What does a help take away?") speaks the README of that day, kept
+# verbatim since the README moved to the second help (2026-12-14).
+README = ROOT / "docs" / "archive" / "README_what_does_a_help_take_away.md"
 TEMPLATE = Path(__file__).with_name("wind_template.html")
 PAYLOAD = "/*PAYLOAD*/"
 THREE = "/*THREE*/"
