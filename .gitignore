@@ -30,6 +30,9 @@ reports/figures/*
 !reports/figures/help_one_drive_kickout_three.png
 # The wind map left the README on 2026-10-29; the memoria and the page keep it.
 !reports/figures/wind_map_league.png
+# The README's two figures since 2026-12-14 (second_help_figures.py, round 3).
+!reports/figures/second_help_bars.png
+!reports/figures/second_help_one_drive.png
 # The video's slides and the silent cut: regenerable by scripts/video_slides.py, and the
 # submitted file is the one with a voice on it, which is not made here.
 reports/video/
