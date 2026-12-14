@@ -1,0 +1,12 @@
+test,sample,k1,n1,k2,n2,p,reading
+second_after_last_vs_corta,with_doubtful,11,15,2,18,0.00037884283664619303,SUPPORTS
+second_after_otra,with_doubtful,1,5,,,,reported
+back_after_corta_vs_last,with_doubtful,8,18,0,15,0.0031516499814608825,reported
+second_after_last_vs_corta,without_doubtful,10,13,1,17,9.043097498869613e-05,SUPPORTS
+second_after_otra,without_doubtful,1,5,,,,reported
+back_after_corta_vs_last,without_doubtful,8,17,0,13,0.004153478816147482,reported
+tracking_sees_second_clip_end,with_doubtful,5,6,1,,0.109375,OPEN
+tracking_sees_second_1.0s,with_doubtful,3,6,3,,0.65625,reported
+tracking_sees_second_1.5s,with_doubtful,4,6,2,,0.34375,reported
+tracking_sees_second_2.0s,with_doubtful,2,5,3,,0.8125,reported
+second_is_handler_matchup,with_doubtful,7,14,,,,reported
