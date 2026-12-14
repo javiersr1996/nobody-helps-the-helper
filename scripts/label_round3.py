@@ -1,0 +1,312 @@
+"""Round 3: who helps the helper? The second help, on the coach's own first helps (item 23).
+
+Usage: uv run python scripts/label_round3.py {sample,score} [--root D] [--cache D] [--out D]
+
+Why (2026-12-14): the entry is "nobody helps the helper", the SECOND help. October's measure
+ran on a rule's helper that was not the coach's in 136 of 246 drives (item 20.r), and no rule
+of the first help clearly beats "nobody ever helps" against his blind labels (round 2). So the
+second help is measured on drives where HE named the first helper, blind. Everything below is
+fixed in the commit that adds this file, before any round-3 label exists.
+
+**His words (2026-12-14), the definitions he labels with:**
+- The help: "ayudar es salir a parar una penetración, ya sea con el defensor del last o con el
+  defensor más cercano (ayuda corta)"; "defensas de bloqueo directo e indirecto no son ayudas".
+- The second help: the defender who covers the man the helper left. Sinking toward the rim does
+  not count in every case: on a pick it is drop or flat coverage, screen defence.
+- **His expectation, fixed here before any label:** after a short help ("corta") nobody helps the
+  helper, because "lo normal de la ayuda corta es aparecer y volver"; after the last man's help
+  ("last") there is a rotation.
+
+`sample` (seed SEED):
+- **Drives.** Every drive of rounds 1 and 2 (reports/label_coach.json, label_coach2.json) whose
+  label names a first helper who is not the handler's matchup (the key's `handler_def_index`).
+  On the 10 drives he labelled twice, only when both labels name the same defender. Shuffled and
+  named L01, L02, ... The repeats of round 2 (K ids with `repeat_of`) are never a second copy.
+- **The clip.** From 0.5 s before the drive's start to the first of: its first shot, or 2.0 s
+  after its first pass; plus 0.4 s; at most 7.0 s after the start; cut at the chance's end or a
+  gap in the cache (`label_sample.clip_rows`). The second help can come after the kick-out.
+- **The page file** (`label_sample3.json`) has `label_sample.py`'s format plus `helper_index`,
+  HIS first helper (his own label, drawn highlighted); nothing from any rule. The **key**
+  (`label_sample3_key.json`) holds, per id, the drive, the source label id, the handler, the
+  handler's matchup, the man left (the attacker the provider's raw matchup gives the helper at
+  the start, or null) and the tracking measure below, computed now, before any label.
+- **The tracking measure, per defender other than the helper.** His rotation toward the man
+  left as in `scbasket.rotation`: his own displacement from the start to T projected on the unit
+  vector from where he started to where the man left is at T, minus the mean of the same
+  projection toward the off-ball attackers who are neither the handler, the man left, nor his own
+  man by the raw matchup at the start (the placebo). Feet. At T = 1.0, 1.5, 2.0 s and at the
+  clip's last frame; null where the cache is not contiguous to T.
+
+`score` (run ONCE, after the labels are stored in reports/label_coach3.json; per id `type`
+("corta", "last", "otra"), `second` (page index 5-9 other than the helper, or "none"), `back`
+(bool, the helper goes back to his man), `doubtful` (bool), `note`):
+- **Primary, his expectation.** Share of drives with a second helper after "last" against after
+  "corta"; one-sided Fisher exact test (last higher), SUPPORTS if p < ALPHA. With and without
+  the doubtful labels (the primary reading keeps them). "otra" reported apart, never tested.
+- **Secondary, his reason.** Share of `back` after "corta" against after "last"; one-sided
+  Fisher (corta higher). Reported, not the primary.
+- **Does tracking see the second helper he sees?** On the drives where he names a second helper
+  who is neither the helper nor the handler's matchup and the man left exists: that defender's
+  rotation minus the mean rotation of the other one or two such defenders, at the clip's last
+  frame. One-sided exact sign test (positive), SEES if p < ALPHA. The same at 1.0, 1.5 and 2.0 s,
+  reported. A second helper who is the handler's matchup is counted apart.
+- Nothing here is tuned after the labels; a review after the score fixes words, never scores.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+from label_agreement import coach_pick, wilson
+from label_sample import META, PRE_FRAMES, page_drive
+
+from scbasket.frames import N_SIDE, get_or_build
+from scbasket.helper import first_frames
+from scbasket.io import Dataset
+from scbasket.rotation import _projection, _window_end
+from scbasket.wind import _row_of
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data" / "raw" / "opendata-basketball"
+REPORTS = ROOT / "reports"
+SEED = 20261214
+FPS = 25
+ALPHA = 0.05
+AFTER_PASS = int(2.0 * FPS)
+POST = int(0.4 * FPS)
+CAP = int(7.0 * FPS)
+HORIZONS = {"1.0s": 25, "1.5s": 38, "2.0s": 50}
+TYPES = ("corta", "last", "otra")
+
+
+def select(key1: dict, labels1: dict, key2: dict, labels2: dict) -> list[dict]:
+    """The coach's first helps of rounds 1 and 2 (see the module docstring), in id order."""
+    second_look = {d["repeat_of"]: d["id"] for d in key2["drives"] if d["repeat_of"]}
+    out = []
+    for rnd, key, labels in ((1, key1, labels1), (2, key2, labels2)):
+        for d in key["drives"]:
+            if rnd == 2 and d["repeat_of"]:
+                continue
+            helper = coach_pick(labels[d["id"]])
+            if helper is None or helper == d["handler_def_index"]:
+                continue
+            again = second_look.get(d["id"])
+            if again is not None and coach_pick(labels2[again]) != helper:
+                continue
+            out.append({"source": d["id"], "drive_id": d["drive_id"], "game": int(d["game"]),
+                        "start_frame": int(d["start_frame"]),
+                        "handler_index": int(d["handler_index"]),
+                        "handler_def_index": int(d["handler_def_index"]),
+                        "helper_index": helper,
+                        "doubtful_first": bool(labels[d["id"]]["doubtful"])})
+    return out
+
+
+def clip_end(ev: dict, d) -> int:
+    """Frames after the start where the round-3 clip ends (before the chance and gap cuts)."""
+    first_pass, first_shot = first_frames(ev, d)
+    ends = []
+    if first_shot is not None:
+        ends.append(first_shot - int(d.startFrame))
+    if first_pass is not None:
+        ends.append(first_pass - int(d.startFrame) + AFTER_PASS)
+    return min(min(ends) + POST, CAP) if ends else CAP
+
+
+def man_left(matchup0: np.ndarray, helper_slot: int, handler: int) -> int | None:
+    """The attacker the raw matchup gives the helper at the start (first one), or None."""
+    guarded = [int(k) for k in np.flatnonzero(matchup0 == helper_slot) if int(k) != handler]
+    return guarded[0] if guarded else None
+
+
+def rotation(xy: np.ndarray, r0: int, t: int, slot: int, left: int, handler: int,
+             matchup0: np.ndarray) -> float:
+    """Rotation of defender `slot` toward the man left minus the placebo, over r0..r0+t."""
+    p0, p1 = xy[r0, N_SIDE + slot], xy[r0 + t, N_SIDE + slot]
+    own = {int(k) for k in np.flatnonzero(matchup0 == slot)}
+    others = [k for k in range(N_SIDE) if k not in {handler, left} | own]
+    if not others:
+        return math.nan
+    to_left = _projection(p0, p1, xy[r0 + t, left])
+    placebo = float(np.mean([_projection(p0, p1, xy[r0 + t, k]) for k in others]))
+    return to_left - placebo
+
+
+def build(ds: Dataset, cache: Path, out: Path) -> tuple[dict, dict]:
+    def load(name: str) -> dict:
+        return json.loads((REPORTS / name).read_text(encoding="utf-8"))
+    chosen = select(load("label_sample_key.json"), load("label_coach.json")["labels"],
+                    load("label_sample2_key.json"), load("label_coach2.json")["labels"])
+    order = np.random.default_rng(SEED).permutation(len(chosen))
+    page = {"meta": {**META, "n_drives": len(chosen),
+                     "helper_index": "the coach's own first helper (rounds 1-2), drawn"},
+            "drives": []}
+    key = {"seed": SEED, "horizons_frames": {**HORIZONS, "clip_end": "per drive"},
+           "drives": []}
+    frames_of: dict[int, object] = {}
+    for n, o in enumerate(order, start=1):
+        c = chosen[int(o)]
+        g = c["game"]
+        if g not in frames_of:
+            frames_of[g] = (get_or_build(ds, g, cache), ds.events(g))
+        frames, ev = frames_of[g]
+        d = ev["drives"].set_index("id").loc[c["drive_id"]]
+        d.name = c["drive_id"]
+        pid = f"L{n:02d}"
+        end = clip_end(ev, d)
+        drive, start_i = page_drive(frames, ev, d, c["handler_index"], pid, end_offset=end)
+        drive["helper_index"] = c["helper_index"]
+        page["drives"].append(drive)
+        r0 = _row_of(frames.frame_idx, int(d.startFrame))
+        if int(frames.frame_idx[r0]) != c["start_frame"]:
+            raise SystemExit(f"{pid}: start frame {frames.frame_idx[r0]} != {c['start_frame']}")
+        matchup0 = frames.matchup[r0]
+        handler, helper = c["handler_index"], c["helper_index"] - N_SIDE
+        left = man_left(matchup0, helper, handler)
+        last_t = drive["n_frames"] - 1 - start_i
+        reach = _window_end(frames, r0, max(last_t, max(HORIZONS.values()))) - r0
+        rot = {}
+        if left is not None:
+            for s in range(N_SIDE):
+                if s == helper:
+                    continue
+                rot[str(N_SIDE + s)] = {
+                    h: (None if t > reach else round(rotation(frames.xy, r0, t, s, left,
+                                                              handler, matchup0), 3))
+                    for h, t in {**HORIZONS, "clip_end": last_t}.items()}
+        key["drives"].append({"id": pid, **c, "clip_end_s": round(last_t / FPS, 2),
+                              "pre_frames": PRE_FRAMES, "drive_start_index": start_i,
+                              "man_left_index": left, "rotation": rot})
+    return page, key
+
+
+def run_sample(ds: Dataset, cache: Path, out: Path) -> None:
+    page, key = build(ds, cache, out)
+    (out / "label_sample3.json").write_text(json.dumps(page, separators=(",", ":")),
+                                            encoding="utf-8")
+    (out / "label_sample3_key.json").write_text(json.dumps(key, indent=1), encoding="utf-8")
+    ks = key["drives"]
+    print(f"{len(ks)} drives: round 1 {sum(d['source'][0] == 'J' for d in ks)}, round 2 "
+          f"{sum(d['source'][0] == 'K' for d in ks)}; doubtful first help "
+          f"{sum(d['doubtful_first'] for d in ks)}; no man left "
+          f"{sum(d['man_left_index'] is None for d in ks)}")
+    lens = sorted(d["clip_end_s"] for d in ks)
+    print(f"clip after the start: median {lens[len(lens) // 2]:.2f} s, "
+          f"range {lens[0]:.2f}-{lens[-1]:.2f} s")
+
+
+def fisher_greater(a: int, b: int, c: int, d: int) -> float:
+    """One-sided Fisher exact p that row 1's share (a of a+b) exceeds row 2's (c of c+d)."""
+    n1, n2, k = a + b, c + d, a + c
+    n = n1 + n2
+    if n1 == 0 or n2 == 0:
+        return 1.0
+    hi = min(n1, k)
+    return sum(math.comb(n1, x) * math.comb(n2, k - x) for x in range(a, hi + 1)) / math.comb(n, k)
+
+
+def sign_test(pos: int, neg: int) -> float:
+    n = pos + neg
+    return sum(math.comb(n, k) for k in range(pos, n + 1)) / 2 ** n if n else 1.0
+
+
+def share(rows: list[dict], field: str) -> tuple[int, int]:
+    return sum(bool(r[field]) for r in rows), len(rows)
+
+
+def scores(key: dict, labels: dict) -> list[dict]:
+    """Every score of the module docstring, one dict per line of the report."""
+    rows = []
+    for d in key["drives"]:
+        lab = labels[d["id"]]
+        if lab["type"] not in TYPES:
+            raise SystemExit(f"{d['id']}: type {lab['type']!r}")
+        second = None if lab["second"] == "none" else int(lab["second"])
+        rows.append({"id": d["id"], "type": lab["type"], "has_second": second is not None,
+                     "second": second, "back": bool(lab["back"]),
+                     "doubtful": bool(lab["doubtful"]), "kd": d})
+    out = []
+    for tag in ("with_doubtful", "without_doubtful"):
+        rs = [r for r in rows if tag == "with_doubtful" or not r["doubtful"]]
+        by = {t: [r for r in rs if r["type"] == t] for t in TYPES}
+        (sl, nl), (sc, nc) = share(by["last"], "has_second"), share(by["corta"], "has_second")
+        p = fisher_greater(sl, nl - sl, sc, nc - sc)
+        out.append({"test": "second_after_last_vs_corta", "sample": tag, "k1": sl, "n1": nl,
+                    "k2": sc, "n2": nc, "p": p, "reading": "SUPPORTS" if p < ALPHA else "OPEN"})
+        so, no = share(by["otra"], "has_second")
+        out.append({"test": "second_after_otra", "sample": tag, "k1": so, "n1": no,
+                    "k2": "", "n2": "", "p": "", "reading": "reported"})
+        (bc, nc2), (bl, nl2) = share(by["corta"], "back"), share(by["last"], "back")
+        p = fisher_greater(bc, nc2 - bc, bl, nl2 - bl)
+        out.append({"test": "back_after_corta_vs_last", "sample": tag, "k1": bc, "n1": nc2,
+                    "k2": bl, "n2": nl2, "p": p, "reading": "reported"})
+    for h in ("clip_end", *HORIZONS):
+        pos = neg = 0
+        for r in rows:
+            kd, s = r["kd"], r["second"]
+            if s is None or s == kd["handler_def_index"] or kd["man_left_index"] is None:
+                continue
+            rot = kd["rotation"]
+            mates = [i for i in rot if int(i) not in (s, kd["handler_def_index"])]
+            vals = [rot[i][h] for i in mates]
+            if rot[str(s)][h] is None or not vals or any(v is None for v in vals):
+                continue
+            diff = rot[str(s)][h] - float(np.mean(vals))
+            pos += diff > 0
+            neg += diff < 0
+        p = sign_test(pos, neg)
+        out.append({"test": f"tracking_sees_second_{h}", "sample": "with_doubtful", "k1": pos,
+                    "n1": pos + neg, "k2": neg, "n2": "", "p": p,
+                    "reading": ("SEES" if p < ALPHA else "OPEN") if h == "clip_end"
+                    else "reported"})
+    matchup_seconds = sum(r["second"] is not None and r["second"] == r["kd"]["handler_def_index"]
+                          for r in rows)
+    out.append({"test": "second_is_handler_matchup", "sample": "with_doubtful",
+                "k1": matchup_seconds, "n1": sum(r["has_second"] for r in rows), "k2": "",
+                "n2": "", "p": "", "reading": "reported"})
+    return out
+
+
+def run_score(out: Path) -> None:
+    key = json.loads((out / "label_sample3_key.json").read_text(encoding="utf-8"))
+    labels = json.loads((out / "label_coach3.json").read_text(encoding="utf-8"))["labels"]
+    missing = sorted({d["id"] for d in key["drives"]} - set(labels))
+    if missing:
+        raise SystemExit(f"no label for {', '.join(missing)}")
+    res = scores(key, labels)
+    for r in res:
+        def pct(k: object, n: object) -> str:
+            if n in ("", 0) or not isinstance(n, int):
+                return f"{k}" if k != "" else ""
+            lo, hi = wilson(int(k), n)
+            return f"{k}/{n} [{100 * lo:.0f},{100 * hi:.0f}]"
+        p = "" if r["p"] == "" else f"p {r['p']:.3f}"
+        print(f"{r['test']:32s} {r['sample']:16s} {pct(r['k1'], r['n1']):16s} "
+              f"{pct(r['k2'], r['n2']):16s} {p:8s} {r['reading']}")
+    with (out / "label_round3_scores.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(res[0]))
+        w.writeheader()
+        w.writerows(res)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("mode", choices=("sample", "score"))
+    parser.add_argument("--root", type=Path, default=DATA)
+    parser.add_argument("--cache", type=Path, default=ROOT / "data" / "interim")
+    parser.add_argument("--out", type=Path, default=REPORTS)
+    args = parser.parse_args()
+    if args.mode == "sample":
+        run_sample(Dataset(args.root), args.cache, args.out)
+    else:
+        run_score(args.out)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

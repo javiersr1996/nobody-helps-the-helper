@@ -96,13 +96,16 @@ def _r(v: float) -> float | None:
     return None if not math.isfinite(v) else round(float(v), 1)
 
 
-def page_drive(frames: GameFrames, ev: dict, d, handler: int, pid: str) -> tuple[dict, int]:
-    """One drive of the page file, and its drive-start index (for the key)."""
+def page_drive(frames: GameFrames, ev: dict, d, handler: int, pid: str,
+               end_offset: int | None = None) -> tuple[dict, int]:
+    """One drive of the page file, and its drive-start index (for the key).
+
+    `end_offset` (frames after the start) replaces the clip's end rule; round 3 uses it."""
     r0 = _row_of(frames.frame_idx, int(d.startFrame))
     first_pass, first_shot = first_frames(ev, d)
     events = [f for f in (first_pass, first_shot) if f is not None]
     end = min(min(events) - int(d.startFrame) + POST_FRAMES, CAP_FRAMES) if events else CAP_FRAMES
-    lo, hi = clip_rows(frames, r0, end)
+    lo, hi = clip_rows(frames, r0, end if end_offset is None else end_offset)
     start_i = r0 - lo
 
     def index(frame: int | None) -> int | None:
