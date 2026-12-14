@@ -2,7 +2,7 @@
 
 When a defender steps out to stop a drive, he leaves his own man. Who covers that man? Coaches call it helping the helper, and teach it. I am a basketball coach, and I labelled it blind on SkillCorner's open tracking of ten Liga ACB games, with my expectation written in git before the first label (`aaa65d1`): a short help shows and goes back, so nobody needs to help the helper; the last man's help leaves the basket, so somebody rotates. That is what I saw. After the last man's help, somebody helped the helper in **11 of 15** drives; after a short help, in **2 of 18** (one-sided Fisher exact test, p 0.0004), and in 8 of those 18 the helper went back to his man. Half the second helps, 7 of 14, came from the beaten defender, the driver's own man. The drives that break the rule are the ones to watch: 4 times in 15 the last man helps and nobody rotates. One labeller, who knew what he expected, so the next step is a second coach, blind.
 
-A PySport x SkillCorner Analytics Cup 2.0 entry.
+A PySport x SkillCorner Analytics Cup 2.0 entry. The 38 drives with my labels, to watch: [javiersr1996.github.io/nobody-helps-the-helper](https://javiersr1996.github.io/nobody-helps-the-helper/).
 <!-- VIDEO: the YouTube link goes here once it is uploaded. -->
 
 ## Why my eye and not a rule
