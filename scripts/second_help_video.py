@@ -20,11 +20,16 @@ the section's words (a take is read at an even pace). A new group is a cut; a ne
 same group adds to what is on screen. Each sentence is burned in as a caption while it is said.
 The example drives are the four the coach chose as the clearest of each case
 (reports/showcase.json, read in `pick_drives`; its "say" line stands small over the court
-wherever one is shown): the last man's help where the beaten defender takes his man (the cold
+wherever one is shown). Each plays as the WHOLE chance of reports/viewer_clips.json, fitted once
+to its shot (`second_help_panels.chance_clock`: fast up to the part he labelled, slowest on it),
+the view closing on the role players as that part starts, with the provider's events named as
+they happen over a timeline (the screens before the help, the pass, the shot and whether it went
+in, how the chance ends). They are: the last man's help where the beaten defender takes his man (the cold
 open, section 1, and section 3 with the measure on its last frame), where a third defender
 rotates, the short help where the helper goes back, and the last man's help where nobody takes
 his man. The labelling shot uses the first round-4 drive in label order that is not doubtful,
-not one of those four and not under "reviews" in reports/label_coach4_review.json. Every count
+not one of those four and not under "reviews" in reports/label_coach4_review.json, cut to the
+clip he labelled; the measure is taken where that clip ends, on the whole chance too. Every count
 on screen still comes from all the labelled drives.
 Section 1 shows why a help is hard to see with three drives (`pick_hard`): a ball-screen
 coverage, the drive the coach chose for it (the "hard_example" of reports/showcase.json, as he
@@ -299,18 +304,38 @@ def label_hits(painter: panels.Painter) -> list[str]:
 
 
 def labelled_clip(drive: dict) -> dict:
-    """The drive cut to the clip the coach labelled (the viewer may hold the whole chance around
-    it, with that clip's first and last frame in `win`): the film shows what he saw."""
+    """The drive cut to the clip the coach labelled (the viewer holds the whole chance around
+    it, with that clip's first and last frame in `win`): what he saw, for the labelling shot."""
     if "win" not in drive:
         return drive
     a, b = drive["win"]
     cut = {k: drive[k][a: b + 1] for k in ("players_xy", "ball_xy", "detected")}
-    return {**drive, **cut, "n_frames": b + 1 - a, "drive_start_index": drive["drive_start_index"] - a}
+    rest = {k: v for k, v in drive.items() if k not in ("win", "events")}
+    return {**rest, **cut, "n_frames": b + 1 - a, "drive_start_index": drive["drive_start_index"] - a}
+
+
+def film_drives(drives: list[dict], picks: dict[str, str]) -> dict[str, dict]:
+    """The drives as the film plays them: the four the coach chose as whole chances, with the
+    provider's events; every other one cut to the clip he labelled."""
+    whole = {picks[k] for k in ("beaten", "third", "back", "nobody")}
+    return {d["id"]: d if d["id"] in whole else labelled_clip(d) for d in drives}
+
+
+def group_length(shots: list[dict], g: int) -> float:
+    """How many seconds the group on screen at frame `g` lasts, all its stages together."""
+    k = next(i for i, s in enumerate(shots) if s["start"] <= g < s["end"])
+    group = lambda i: shots[i]["what"].split(":")[0]  # noqa: E731
+    j = m = k
+    while j > 0 and group(j - 1) == group(k):
+        j -= 1
+    while m + 1 < len(shots) and group(m + 1) == group(k):
+        m += 1
+    return (shots[m]["end"] - shots[j]["start"]) / FPS
 
 
 def painter_for(readme: str, drives: list[dict], picks: dict[str, str]) -> panels.Painter:
     hard = pick_hard()
-    by = {d["id"]: labelled_clip(d) for d in drives} | {f"hard:{k}": d for k, d in hard.items()}
+    by = film_drives(drives, picks) | {f"hard:{k}": d for k, d in hard.items()}
     return panels.Painter(panels.strings(readme, len(drives)), by, picks | {k: f"hard:{k}" for k in hard},
                           panels.fetch_fonts(BUILD))
 
@@ -318,7 +343,7 @@ def painter_for(readme: str, drives: list[dict], picks: dict[str, str]) -> panel
 def paint(painter: panels.Painter, p: dict, caps: list[dict], g: int):
     """Frame `g` of the plan, caption and all (frames are painted in order: see the painter)."""
     shot, st, _ = stage_times(p["shots"], g)
-    img = painter.frame(shot["what"], st, (shot["end"] - shot["start"]) / FPS)
+    img = painter.frame(shot["what"], st, (shot["end"] - shot["start"]) / FPS, group_length(p["shots"], g))
     cap = next(c for c in reversed(caps) if c["start"] <= g)
     painter.caption(img, cap["text"], min(1.0, (g - cap["start"] + 1) / (CAPTION_FADE * FPS)))
     return img, shot

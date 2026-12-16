@@ -21,6 +21,8 @@ from second_help_video import (  # noqa: E402
     STILL_S,
     TAIL,
     check_against_readme,
+    film_drives,
+    group_length,
     labelled_clip,
     pace_durations,
     parse_script,
@@ -178,22 +180,25 @@ def test_the_example_drives_are_the_four_the_coach_chose():
 def test_the_court_view_holds_every_role_player_and_zooms_when_it_can():
     drives = merge()
     picks = pick_drives(drives)
-    painter = panels.Painter(panels.strings(README, len(drives)), {d["id"]: labelled_clip(d) for d in drives}, picks, {})
+    painter = panels.Painter(panels.strings(README, len(drives)), film_drives(drives, picks), picks, {})
     assert panels.CW / panels.W >= 0.55
     for key in ("beaten", "third", "back", "nobody", "labelled"):
         drive = painter.drive_of(key)
-        x_top, y_left, scale = painter.view(drive)
+        whole = "win" in drive  # a whole chance: the view follows it, on every frame
+        assert whole == (key != "labelled")
         handler = next(p["index"] for p in drive["players"] if p["handler"])
         second = None if drive["second"] == "none" else int(drive["second"])
-        for frame in drive["players_xy"]:
+        for k, frame in enumerate(drive["players_xy"]):
+            x_top, y_left, scale = painter.camera(drive, k) if whole else painter.view(drive)
             for slot in (handler, drive["helper_index"], drive["man_left_index"], second):
                 if slot is None:
                     continue
                 px, py = (y_left - frame[slot][1]) * scale, (frame[slot][0] - x_top) * scale
-                assert 20 <= px <= panels.CW - 20 and 20 <= py <= panels.CH - 20, (key, slot)
-        assert scale >= panels.FULL_VIEW[2] * 0.6  # never much wider than the whole half court
-    scales = [painter.view(painter.drive_of(k))[2] for k in ("beaten", "third", "back", "nobody", "labelled")]
-    assert max(scales) > panels.FULL_VIEW[2]  # a play in one half of the half court is zoomed on
+                assert 20 <= px <= panels.CW - 20 and 20 <= py <= panels.CH - 20, (key, slot, k)
+            assert scale >= panels.FULL_VIEW[2] * 0.6  # never much wider than the whole half court
+    back = painter.drive_of("back")  # a play in one half of the half court is zoomed on as its labelled part starts
+    assert painter.camera(back, 0) == painter.view(back) and painter.camera(back, back["win"][0]) == painter.view(back, back["win"][0])
+    assert painter.view(back, back["win"][0])[2] > painter.view(back)[2]
 
 
 def test_the_drive_clock_runs_slows_holds_and_starts_again():
@@ -204,6 +209,47 @@ def test_the_drive_clock_runs_slows_holds_and_starts_again():
     assert panels.drive_clock(t_fast + 1.0, n) == pytest.approx(38 + 6.25)
     assert panels.drive_clock(t_fast + t_slow + 0.5, n) == 50.0
     assert panels.drive_clock(t_fast + t_slow + panels.HOLD_S + 0.2, n) == pytest.approx(2.5)
+
+
+def test_a_whole_chance_is_fitted_once_to_its_shot_slowest_on_the_labelled_part():
+    n, win = 301, (150, 250)  # 6 s before the labelled part, 4 s of it, 2 s after
+    length = 11.0  # 10 s of play and the last frame held 1 s: (150/3 + 100 + 50/1.5) / 10 = 18.33 frames a second
+    v = (150 / panels.PRE + 100 + 50 / panels.POST) / 10
+    at = lambda t: panels.chance_clock(t, length, n, win)  # noqa: E731
+    assert at(0.0) == 0.0 and at(1.0) == pytest.approx(v * panels.PRE)
+    t_win = 150 / (v * panels.PRE)
+    assert at(t_win + 1.0) == pytest.approx(150 + v) and v < 25  # slower than real time on what he labelled
+    assert at(9.99) < 300 and at(10.0) == 300.0 and at(10.9) == 300.0  # the end, held: it never starts again
+    frames = [at(k / 25) for k in range(int(length * 25))]
+    assert frames == sorted(frames)
+    # a shot too short to hold it all at real time or slower leaves out the part before
+    short = lambda t: panels.chance_clock(t, 4.0, n, win)  # noqa: E731
+    assert short(0.0) == 150.0 and short(3.9) == 300.0
+
+
+def test_the_events_the_film_names_are_the_providers_screens_pass_shot_and_end():
+    by = {d["id"]: d for d in merge()}
+    back = panels.chance_events(by["M05"])  # two ball screens and two off-ball ones before the labelled part
+    before = [(kind, text) for frame, kind, text in back if frame < by["M05"]["win"][0]]
+    assert before == [("off_ball_screen", "Off-ball screen")] * 2 + [("pick", "Ball screen")] * 2
+    assert [text for frame, _, text in back if frame >= by["M05"]["win"][0]] == [
+        "Pass", "Three-point shot, missed", "The chance ends: a missed three"]
+    assert [text for *_, text in panels.chance_events(by["M45"])] == [
+        "Pass", "Three-point shot, made", "The chance ends: a three-point basket"]
+    for did in ("M45", "L12", "M05", "L02"):  # the words are the viewer's, never the provider's own terms
+        want = [e for e in by[did]["events"] if e["kind"] not in ("drive", "rebound")
+                and (e["kind"] in panels.SCREENS or e["frame"] >= by[did]["win"][0])]
+        assert [(f, k) for f, k, _ in panels.chance_events(by[did])] == [(e["frame"], e["kind"]) for e in want]
+        assert all("provider" not in text and "(" not in text and not any(c.isdigit() for c in text)
+                   for *_, text in panels.chance_events(by[did]))
+
+
+def test_a_group_lasts_all_its_stages():
+    p = plan(parse_script(SCRIPT), DURS)
+    rule, eye = (s for s in p["shots"] if s["what"].startswith("court1:"))
+    assert group_length(p["shots"], rule["start"]) == group_length(p["shots"], eye["end"] - 1) == (eye["end"] - rule["start"]) / FPS
+    back = next(s for s in p["shots"] if s["what"] == "back:0")
+    assert group_length(p["shots"], back["start"]) == (back["end"] - back["start"]) / FPS
 
 
 def test_a_role_name_takes_the_first_clear_side_and_says_when_there_is_none():
@@ -276,9 +322,17 @@ def test_the_three_hard_drives_are_the_coachs_example_and_two_from_his_notes():
 
 
 
-def test_the_film_shows_the_clip_the_coach_labelled_not_the_whole_chance():
+def test_the_four_chosen_drives_play_whole_and_the_labelling_shot_is_the_clip_he_labelled():
     import json
 
+    drives = merge()
+    picks = pick_drives(drives)
+    film, by = film_drives(drives, picks), {d["id"]: d for d in drives}
+    for key in ("beaten", "third", "back", "nobody"):
+        assert film[picks[key]] is by[picks[key]] and film[picks[key]]["events"]
+        assert panels.clip_end(film[picks[key]]) == by[picks[key]]["win"][1] < by[picks[key]]["n_frames"] - 1
+    lab = film[picks["labelled"]]
+    assert "win" not in lab and "events" not in lab and panels.clip_end(lab) == lab["n_frames"] - 1
     page = {d["id"]: d for d in json.loads((ROOT / "reports" / "label_sample4.json").read_text(encoding="utf-8"))["drives"]}
     for d in merge():
         if d["id"] in ("M45", "M05", "M04"):

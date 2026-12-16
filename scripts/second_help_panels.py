@@ -145,6 +145,46 @@ def drive_clock(t: float, n_frames: int, fps: int = 25) -> float:
     return float(last)
 
 
+#: A whole chance in one shot: the part before the labelled one runs PRE times faster than it and
+#: the part after it POST times faster; the last frame is held CHANCE_HOLD s (a share of a short
+#: shot). If the labelled part would then run faster than real time, the part before is left out.
+PRE, POST, CHANCE_HOLD, HOLD_SHARE = 3.0, 1.5, 1.0, 0.15
+CAMERA_FRAMES = 20  # the view closes on the role players over these frames before the labelled part
+SCREENS = ("pick", "off_ball_screen", "handoff")
+UNNAMED = ("drive", "rebound")  # the provider's events the film does not name
+
+
+def chance_clock(t: float, length: float, n_frames: int, win: tuple[int, int], fps: int = 25) -> float:
+    """The chance's (fractional) frame `t` seconds into a shot `length` s long: the whole chance
+    once, the labelled part `win` slowest (see PRE), then the last frame held."""
+    a, b = win
+    last = n_frames - 1
+    run = length - min(CHANCE_HOLD, HOLD_SHARE * length)
+    v = (a / PRE + (b - a) + (last - b) / POST) / run  # the labelled part's frames a second
+    first = 0
+    if v > fps:
+        first, v = a, ((b - a) + (last - b) / POST) / run
+    for start, end, speed in ((first, a, v * PRE), (a, b, v), (b, last, v * POST)):
+        took = (end - start) / speed
+        if t < took:
+            return start + t * speed
+        t -= took
+    return float(last)
+
+
+def chance_events(drive: dict) -> list[tuple[int, str, str]]:
+    """The provider's events the film names over a whole chance, (frame, kind, words): the words
+    are the viewer's without the provider's own terms in brackets; before the labelled part only
+    the screens, and never the drive's start or a rebound."""
+    return [(e["frame"], e["kind"], re.sub(r" \(.*\)$", "", e["text"])) for e in drive["events"]
+            if e["kind"] not in UNNAMED and (e["kind"] in SCREENS or e["frame"] >= drive["win"][0])]
+
+
+def clip_end(drive: dict) -> int:
+    """The last frame of the clip the coach labelled: where the measure is taken."""
+    return drive["win"][1] if "win" in drive else drive["n_frames"] - 1
+
+
 def boxes_meet(a: tuple, b: tuple) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
@@ -202,6 +242,7 @@ def strings(readme: str, n_drives: int) -> dict[str, object]:
                                 for d in show["drives"]}},
         "title": ["PySport x SkillCorner Analytics Cup 2.0", "Who helps the helper?",
                   "A coach's labels on SkillCorner's open tracking of ten Liga ACB games"],
+        "chance": "green: the part I labelled",
         "question": ["When a defender steps out to stop a drive,", "who covers the man he leaves?"],
         "hard": {"kicker": "A help looks like", "coverage": ["a ball-screen", "coverage"], "switch": ["a switch"],
                  "fake": ["one fake step"], "fake_kicker": "A short help can be",
@@ -298,7 +339,8 @@ class Painter:
         self._faces: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
         self._courts: dict[tuple, Image.Image] = {}
         self.sides: dict[tuple[str, str], int | None] = {}
-        self.views: dict[str, tuple[float, float, float]] = {}
+        self.views: dict[tuple[str, int], tuple[float, float, float]] = {}
+        self.group_length = 0.0  # s: how long the group on screen lasts (a whole chance is fitted to it)
         self.outside: list[str] = []  # frames where a role player left the court's panel
         self.court_share: float | None = None  # of the last frame: the court's share of its width
         self.overlaps: list[str] = []
@@ -340,28 +382,41 @@ class Painter:
 
     # ---- the court
 
-    def view(self, drive: dict) -> tuple[float, float, float]:
+    def view(self, drive: dict, first: int = 0) -> tuple[float, float, float]:
         """Where the court is looked at for this drive: (the x on the panel's top edge, the y on
-        its left edge, px per ft). The window holds every role player on every frame with PAD_FT
-        around, is at least MIN_FT wide and stays on the half court when it can."""
-        if drive["id"] not in self.views:
+        its left edge, px per ft). The window holds every role player on every frame from `first`
+        on with PAD_FT around, is at least MIN_FT wide and stays on the half court when it can."""
+        if (drive["id"], first) not in self.views:
             handler = next(p["index"] for p in drive["players"] if p["handler"])
             second = None if drive["second"] == "none" else int(drive["second"])
             slots = [s for s in (handler, drive["helper_index"], drive["man_left_index"], second) if s is not None]
-            xs = [f[s][0] for f in drive["players_xy"] for s in slots]
-            ys = [f[s][1] for f in drive["players_xy"] for s in slots]
+            xs = [f[s][0] for f in drive["players_xy"][first:] for s in slots]
+            ys = [f[s][1] for f in drive["players_xy"][first:] for s in slots]
             wide = max(MIN_FT, max(ys) - min(ys) + 2 * PAD_FT, (max(xs) - min(xs) + 2 * PAD_FT) * CW / CH)
             deep = wide * CH / CW
             y_mid = (max(ys) + min(ys)) / 2
             y_mid = 0.0 if wide >= 2 * EDGE_Y else max(-EDGE_Y + wide / 2, min(EDGE_Y - wide / 2, y_mid))
             x_top = max(EDGE_X[0], min(EDGE_X[1] - deep, (max(xs) + min(xs)) / 2 - deep / 2))
             x_top = min(x_top, min(xs) - 2.0)
-            self.views[drive["id"]] = (x_top, y_mid + wide / 2, CW / wide)
-        return self.views[drive["id"]]
+            self.views[(drive["id"], first)] = (x_top, y_mid + wide / 2, CW / wide)
+        return self.views[(drive["id"], first)]
+
+    def camera(self, drive: dict, f: float) -> tuple[float, float, float]:
+        """The view of a whole chance at frame `f`: every role player of the whole chance, closing
+        over CAMERA_FRAMES on those of the labelled part and what follows it."""
+        a = drive["win"][0]
+        lead = min(CAMERA_FRAMES, a)
+        u = 1.0 if not lead else max(0.0, min(1.0, (f - (a - lead)) / lead))
+        if u in (0.0, 1.0):
+            return self.view(drive, a if u else 0)
+        u = u * u * (3 - 2 * u)
+        return tuple(w + (c - w) * u for w, c in zip(self.view(drive), self.view(drive, a), strict=True))
 
     def court(self, dim: float, view: tuple[float, float, float]) -> Image.Image:
         """The court's lines, basket on top, in `view`, at opacity `dim` over the ground."""
         if (dim, view) not in self._courts:
+            if view != FULL_VIEW and view not in self.views.values():
+                self._courts = {k: v for k, v in self._courts.items() if k[1] == FULL_VIEW or k[1] in self.views.values()}
             x_top, y_left, scale = view
             s = scale * SS
             img = Image.new("RGB", (CW * SS, CH * SS), mix(FLOOR, dim))
@@ -391,19 +446,21 @@ class Painter:
         return self._courts[(dim, view)]
 
     def paint_court(self, img: Image.Image, origin: tuple[int, int], drive: dict, f: float, roles: dict[str, float],
-                    dim: float = 1.0, measure: float = 0.0, names: bool = True, key: str = "", full: bool = False) -> None:
+                    dim: float = 1.0, measure: float = 0.0, names: bool = True, key: str = "", full: bool = False,
+                    chance: bool = False) -> None:
         """The drive at (fractional) frame `f` on `img`: trails, ten dots and the ball; `roles`
         gives each role shown its opacity; `measure` in 0..1 draws the two distances on. Zoomed
-        on the role players (`view`) unless `full`."""
+        on the role players (`view`) unless `full`. `chance`: the drive is a whole chance, so the
+        view follows it (`camera`) and the provider's events are named over a timeline."""
         ox, oy = origin
-        view = FULL_VIEW if full else self.view(drive)
+        frames, last = drive["players_xy"], drive["n_frames"] - 1
+        f = max(0.0, min(float(last), f))
+        view = FULL_VIEW if full else self.camera(drive, f) if chance else self.view(drive)
         x_top, y_left, scale = view
         img.paste(self.court(dim, view), origin)
         s = scale * SS
         layer = Image.new("RGBA", (CW * SS, CH * SS), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
-        frames, last = drive["players_xy"], drive["n_frames"] - 1
-        f = max(0.0, min(float(last), f))
 
         def pos(slot: int, at: float) -> tuple[float, float]:
             at = max(0.0, min(float(last), at))
@@ -459,7 +516,7 @@ class Painter:
             from label_round3 import nearest_other
 
             target = centres[who["left"]]
-            other = nearest_other(drive, who["helper"], who["left"])
+            other = nearest_other({"players_xy": frames[: clip_end(drive) + 1]}, who["helper"], who["left"])
             e = ease(measure, 0, 1)
             for slot, col, dash in ((who["helper"], ORANGE, True), (other, GREEN, False)):
                 x0, y0 = centres[slot]
@@ -481,7 +538,9 @@ class Painter:
         if drive["id"] in self.s["showcase"]["ids"]:
             self.text(dr, (ox + CW, oy - 40), self.s["showcase"]["say"], "label", 28, FAINT, anchor="ra")
         face = self.face("heading", 30)
-        bounds = (ox + 4, oy + 4, ox + CW - 4, oy + CH - 4)
+        bounds = (ox + 4, oy + 4, ox + CW - 4, oy + CH - (96 if chance else 4))
+        if chance:
+            self.timeline(dr, origin, drive, f, dim)
         taken = [(b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3) for b in self.dot_boxes]
         for name in ("helper", "second", "left", "driver"):
             slot = who[name]
@@ -504,6 +563,27 @@ class Painter:
                               min(max(at[1], box[1]), box[3]) if abs(cx - at[0]) <= abs(cy - at[1]) else cy)],
                         fill=mix(ROLE_COLOUR[name], 0.55 * roles[name] * dim, FLOOR), width=2)
             dr.text((box[0] + 4 - lft, box[1] + 4 - t), label, font=face, fill=mix(ROLE_COLOUR[name], roles[name] * dim, FLOOR))
+
+    def timeline(self, d: ImageDraw.ImageDraw, origin: tuple[int, int], drive: dict, f: float, dim: float = 1.0) -> None:
+        """The whole chance along the court's foot: the labelled part in green, a tick an event
+        the film names, where the play is now, and above it the last event's words."""
+        ox, oy = origin
+        x0, x1, y = ox + 28, ox + CW - 28, oy + CH - 30
+        at = lambda k: x0 + (x1 - x0) * k / (drive["n_frames"] - 1)  # noqa: E731
+        d.rectangle((x0, y, x1, y + 6), fill=mix(AXES, 0.7 * dim, FLOOR))
+        d.rectangle((at(drive["win"][0]), y, at(drive["win"][1]), y + 6), fill=mix(GREEN, 0.55 * dim, FLOOR))
+        self.text(d, (x1, y - 44), self.s["chance"], "label", 26, FAINT, dim, anchor="ra", ground=FLOOR)
+        now = None
+        for frame, kind, words_ in chance_events(drive):
+            colour = ORANGE if kind in SCREENS else TEXT
+            d.rectangle((at(frame) - 2, y - 8, at(frame) + 2, y + 14), fill=mix(colour, (1.0 if frame <= f else 0.45) * dim, FLOOR))
+            if frame <= f:
+                now = (frame, colour, words_)
+        d.ellipse((at(f) - 8, y - 5, at(f) + 8, y + 11), fill=mix(TEXT, dim, FLOOR))
+        if now:
+            _, colour, words_ = now
+            d.rectangle((x0, y - 58, x0 + 6, y - 20), fill=mix(colour, dim, FLOOR))
+            self.text(d, (x0 + 20, y - 62), words_, "heading", 36, colour, dim, ground=FLOOR)
 
     # ---- the panels
 
@@ -553,13 +633,19 @@ class Painter:
         drive = self.drive_of(role)
         return drive, drive_clock(t, drive["n_frames"], drive["fps"])
 
+    def chance(self, role: str, t: float) -> tuple[dict, float]:
+        """The whole chance of a drive the coach chose, fitted once to the group on screen."""
+        drive = self.drive_of(role)
+        return drive, chance_clock(t, self.group_length, drive["n_frames"], drive["win"], drive["fps"])
+
     def ambient(self, img: Image.Image, role: str, t: float) -> None:
         drive, f = self.clock(role, t)
         self.paint_court(img, COURT_MID, drive, f, {}, dim=0.22, names=False, full=True)
 
-    def frame(self, what: str, st: dict[str, float], length: float) -> Image.Image:
+    def frame(self, what: str, st: dict[str, float], length: float, group_length: float | None = None) -> Image.Image:
         group, stage = what.split(":")
         t = max(st.values())  # the group's clock
+        self.group_length = length if group_length is None else group_length
         img = self.base()
         self.label_boxes, self.dot_boxes, self.court_share = [], [], None
         getattr(self, f"g_{group}")(img, ImageDraw.Draw(img), stage, st, t, st[stage], length)
@@ -581,9 +667,9 @@ class Painter:
             self.text(d, (W / 2, 604), sub, "label", 44, TEXT, ease(now, 0.5, 0.5), anchor="ma")
 
     def g_intro(self, img, d, stage, st, t, now, length):
-        drive, f = self.clock("beaten", t)
+        drive, f = self.chance("beaten", t)
         roles = {"driver": 1.0, "helper": ease(t, 0.5, 0.5), "left": ease(t, 1.1, 0.5), "second": ease(t, 1.7, 0.5)}
-        self.paint_court(img, COURT_LEFT, drive, f, roles, key="intro")
+        self.paint_court(img, COURT_LEFT, drive, f, roles, key="intro", chance=True)
         self.case(d, "beaten", ease(t, 0, 0.45), GREEN)
 
     def hard(self, img, d, key: str, t: float) -> None:
@@ -621,10 +707,10 @@ class Painter:
         self.hard(img, d, "fake", t)
 
     def g_court1(self, img, d, stage, st, t, now, length):
-        drive, f = self.clock("beaten", t)
+        drive, f = self.chance("beaten", t)
         eye = st.get("eye")
         roles = {"driver": 1.0} | ({} if eye is None else {"helper": ease(eye, 0.2, 0.6)})
-        self.paint_court(img, COURT_LEFT, drive, f, roles, key="court1")
+        self.paint_court(img, COURT_LEFT, drive, f, roles, key="court1", chance=True)
         a = ease(now, 0, 0.45)
         if stage == "rule":
             k, one, two = self.s["rule"]
@@ -750,8 +836,8 @@ class Painter:
         self.g_bars(img, d, "who", {"0": t + 30, "1": t + 30, "2": t + 30, "who": t}, t + 30, now, length)
 
     def g_back(self, img, d, stage, st, t, now, length):
-        drive, f = self.clock("back", t)
-        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0}, key="back")
+        drive, f = self.chance("back", t)
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0}, key="back", chance=True)
         s = self.s["bars"]
         y = self.case(d, "back", ease(t, 0, 0.45), ORANGE)
         a = ease(t, 0.25 * length, 0.5)
@@ -761,14 +847,14 @@ class Painter:
         self.text(d, (SIDE_X, y + 280), f"{s['back'][0]} {s['rows'][0]}", "label", 40, FAINT, b)
 
     def g_fig(self, img, d, stage, st, t, now, length):
-        drive, f = self.clock("beaten", t)
-        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, key="fig")
+        drive, f = self.chance("beaten", t)
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, key="fig", chance=True)
         k, one, two, _, _ = self.s["fig"]
         self.side(d, k, [(one, GREEN), (two, TEXT)], ease(t, 0, 0.45))
 
     def g_third(self, img, d, stage, st, t, now, length):
-        drive, f = self.clock("third", t)
-        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, key="third")
+        drive, f = self.chance("third", t)
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, key="third", chance=True)
         y = self.case(d, "third", ease(t, 0, 0.45), TEXT)
         _, _, _, third, verdict = self.s["fig"]
         a = ease(t, 0.35 * length, 0.45)
@@ -781,14 +867,15 @@ class Painter:
         from label_round3 import _dist, nearest_other
 
         drive = self.drive_of("beaten")
-        last = drive["n_frames"] - 1
+        last = clip_end(drive)
         f = last - 14 * (1 - ease(t, 0, 0.9))  # the last half second, then the clip's end, held
-        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, measure=ease(t, 0.9, 0.9), key="fig")
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, measure=ease(t, 0.9, 0.9), key="fig", chance=True)
         k, one, two, helper, other, nearer = self.s["measure"]
         y = self.side(d, k, [(one, TEXT), (two, GREEN)], ease(t, 0, 0.45))
-        end = drive["players_xy"][-1]
+        end = drive["players_xy"][last]
         left = drive["man_left_index"]
-        dists = [_dist(end[drive["helper_index"]], end[left]), _dist(end[nearest_other(drive, drive["helper_index"], left)], end[left])]
+        other_one = nearest_other({"players_xy": drive["players_xy"][: last + 1]}, drive["helper_index"], left)
+        dists = [_dist(end[drive["helper_index"]], end[left]), _dist(end[other_one], end[left])]
         scale = 520 / max(dists)
         for j, (label, col, dist) in enumerate(((helper, ORANGE, dists[0]), (other, GREEN, dists[1]))):
             yy, a = y + 40 + 140 * j, ease(t, 1.0 + 0.4 * j, 0.4)
@@ -846,8 +933,8 @@ class Painter:
             self.text(d, (226, 866), s["alone"], "heading", 44, ORANGE, c)
 
     def g_alone(self, img, d, stage, st, t, now, length):
-        drive, f = self.clock("nobody", t)
-        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0}, key="alone")
+        drive, f = self.chance("nobody", t)
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0}, key="alone", chance=True)
         kicker, num, of, one, two = self.s["alone"]
         a = ease(t, 0, 0.45)
         self.rule(d, SIDE_X, 170, a)
