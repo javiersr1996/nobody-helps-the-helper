@@ -20,34 +20,34 @@ def test_real_readme_passes() -> None:
 
 def test_changed_bold_number_fails(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
-    assert "helper in **11 of 15**" in text  # the claim's headline count
+    assert "new drives, **8 of 13**" in text  # the replication's headline count
     copy = tmp_path / "README.md"
-    copy.write_text(text.replace("helper in **11 of 15**", "helper in **12 of 15**"),
+    copy.write_text(text.replace("new drives, **8 of 13**", "new drives, **9 of 13**"),
                     encoding="utf-8")
     failed = [(name, detail) for ok, name, detail in run(copy) if not ok]
     assert len(failed) == 1
-    assert "somebody helped the helper in" in failed[0][0]
-    assert "12 of 15" in failed[0][1] and "11 of 15" in failed[0][1]
+    assert "On the new drives, " in failed[0][0]
+    assert "9 of 13" in failed[0][1] and "8 of 13" in failed[0][1]
 
 
 def test_changed_plain_number_fails(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
-    assert "exact test, p 0.0004" in text  # the primary test, in plain text
+    assert "exact test p 0.042" in text  # the primary test, in plain text
     copy = tmp_path / "README.md"
-    copy.write_text(text.replace("exact test, p 0.0004", "exact test, p 0.0005"),
-                    encoding="utf-8")
+    copy.write_text(text.replace("exact test p 0.042", "exact test p 0.041"), encoding="utf-8")
     failed = [name for ok, name, _ in run(copy) if not ok]
-    assert failed == ["plain after 'exact test, p ' <- label_round3_scores.csv"]
+    assert failed == ["plain after 'Fisher exact test p ' <- label_round4_scores.csv"]
 
 
 def test_a_longer_number_behind_the_anchor_fails(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
-    old = "fresh drives, against 17:"
+    old = "helps\" matched me on 17 ("
     assert old in text
     copy = tmp_path / "README.md"
-    copy.write_text(text.replace(old, "fresh drives, against 170:"), encoding="utf-8")
+    copy.write_text(text.replace(old, "helps\" matched me on 170 ("), encoding="utf-8")
     failed = [name for ok, name, _ in run(copy) if not ok]
-    assert failed == ["plain after 'it matched me on ' <- label_round2_scores.csv"]
+    assert failed == ["plain after '\"nobody ever helps\" matched me on ' "
+                      "<- label_round2_scores.csv"]
 
 
 def test_code_tokens_count_toward_the_rendered_limit(tmp_path: Path) -> None:
@@ -57,3 +57,12 @@ def test_code_tokens_count_toward_the_rendered_limit(tmp_path: Path) -> None:
     copy.write_text(text + "\n```bash\n" + "word " * over + "\n```\n", encoding="utf-8")
     failed = [name for ok, name, _ in run(copy) if not ok]
     assert failed == ["rendered"]
+
+
+def test_a_bold_heading_is_left_alone_and_a_bold_number_is_not(tmp_path: Path) -> None:
+    text = README.read_text(encoding="utf-8")
+    copy = tmp_path / "README.md"
+    copy.write_text(text.replace("**What I found.**", "**What I found.** In **7 of 9**."),
+                    encoding="utf-8")
+    failed = [name for ok, name, _ in run(copy) if not ok]
+    assert failed == ["bold '7 of 9'"]

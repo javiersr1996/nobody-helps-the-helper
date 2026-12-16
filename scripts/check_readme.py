@@ -1,4 +1,4 @@
-"""C2: guard the root README.md of the entry, "Who helps the helper?" (since 2026-12-14).
+"""C2: guard the root README.md of the entry, "Who helps the helper?" (rounds 3 and 4, 2026-12-16).
 
 Usage: uv run python scripts/check_readme.py [README.md]
 
@@ -15,7 +15,8 @@ Checks, one line each, exit 0 if all pass and 1 otherwise:
            anchor), the CSV, a selector that picks the value from it and a formatter. The
            check recomputes the printed string from the CSV and fails when the README prints
            something else, when an entry finds no bold span, and when a bold span matches
-           no entry. A bold number with no source is a failure, not a skip.
+           no entry. A bold number with no source is a failure, not a skip; a bold span
+           with no digit in it is a run-in heading and is left alone.
   plain    an entry with `bold=False` is a number in plain text: anchor and printed value
            must stand together exactly once. An entry whose CSV is `CODE` reads the committed
            labels and keys, or a constant of a script, instead of a CSV.
@@ -31,6 +32,7 @@ import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -38,7 +40,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from label_round3 import AFTER_PASS, FPS  # noqa: E402
+from label_round3 import AFTER_PASS, ALPHA, CAP, FPS, POST  # noqa: E402
+from label_round4 import N_DRIVES, READING  # noqa: E402
+from label_sample import PRE_FRAMES  # noqa: E402
 
 MAX_WORDS = 1000
 FIGURES = (
@@ -67,14 +71,11 @@ class Source:
 
 
 CODE = "code"  # not a CSV: the selector reads committed JSON or a constant and ignores its argument
+R4 = "label_round4_scores.csv"
 R3 = "label_round3_scores.csv"
 R2 = "label_round2_scores.csv"
-AGREE = "label_agreement.csv"
-DEV = "coach_helper_dev_scores.csv"
-HELD = "coach_helper_held_out_scores.csv"
 ALL618 = "coach_helper.csv"
-FROZEN_CELL = "cap 5.0s, step 0 ft, closest"
-WORDS = {10: "ten"}
+WORDS = {1: "one", 2: "twice", 3: "three", 4: "Four", 10: "ten"}
 
 
 def row(df: pd.DataFrame, **where: object) -> pd.Series:
@@ -85,7 +86,7 @@ def row(df: pd.DataFrame, **where: object) -> pd.Series:
     return rows.iloc[0]
 
 
-def r3(df: pd.DataFrame, test: str, sample: str = "with_doubtful") -> pd.Series:
+def r(df: pd.DataFrame, test: str, sample: str = "with_doubtful") -> pd.Series:
     return row(df, test=test, sample=sample)
 
 
@@ -93,28 +94,43 @@ def of(k: object, n: object) -> str:
     return f"{int(k)} of {int(n)}"
 
 
+def pair(test: str, sample: str = "with_doubtful") -> Callable[[pd.DataFrame], pd.Series]:
+    return lambda d: r(d, test, sample)
+
+
+def versus(x: pd.Series) -> str:
+    return f"{of(x['k1'], x['n1'])} against {of(x['k2'], x['n2'])}"
+
+
 def json_of(name: str) -> dict:
     return json.loads((REPORTS / name).read_text(encoding="utf-8"))
 
 
-def frozen(df: pd.DataFrame) -> pd.Series:
-    return row(df, cell=FROZEN_CELL, doubtful="with_doubtful")
+def rounds(test3: str, test4: str | None = None) -> tuple[pd.Series, pd.Series]:
+    """The same row of round 3's and round 4's scores (round 3 prefixes some with after_score_)."""
+    return r(csv(R3), test3), r(csv(R4), test4 or test3)
 
 
-def best_old_rule(df: pd.DataFrame) -> int:
-    rows = df[(df["half"] == "all") & (df["doubtful"] == "with_doubtful")
-              & ~df["rule"].isin(["always_none", "always_nearest"])]
-    return int(rows["exact"].max())
+def after_last() -> dict[str, int]:
+    """Last-man helps of both rounds: how many, with a second help, by whom."""
+    prim = rounds("second_after_last_vs_corta")
+    beaten = rounds("after_score_beaten_defender")
+    third = rounds("after_score_third_defender", "third_defender")
+    return {"n": sum(int(x["n1"]) for x in prim), "second": sum(int(x["k1"]) for x in prim),
+            "beaten": sum(int(x["k1"]) for x in beaten),
+            "third": sum(int(x["k1"]) for x in third)}
 
 
 def first_help_drives() -> int:
-    """Drives labelled blind for the first help: all of round 1 and round 2's new ones."""
+    """Drives labelled for the first help: round 1, round 2's new ones and round 4."""
     key2 = json_of("label_sample2_key.json")["drives"]
-    return len(json_of("label_coach.json")["labels"]) + sum(not d["repeat_of"] for d in key2)
+    return (len(json_of("label_coach.json")["labels"]) + sum(not d["repeat_of"] for d in key2)
+            + len(json_of("label_sample4_key.json")["drives"]))
 
 
-def left_out() -> tuple[int, int]:
-    """Round-1 helps he named differently when labelled twice; helps by the driver's own man."""
+def left_out() -> int:
+    """Helps of rounds 1 and 2 kept out of round 3: named differently when labelled twice, or
+    made by the driver's own defender."""
     labels1 = json_of("label_coach.json")["labels"]
     labels2 = json_of("label_coach2.json")["labels"]
     key1 = {d["id"]: d for d in json_of("label_sample_key.json")["drives"]}
@@ -125,73 +141,137 @@ def left_out() -> tuple[int, int]:
     own = sum(lab["helper"] == key1[j]["handler_def_index"] for j, lab in labels1.items())
     own += sum(labels2[d["id"]]["helper"] == d["handler_def_index"]
                for d in key2 if not d["repeat_of"])
-    return changed, own
+    return changed + own
 
 
 def round3_drives() -> int:
     return len(json_of("label_sample3_key.json")["drives"])
 
 
-def round3_games() -> int:
-    return len({d["game"] for d in json_of("label_sample3_key.json")["drives"]})
+def round4_helps(d: pd.DataFrame) -> int:
+    x = row(d, test="drives_with_a_helper")
+    return int(x["k1"]) - int(x["k2"])
+
+
+def doubtful_dropped(d: pd.DataFrame) -> int:
+    a, b = r(d, "second_after_last_vs_corta"), r(d, "second_after_last_vs_corta",
+                                                 "without_doubtful")
+    return int(a["n1"]) + int(a["n2"]) - int(b["n1"]) - int(b["n2"])
+
+
+def minutes_round4() -> int:
+    """From the first saved label of round 4 to the last, in whole minutes."""
+    stamps = sorted(datetime.fromisoformat(v["updated_at"].replace("Z", "+00:00"))
+                    for v in json_of("label_coach4.json")["labels"].values())
+    return round((stamps[-1] - stamps[0]).total_seconds() / 60)
+
+
+def too_soon() -> int:
+    """Round-4 notes that say the clip was cut ("se corta") before he could see."""
+    return sum("se corta" in v["note"] for v in json_of("label_coach4.json")["labels"].values())
+
+
+def fixed_before(d: pd.DataFrame) -> pd.DataFrame:
+    return d[d["reading"] == READING]
+
+
+def secs(frames: int, digits: int = 1) -> str:
+    return f"{frames / FPS:.{digits}f} s"
 
 
 SOURCES: tuple[Source, ...] = (
-    # The opening: the data, the result, the rule's exceptions.
+    # The opening: the data, the expectation's test in both rounds, who helps, the exceptions.
+    Source("Watch the ", CODE, lambda _: round3_drives() + round4_helps(csv(R4)),
+           lambda n: f"{n} drives", False),
     Source("open tracking of ", ALL618, lambda d: int(d["game"].nunique()),
            lambda n: WORDS[int(n)], False),
-    Source("somebody helped the helper in ", R3,
-           lambda d: of(r3(d, "second_after_last_vs_corta")["k1"],
-                        r3(d, "second_after_last_vs_corta")["n1"]), plain),
-    Source("after a short help, in ", R3,
-           lambda d: of(r3(d, "second_after_last_vs_corta")["k2"],
-                        r3(d, "second_after_last_vs_corta")["n2"]), plain),
-    Source("exact test, p ", R3, lambda d: float(r3(d, "second_after_last_vs_corta")["p"]),
-           lambda p: f"{p:.4f}", False),
-    Source("and in ", R3, lambda d: r3(d, "back_after_corta_vs_last"),
-           lambda r: f"{int(r['k1'])} of those {int(r['n1'])}", False),
-    Source("the second helps, ", R3, lambda d: r3(d, "second_is_handler_matchup"),
-           lambda r: of(r["k1"], r["n1"]), False),
-    Source("rule are the ones to watch: ", R3, lambda d: r3(d, "second_after_last_vs_corta"),
-           lambda r: f"{int(r['n1']) - int(r['k1'])} times in {int(r['n1'])}", False),
-    # Why my eye: the first-help rules against the labels.
-    Source("that answer matches me on ", AGREE,
-           lambda d: row(d, rule="always_none", half="all", doubtful="with_doubtful"),
-           lambda r: of(r["exact"], r["n"]), False),
-    Source("the best rule on ", AGREE, best_old_rule, plain, False),
-    Source("matched me on ", DEV, frozen, lambda r: f"{int(r['exact'])} of the {int(r['n'])}",
-           False),
-    Source("and on ", HELD, frozen, lambda r: of(r["exact"], r["n"]), False),
-    Source("it was not (", HELD, lambda d: int(frozen(d)["n_none"]), plain, False),
-    Source("it matched me on ", R2, lambda d: row(d, sample="with_doubtful"),
-           lambda r: f"{int(r['exact'])} of {int(r['n'])} fresh drives, against "
-                     f"{int(r['always_none'])}", False),
-    Source("before labelling (p ", R2, lambda d: float(row(d, sample="with_doubtful")["p"]),
+    Source("did it again on ", CODE, lambda _: N_DRIVES, lambda n: f"{n} drives", False),
+    Source("took his man in ", R3, pair("second_after_last_vs_corta"),
+           lambda x: of(x["k1"], x["n1"])),
+    Source("after a short help, in ", R3, pair("second_after_last_vs_corta"),
+           lambda x: of(x["k2"], x["n2"])),
+    Source("On the new drives, ", R4, pair("second_after_last_vs_corta"),
+           lambda x: of(x["k1"], x["n1"])),
+    Source("** against ", R4, pair("second_after_last_vs_corta"),
+           lambda x: of(x["k2"], x["n2"])),
+    Source("Fisher exact test p ", R4, pair("second_after_last_vs_corta"),
+           lambda x: f"{float(x['p']):.3f}", False),
+    Source("fixed before the labels; ", R4,
+           pair("second_after_last_vs_corta", "without_doubtful"),
+           lambda x: f"{float(x['p']):.3f}", False),
+    Source("0.054 without the ", R4, doubtful_dropped, lambda n: WORDS[n], False),
+    Source("went back to his man in ", R4, pair("back_after_corta_vs_last"),
+           lambda x: of(x["k1"], x["n1"]), False),
+    Source("after the last man's, in ", R4, pair("back_after_corta_vs_last"),
+           lambda x: of(x["k2"], x["n2"]), False),
+    Source("takes the ball: ", CODE, lambda _: after_last(),
+           lambda v: f"{v['beaten']} of the {v['second']}", False),
+    Source("rotated in the other ", CODE, lambda _: after_last()["third"], plain, False),
+    Source("are the exceptions: ", CODE, lambda _: after_last(),
+           lambda v: f"{v['n'] - v['second']} times in {v['n']}", False),
+    # Why a coach's eye: the first-help rule against the labels.
+    Source("matched me on ", R2, lambda d: row(d, sample="with_doubtful"),
+           lambda x: f"{int(x['exact'])} of {int(x['n'])} fresh drives", False),
+    Source("\"nobody ever helps\" matched me on ", R2,
+           lambda d: int(row(d, sample="with_doubtful")["always_none"]), plain, False),
+    Source("(sign test p ", R2, lambda d: float(row(d, sample="with_doubtful")["p"]),
            lambda p: f"{p:.3f}", False),
     Source("And on ", R2, lambda d: int(row(d, sample="repeats")["n"]),
-           lambda n: f"{n} drives", False),
+           lambda n: f"{n} drives I labelled twice", False),
     Source("the same answer ", R2, lambda d: int(row(d, sample="repeats")["exact"]),
            lambda k: f"{k} times", False),
     # How it was labelled.
-    Source("who helps, on ", CODE, lambda _: first_help_drives(), lambda n: f"{n} drives",
+    Source("A clip runs from ", CODE, lambda _: PRE_FRAMES, secs, False),
+    Source("the first shot or ", CODE, lambda _: AFTER_PASS, secs, False),
+    Source("after the first pass, plus ", CODE, lambda _: POST, secs, False),
+    Source("plus 0.4 s, ", CODE, lambda _: CAP, lambda f: f"{secs(f, 0)} at most", False),
+    Source("(`aaa65d1`): the ", CODE, lambda _: round3_drives(), lambda n: f"{n} drives", False),
+    Source("named a helper (", CODE, lambda _: left_out(), lambda n: f"{n} left out", False),
+    Source("so its ", R3, pair("back_after_corta_vs_last"), lambda x: of(x["k1"], x["n1"]),
            False),
-    Source("fixed in `aaa65d1`): the ", CODE, lambda _: round3_drives(),
-           lambda n: f"{n} drives", False),
-    Source("leaving out ", CODE, lambda _: left_out()[0], plain, False),
-    Source("twice and ", CODE, lambda _: left_out()[1], plain, False),
-    Source("the first shot or ", CODE, lambda _: AFTER_PASS / FPS, lambda s: f"{s:.1f} s",
-           False),
-    Source("labels on ", CODE, lambda _: round3_drives(), lambda n: f"{n} drives", False),
+    Source("(`2e6de65`): ", CODE, lambda _: N_DRIVES, lambda n: f"{n} drives", False),
+    Source("I named a helper on ", R4, lambda d: int(row(d, test="drives_with_a_helper")["k1"]),
+           plain, False),
+    Source("; the ", R4, lambda d: int(row(d, test="drives_with_a_helper")["k2"]),
+           lambda n: f"{n} where he was", False),
     # Does tracking see it?
-    Source("only ", R3, lambda d: r3(d, "tracking_sees_second_clip_end"),
-           lambda r: f"{int(r['n1'])} drives qualify, {int(r['k1'])} go the right way", False),
-    Source("(sign test p ", R3, lambda d: float(r3(d, "tracking_sees_second_clip_end")["p"]),
-           lambda p: f"{p:.2f}", False),
-    Source("the one I named in ", R3, lambda d: r3(d, "exploratory_top_rotator_clip_end"),
-           lambda r: of(r["k1"], r["n1"]), False),
+    Source("see it?\n\n", R4, lambda d: len(fixed_before(d)),
+           lambda n: f"{WORDS[n]} measures", False),
+    Source("round 4's labels; ", R4, lambda d: int((fixed_before(d)["p"] < ALPHA).sum()),
+           lambda n: f"{WORDS[n]} passed", False),
+    Source("from the rest: AUC ", R4, pair("cover_gap_auc"), lambda x: f"{float(x['k1']):.2f}"),
+    Source("(permutation ", R4, pair("cover_gap_auc"),
+           lambda x: "p < 0.001" if float(x["p"]) < 0.001 else f"p {float(x['p']):.3f}", False),
+    Source("p < 0.001; ", R3, pair("after_score_cover_gap_auc"),
+           lambda x: f"{float(x['k1']):.2f} in round 3", False),
+    Source("the man I named in ", R4, pair("after_score_nearest_other_is_his_second"),
+           lambda x: of(x["k1"], x["n1"]), False),
+    Source("a second help followed in ", R4, pair("position_type"),
+           lambda x: f"{of(x['k1'], x['n1'])} drives; otherwise in {of(x['k2'], x['n2'])}",
+           False),
+    Source("5 of 19 (p ", R4, pair("position_type"), lambda x: f"{float(x['p']):.3f}", False),
+    Source("my \"last man\" on ", R4, pair("his_last_agrees_with_position"),
+           lambda x: f"{of(x['k1'], x['n1'])} helps", False),
+    Source("did not pass: ", R4, pair("back_by_position"),
+           lambda x: f"{versus(x)}, p {float(x['p']):.3f}", False),
+    Source("my second help on ", R4, pair("after_score_gap_sign_agrees"),
+           lambda x: f"{of(x['k1'], x['n1'])} drives", False),
+    Source("reproduce the contrast (", R4, pair("after_score_position_only"), versus, False),
     # Limits.
-    Source("- ", ALL618, lambda d: (round3_drives(), round3_games(), int(d["game"].nunique())),
-           lambda v: f"{v[0]} drives from {v[1]} of the {v[2]}", False),
+    Source("Small samples: ", R4, round4_helps,
+           lambda n: f"{n} helps in round 4, {round3_drives()} in round 3", False),
+    Source("survive dropping ", R4, doubtful_dropped, lambda n: WORDS[n], False),
+    Source("alone rotated in ", R4, pair("third_defender"),
+           lambda x: f"{of(x['k1'], x['n1'])} last-man helps and {of(x['k2'], x['n2'])} short",
+           False),
+    Source("The clip stops ", CODE, lambda _: AFTER_PASS, lambda f: secs(f, 0), False),
+    Source("after the first pass; ", CODE, lambda _: too_soon(), lambda n: WORDS[n], False),
+    # Open source.
+    Source("my ", CODE, lambda _: (N_DRIVES, minutes_round4()),
+           lambda v: f"{v[0]} took {v[1]} minutes", False),
+    Source("detectors:** ", CODE, lambda _: first_help_drives(), lambda n: f"{n} drives", False),
+    Source("first-help label and ", CODE, lambda _: round3_drives() + round4_helps(csv(R4)),
+           lambda n: f"{n} with the second help", False),
 )
 
 BOLD = re.compile(r"\*\*(.+?)\*\*")
@@ -253,7 +333,7 @@ def check_bold(text: str, reports: Path) -> list[tuple[bool, str, str]]:
         claimed.add(hits[0].start(1))
         rows.append((printed == want, label, f"README {printed!r}, CSV {want!r}"))
     for m in BOLD.finditer(text):
-        if m.start(1) not in claimed:
+        if m.start(1) not in claimed and re.search(r"\d", m.group(1)):
             rows.append((False, f"bold {m.group(1)!r}", "no source maps it"))
     return rows
 
