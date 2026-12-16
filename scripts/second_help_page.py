@@ -190,9 +190,9 @@ TEMPLATE = r"""<!DOCTYPE html>
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 var(--sans); overflow-x: hidden; }
-main { max-width: 1240px; margin: 0 auto; padding-block: 14px 44px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 var(--sans); overflow-x: hidden; }
+main { max-width: 1840px; margin: 0 auto; padding-block: 10px 28px;
+  padding-left: max(16px, 1.6vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 1.6vw, env(safe-area-inset-right, 0px)); }
 h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.05; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
 h1 { font-size: clamp(34px, 7.4vw, 64px); }
 h2 { font-size: 1.15rem; }
@@ -230,7 +230,7 @@ header { display: grid; gap: 10px; padding-block: 10px 14px; }
 h2.sec { font-size: clamp(28px, 5vw, 42px); margin: 6px 0 16px; }
 /* the drive */
 .layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 32px; align-items: start; } }
+@media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 28px; align-items: start; } }
 .stage, .side { display: grid; gap: 12px; }
 canvas#court { width: 100%; display: block; border-radius: 4px; background: var(--floor); border: 1px solid var(--rule); }
 .key { font-size: 15px; color: var(--muted); }
@@ -250,7 +250,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
 .winlab { position: absolute; top: 9px; font: 400 14px var(--display); color: var(--green); white-space: nowrap; }
 .ev { position: absolute; top: -2px; width: 3px; height: 12px; margin-left: -1px; background: var(--muted); border-radius: 1px; }
 .ev.shot, .ev.end { background: var(--fg); } .ev.drive { background: var(--orange); }
-.now { font: 400 16px/1.35 var(--sans); color: var(--fg); min-height: 2.7em; }
+.now { font: 400 16px/1.35 var(--sans); color: var(--fg); min-height: 1.35em; }
 .events { border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); }
 .events summary { font: 700 16px var(--display); padding: 12px 16px; cursor: pointer; min-height: 44px; }
 .events ol { list-style: none; margin: 0; padding: 0 10px 10px; display: grid; gap: 6px; }
@@ -268,7 +268,41 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .chip { padding: 0; font-weight: 400; }
 .chip.cur { background: var(--green); color: var(--bg); border-color: var(--green); font-weight: 700; }
-.how p { color: var(--muted); font-size: 16px; }
+.how p { color: var(--muted); font-size: 15px; padding: 0 16px 10px; }
+.chips { padding: 0 10px 10px; }
+.evhead { display: flex; gap: 6px 18px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
+.status { display: grid; gap: 2px; }
+#evidence { scroll-margin-top: 6px; }
+@media (pointer: fine) { button { min-height: 38px; } .events summary { min-height: 38px; padding-block: 8px; } }
+/* A computer's screen: every block fits the window's height, across its whole width. */
+@media (min-width: 1100px) {
+  .top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px 48px; align-items: end; margin-bottom: 12px; }
+  h1 { font-size: clamp(40px, 4vw, 60px); }
+  header { padding-block: 6px 0; }
+  .top .lead { font-size: 18px; }
+  .finding { border: 0; padding: 0; margin: 0; gap: 6px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .finding > .lead, .finding > .seen { grid-column: 1 / -1; }
+  .finding .duel { gap: 4px 36px; }
+  .big { font-size: clamp(48px, 4.6vw, 80px); }
+  .duel p { font-size: 15px; }
+  .seen { font-size: 15px; }
+  .watch { margin: 0; font-size: 19px; padding: 8px 14px; max-width: 420px; }
+  .watch span { font-size: 14px; }
+  .show { margin-bottom: 14px; gap: 8px; }
+  .cases { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .case { padding: 10px 12px; gap: 6px; }
+  .case .title { font-size: 19px; min-height: 2.24em; }
+  .case .line { font-size: 14px; }
+  .case canvas { width: min(100%, calc((100vh - 470px) * var(--card-ratio, 1.2))); margin-inline: auto; }
+  h2.sec { font-size: 28px; margin: 0; }
+  .layout { grid-template-columns: auto minmax(0, 1fr); gap: 28px; }
+  .stage { width: clamp(360px, calc((100vh - 252px) / 1.055), 58vw); gap: 8px; }
+  .side { gap: 10px; }
+  .card { padding: 10px 14px; gap: 6px; }
+  .verdict { font-size: 22px; }
+  .key { font-size: 14px; }
+  .now { min-height: 2.7em; font-size: 15px; }
+}
 /* Film mode: the court as tall as the window, the label beside it in large type, nothing else. */
 :root.film main { max-width: none; padding-block: 24px; }
 :root.film header, :root.film .show, :root.film .finding, :root.film #evidence > .eyebrow, :root.film h2.sec, :root.film .key, :root.film .ctl, :root.film .now, :root.film .events, :root.film .scored, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how { display: none; }
@@ -286,40 +320,35 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
 </head>
 <body>
 <main>
-  <header>
-    <p class="eyebrow">Liga ACB · SkillCorner open tracking · one coach's labels</p>
-    <h1>Who helps the helper?</h1>
-    <p class="lead">A defender steps out to stop a drive and leaves his own man. Four ways it ends:</p>
-  </header>
+  <div class="top">
+    <header>
+      <p class="eyebrow">Liga ACB · SkillCorner open tracking · one coach's labels</p>
+      <h1>Who helps the helper?</h1>
+      <p class="lead">A defender steps out to stop a drive and leaves his own man. Four ways it ends:</p>
+    </header>
+    <section class="finding">
+      <p class="lead">On drives the coach had never seen, somebody took the man the helper left in</p>
+      <div class="duel">
+        <div><div class="big g">__LAST_HELPED4__ <small>of</small> __LAST4__</div><p>after the last man's help</p></div>
+        <div><div class="big o">__SHORT_HELPED4__ <small>of</small> __SHORT4__</div><p>after a short help</p></div>
+      </div>
+      <p class="seen">On drives he had seen before: <b>__LAST_HELPED3__ of __LAST3__</b> against <b>__SHORT_HELPED3__ of __SHORT3__</b>. His expectation was in git before the labels. <a href="__REPO__">Code and method on GitHub</a>.</p>
+      <button type="button" class="watch" id="watch"></button>
+    </section>
+  </div>
 
   <section class="show" aria-labelledby="say">
     <p class="say" id="say">__SAY__</p>
     <div class="cases" id="cases"></div>
   </section>
 
-  <section class="finding">
-    <p class="lead">On drives the coach had never seen, somebody took the man the helper left in</p>
-    <div class="duel">
-      <div><div class="big g">__LAST_HELPED4__ <small>of</small> __LAST4__</div><p>after the last man's help</p></div>
-      <div><div class="big o">__SHORT_HELPED4__ <small>of</small> __SHORT4__</div><p>after a short help</p></div>
-    </div>
-    <p class="seen">On drives he had seen before: <b>__LAST_HELPED3__ of __LAST3__</b> against <b>__SHORT_HELPED3__ of __SHORT3__</b>. His expectation was in git before the labels. <a href="__REPO__">Code and method on GitHub</a>.</p>
-    <button type="button" class="watch" id="watch"></button>
-  </section>
-
   <section id="evidence" aria-labelledby="evH">
-    <p class="eyebrow">The evidence</p>
-    <h2 class="sec" id="evH">All __NALL__ labelled helps</h2>
+    <div class="evhead">
+      <p class="eyebrow">The evidence</p>
+      <h2 class="sec" id="evH">All __NALL__ labelled helps</h2>
+    </div>
     <div class="layout">
       <div class="stage">
-        <canvas id="court" role="img" aria-label="Top view of the drive: the basket at the top, defenders as light discs numbered 1 to 5, attackers as rings"></canvas>
-        <p class="key"><b>Light disc with a number:</b> defender. <b>Ring:</b> attacker. <b class="o">Orange:</b> the helper. <b class="g">Green:</b> the man he left, and whoever takes him. <b>White dot:</b> ball. Faded, or with a dashed outline: a position the provider estimated. A number on a tag: the order of the helps, where the coach saw more than one.</p>
-        <div class="phase" id="phase" aria-live="off"></div>
-        <p class="now" id="now"></p>
-        <div class="ctl">
-          <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Moment of the drive">
-          <div class="track" id="track"></div>
-        </div>
         <div class="row ctl">
           <button id="play" type="button">Play</button>
           <div class="row speed" role="group" aria-label="Speed">
@@ -329,6 +358,15 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
           </div>
           <button id="measureBtn" type="button" aria-pressed="true">Measure</button>
           <button id="wholeBtn" type="button" aria-pressed="false">Whole possession</button>
+        </div>
+        <canvas id="court" role="img" aria-label="Top view of the drive: the basket at the top, defenders as light discs numbered 1 to 5, attackers as rings"></canvas>
+        <div class="ctl">
+          <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Moment of the drive">
+          <div class="track" id="track"></div>
+        </div>
+        <div class="status">
+          <div class="phase" id="phase" aria-live="off"></div>
+          <p class="now" id="now"></p>
         </div>
       </div>
 
@@ -350,14 +388,15 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
           <button type="button" id="next">Next</button>
           <span class="phase" id="pos"></span>
         </div>
-        <div class="chips" id="chips" role="group" aria-label="Go to a drive"></div>
+        <p class="key"><b>Light disc with a number:</b> defender. <b>Ring:</b> attacker. <b class="o">Orange:</b> the helper. <b class="g">Green:</b> the man he left, and whoever takes him. <b>White dot:</b> ball. Faded, or with a dashed outline: a position the provider estimated. A number on a tag: the order of the helps, where the coach saw more than one.</p>
+        <details class="events"><summary>Go to a drive by its number</summary><div class="chips" id="chips" role="group" aria-label="Go to a drive"></div></details>
         <details class="events"><summary id="evSum">Events of this possession</summary><ol id="evList"></ol></details>
-        <section class="card how">
-          <h2>How to read it</h2>
+        <details class="events how">
+          <summary>How to read it</summary>
           <p>Positions and events come from SkillCorner's open tracking, 25 frames per second. The clip is the whole chance, from the ball reaching the frontcourt to the chance's end, with the provider's events on the timeline: screens with its own coverage words, passes, shots, fouls, rebounds. On the court, a white ring and the provider's word mark who is setting a screen, handing off, passing or shooting while it happens, with a line to the teammate it is for. The green stretch is the part the coach labelled on: from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
           <p>Where the tags are numbered, the coach looked again after the scores and saw more than one help, or a help his one-help label could not hold; the card lists them in order and keeps the label that was scored.</p>
           <p>The labels are one coach's, made on a page that shows positions only, with his expectation in git before he labelled: the helper, the type of help, who takes the man the helper left (or nobody), and whether the helper goes back. "Never seen" are 60 drives drawn at random; the page shows those where he named a helper other than the driver's own defender. The four examples on top are his choice; every count comes from all the labelled drives.</p>
-        </section>
+        </details>
       </div>
     </div>
   </section>
