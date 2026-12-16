@@ -1,0 +1,12 @@
+{
+ "meta": {
+  "what": "The four drives the coach chose as the clearest example of each case (2026-12-16), for the page's opening and the film. Examples only: every count comes from all the labelled drives.",
+  "say": "the clearest examples, chosen by the coach"
+ },
+ "drives": [
+  {"case": "last_beaten", "id": "M45", "title": "The last man steps out; the beaten defender takes his man"},
+  {"case": "last_third", "id": "L12", "title": "The last man steps out; a third defender rotates to his man"},
+  {"case": "short_back", "id": "M05", "title": "A short help: he shows, and goes back to his man"},
+  {"case": "last_nobody", "id": "L02", "title": "The last man steps out, and nobody takes his man"}
+ ]
+}
