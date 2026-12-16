@@ -1,0 +1,32 @@
+{
+ "meta": {
+  "what": "The coach's second look at drives with more than one help or a help his single-help label could not hold (2026-12-16, after both scores, seeing the public viewer). Descriptive only: no score reads this file. Defender numbers are the page's (1-5 = page index minus 4). Each help: who, the type in his words (corta, last, otra), who takes the helper's man (or null), and whether that cover arrives late.",
+  "page_limit": "the labelling page held one helper and one second helper per drive"
+ },
+ "drives": {
+  "M21": {"his_words": "ayuda corta de 3 y luego last de 5, 3 coge al defensor de 5",
+          "helps": [{"helper_no": 3, "type": "corta", "covered_by_no": null},
+                    {"helper_no": 5, "type": "last", "covered_by_no": 3}]},
+  "M41": {"his_words": "misma idea, ayuda corta de 2, 3 hace ayuda de last y 2 coge al defensor de 3",
+          "helps": [{"helper_no": 2, "type": "corta", "covered_by_no": null},
+                    {"helper_no": 3, "type": "last", "covered_by_no": 2}]},
+  "M58": {"his_words": "ayuda corta de 5, y aquí sí que hay un cambio y 5 sale a por el defensor de 2 y 2 se queda con el defensor de 5, esto creo que es más un error de comunicación en defensa de que los jugadores no se deciden a por quién ir",
+          "helps": [{"helper_no": 5, "type": "corta", "covered_by_no": 2, "switch": true}],
+          "reading": "a switch between 5 and 2 after the short help, which he reads as a communication error"},
+  "M38": {"his_words": "hay a la vez ayuda corta de 1 y 4 hace last, 3 coge al defensor de 4",
+          "helps": [{"helper_no": 1, "type": "corta", "covered_by_no": null},
+                    {"helper_no": 4, "type": "last", "covered_by_no": 3}]},
+  "L03": {"his_words": "veo ayuda de last de 4 y reemplaza 5",
+          "helps": [{"helper_no": 4, "type": "last", "covered_by_no": 5}]},
+  "L12": {"his_words": "last de 1 y 2 llega tarde al defensor de 1",
+          "helps": [{"helper_no": 1, "type": "last", "covered_by_no": 2, "late": true}]},
+  "L17": {"his_words": "last de 2 y 4 llega tarde, aquí hubiera sido más sencillo que saltase al hombre libre 3",
+          "helps": [{"helper_no": 2, "type": "last", "covered_by_no": 4, "late": true}]},
+  "L21": {"his_words": "¡ES BUENÍSIMA! doble last: primero salta al last 5 y 3 reemplaza al defensor de la esquina derecha. Cuando el defensor de la esquina derecha recibe y penetra, salta 5 al last otra vez y ya nadie llega a por su reemplazo en este segundo last",
+          "helps": [{"helper_no": 5, "type": "last", "covered_by_no": 3},
+                    {"helper_no": 5, "type": "last", "covered_by_no": null}]},
+  "L26": {"his_words": "no es ayuda de last como tal porque 1 salta desde el lado fuerte (mismo lado de balón) y consigue parar la penetración o consigue que el defensor se frene para un tiro, que es lo que pasa, porque en la recuperación vemos que van 1 y 4 al mismo atacante, eso es que van al cierre de rebote",
+          "helps": [{"helper_no": 1, "type": "otra", "covered_by_no": null}],
+          "reading": "scored in round 3 as a last-man help with a second helper (no. 4); on this look, a strong-side help and a rebound close-out, not a second help"}
+ }
+}
