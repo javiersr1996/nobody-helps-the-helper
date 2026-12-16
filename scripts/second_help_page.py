@@ -354,7 +354,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
         <details class="events"><summary id="evSum">Events of this possession</summary><ol id="evList"></ol></details>
         <section class="card how">
           <h2>How to read it</h2>
-          <p>Positions and events come from SkillCorner's open tracking, 25 frames per second. The clip is the whole chance, from the ball reaching the frontcourt to the chance's end, with the provider's events on the timeline: screens with its own coverage words, passes, shots, fouls, rebounds. The green stretch is the part the coach labelled on: from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
+          <p>Positions and events come from SkillCorner's open tracking, 25 frames per second. The clip is the whole chance, from the ball reaching the frontcourt to the chance's end, with the provider's events on the timeline: screens with its own coverage words, passes, shots, fouls, rebounds. On the court, a white ring and the provider's word mark who is setting a screen, handing off, passing or shooting while it happens, with a line to the teammate it is for. The green stretch is the part the coach labelled on: from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
           <p>Where the tags are numbered, the coach looked again after the scores and saw more than one help, or a help his one-help label could not hold; the card lists them in order and keeps the label that was scored.</p>
           <p>The labels are one coach's, made on a page that shows positions only, with his expectation in git before he labelled: the helper, the type of help, who takes the man the helper left (or nobody), and whether the helper goes back. "Never seen" are 60 drives drawn at random; the page shows those where he named a helper other than the driver's own defender. The four examples on top are his choice; every count comes from all the labelled drives.</p>
         </section>
@@ -439,6 +439,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     return { helper: dist(p[d.helper_index], left), other: dist(p[other], left), k: other };
   }
 
+  const EVENT_S = 1.0;  // an event stays marked on the court this long after it (after its end, for a pass or a shot)
   // Draws frame `fr` of drive `d` on stage S; returns what it drew (tags, discs, whether the measure).
   function render(S, d, fr, opt) {
     const ctx = S.ctx, scale = S.scale, cssW = S.cssW, cssH = S.cssH;
@@ -478,7 +479,23 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       }
     }
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-    const tags = [], dots = [], m = measureOf(d), out = { measure: false };
+    const tags = [], dots = [], m = measureOf(d), out = { measure: false, marks: [] };
+    // What the provider says is happening now: a ring on who does it, a line to who it is done with or to, its words.
+    if (opt.events) d.events.forEach((e) => {
+      if (!e.who.length || e.kind === "drive" || fr < e.frame || fr > Math.max(e.end || 0, e.frame) + EVENT_S * d.fps) return;
+      const A = pos(fr, e.who[0]), AX = sx(A[1]), AY = sy(A[0]);
+      ctx.strokeStyle = C.white; ctx.lineWidth = 2;
+      if (e.who.length > 1) {
+        const B = pos(fr, e.who[1]);
+        ctx.globalAlpha = 0.7; ctx.setLineDash(e.kind === "pass" ? [3, 6] : []);
+        ctx.beginPath(); ctx.moveTo(AX, AY); ctx.lineTo(sx(B[1]), sy(B[0])); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+      ctx.beginPath(); ctx.arc(AX, AY, r + 7, 0, 2 * Math.PI); ctx.stroke();
+      const text = e.text.replace(/ \(.*\)$/, "").toLowerCase();
+      tags.push({ X: AX, Y: AY, r: r + 9, text, colour: C.white });
+      out.marks.push(text);
+    });
     if (m && opt.measure && fr === d.win[1]) {
       const L = pos(fr, d.man_left_index), LX = sx(L[1]), LY = sy(L[0]);
       [[d.helper_index, C.orange, m.helper, [7, 6]], [m.k, C.green, m.other, []]].forEach(([k, colour, ft, dash]) => {
@@ -576,7 +593,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   }
   function draw() {
     const d = drive(), fr = Math.min(d.n_frames - 1, Math.max(0, Math.round(f)));
-    drawn = render(main, d, fr, { measure: measureOn, big: film });
+    drawn = render(main, d, fr, { measure: measureOn, big: film, events: true });
     const t = (fr - d.drive_start_index) / d.fps;
     const ph = fr < d.win[0] ? "before the labelled part" : fr > d.win[1] ? "after the labelled part" : t < 0 ? "before the drive" : "the drive";
     $("phase").textContent = `${t < 0 ? "-" : ""}${fmt(Math.abs(t))} s \u00b7 ${ph}`;
@@ -759,7 +776,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       const d = drive();
       return { id: d.id, frame: Math.round(f), frames: d.n_frames, round, filter, playing, measure: drawn.measure,
         tags: drawn.tags, dots: drawn.dots, overlaps: drawn.overlaps, cssH: main.cssH, cssW: main.cssW,
-        window: d.win.slice(), whole, range: [lo(), hi()], event: drawn.event, events: d.events.length,
+        window: d.win.slice(), whole, range: [lo(), hi()], event: drawn.event, events: d.events.length, marks: drawn.marks,
         helps: d.helps.length, chain: d.chain, words: d.roles.filter(Boolean).flatMap((r) => r[1]) };
     },
     window() { return drive().win.slice(); },

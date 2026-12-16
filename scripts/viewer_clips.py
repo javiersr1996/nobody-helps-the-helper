@@ -14,7 +14,10 @@ format (`label_sample.META`: same court frame, same player indices 0-9 as the cl
   the labelled clip whole.
 - `label_window`: first and last frame index of the clip the coach labelled on. The positions inside it
   are asserted equal to the labelled clip's (label_sample3.json / label_sample4.json), frame by frame.
-- `events`: the provider's events of that chance inside the clip, `{"frame", "kind", "text"}`, the text
+- `events`: the provider's events of that chance inside the clip, `{"frame", "kind", "text", "who"}`
+  (and `"end"`, the frame a pass or a shot ends on): `who` is the page index of the players the
+  provider names in it, the one who does it first (the screener then who he screens for, the
+  passer then the receiver, the shooter, the fouler, the rebounder); the text
   in plain English from the provider's own values (its coverage words are quoted as given).
 - `matchup_start`: for each attacker 0-4, the page index of the defender the provider's raw matchup gives
   him at the drive's start (or null), as round 4's key has it.
@@ -101,43 +104,63 @@ def _word(v: object) -> str:
     return "not given" if v is None or (isinstance(v, float) and np.isnan(v)) else f"'{v}'"
 
 
-def events_of(ev: dict, d, chance) -> list[tuple[int, str, str]]:
-    """(provider frame, kind, text) for the chance's events, unsorted."""
+def events_of(ev: dict, d, chance) -> list[tuple[int, str, str, list, int | None]]:
+    """(provider frame, kind, text, the provider's ids of who is in it, the frame it ends on or
+    None) for the chance's events, unsorted."""
     def mine(table: str):
         t = ev[table]
         return t[t["chanceId"] == d.chanceId]
     out = [(int(d.startFrame), "drive",
-            f"The drive starts (provider: category {_word(d.category)}, it ends in {_word(d.endType)})")]
+            f"The drive starts (provider: category {_word(d.category)}, it ends in {_word(d.endType)})",
+            [d.ballhandlerId], None)]
     for p in mine("picks").itertuples():
         out.append((int(p.frame), "pick",
                     f"Ball screen (provider: the ball handler's defender goes {_word(p.bhrDefType)}, "
-                    f"the screener's defender {_word(p.scrDefType)})"))
+                    f"the screener's defender {_word(p.scrDefType)})",
+                    [p.screenerId, p.ballhandlerId], None))
     for s in mine("off_ball_screens").itertuples():
         out.append((int(s.frame), "off_ball_screen",
                     f"Off-ball screen (provider: the cutter's defender {_word(s.cutterDefType)}, "
-                    f"the screener's defender {_word(s.screenerDefType)})"))
+                    f"the screener's defender {_word(s.screenerDefType)})",
+                    [s.screenerId, s.cutterId], None))
     for h in mine("handoffs").itertuples():
         out.append((int(h.frame), "handoff",
                     f"Handoff (provider: the receiver's defender {_word(h.receiverDefType)}, "
-                    f"the setter's defender {_word(h.setterDefType)})"))
+                    f"the setter's defender {_word(h.setterDefType)})",
+                    [h.setterId, h.receiverId], None))
     for p in mine("passes").itertuples():
         how = ("Pass, a turnover" if p.turnover is True else "Pass, not completed" if p.complete is False
                else "Inbounds pass" if p.inbounds is True else "Pass")
-        out.append((int(p.startFrame), "pass", how))
+        out.append((int(p.startFrame), "pass", how, [p.passerId, p.receiverId], p.endFrame))
     for s in mine("shots").itertuples():
         text = f"{'Three' if s.three else 'Two'}-point shot, {'made' if s.outcome else 'missed'}"
         text += ", fouled" if s.fouled else ""
         text += ", blocked" if s.blocked else ""
-        out.append((int(s.startFrame), "shot", text))
+        out.append((int(s.startFrame), "shot", text, [s.shooterId], s.endFrame))
     for f in mine("fouls").itertuples():
-        out.append((int(f.frame), "foul", f"Foul (provider: type {_word(f.foulType)})"))
+        out.append((int(f.frame), "foul", f"Foul (provider: type {_word(f.foulType)})",
+                    [f.foulerId], None))
     for t in mine("turnovers").itertuples():
-        out.append((int(t.frame), "turnover", "Turnover"))
+        out.append((int(t.frame), "turnover", "Turnover", [t.turnedOverId], None))
     for r in mine("rebounds").itertuples():
         if r.rebounded:
-            out.append((int(r.frame), "rebound", f"{'Defensive' if r.defensive else 'Offensive'} rebound"))
+            out.append((int(r.frame), "rebound",
+                        f"{'Defensive' if r.defensive else 'Offensive'} rebound", [r.rebounderId], None))
     out.append((int(chance.endFrame), "end",
-                f"The chance ends: {OUTCOMES.get(chance.outcome, _word(chance.outcome))}"))
+                f"The chance ends: {OUTCOMES.get(chance.outcome, _word(chance.outcome))}", [], None))
+    return out
+
+
+def page_event(frames: GameFrames, r0: int, f0: int, last: int, event: tuple) -> dict:
+    """One event as the page holds it: frames counted from the clip's first, and who is in it as
+    page indexes (attackers 0 to 4, defenders 5 to 9, by the lineup at the drive's start); a
+    player who is not on the floor then is left out, and no provider id is written."""
+    f, kind, text, ids, end = event
+    lineup = [int(i) for i in frames.off_ids[r0]] + [int(i) for i in frames.def_ids[r0]]
+    who = [lineup.index(int(i)) for i in ids if i == i and i is not None and int(i) in lineup]
+    out = {"frame": f - f0, "kind": kind, "text": text, "who": who}
+    if end is not None and end == end:
+        out["end"] = max(f, min(last, int(end))) - f0
     return out
 
 
@@ -158,13 +181,13 @@ def build_clip(frames: GameFrames, ev: dict, item: dict) -> dict:
     f0 = int(frames.frame_idx[lo])
     xy = frames.xy[lo:hi + 1].astype(np.float64)
     ball = frames.ball[lo:hi + 1, :2].astype(np.float64)
-    events = sorted((f - f0, kind, text) for f, kind, text in events_of(ev, d, chance)
-                    if f0 <= f <= int(frames.frame_idx[hi]))
+    f_last = int(frames.frame_idx[hi])
+    events = sorted((e for e in events_of(ev, d, chance) if f0 <= e[0] <= f_last), key=lambda e: e[:3])
     clip = {
         "id": item["id"], "round": item["round"], "fps": FPS, "n_frames": hi - lo + 1,
         "drive_start_index": r0 - lo, "label_window": [lab_lo - lo, lab_hi - lo],
         "matchup_start": [N_SIDE + int(s) if 0 <= int(s) < N_SIDE else None for s in frames.matchup[r0]],
-        "events": [{"frame": f, "kind": kind, "text": text} for f, kind, text in events],
+        "events": [page_event(frames, r0, f0, f_last, e) for e in events],
         "players": page["players"],
         "ball_xy": [None if not np.isfinite(b).all() else [_r(b[0]), _r(b[1])] for b in ball],
         "players_xy": [[[_r(p[0]), _r(p[1])] for p in f] for f in xy],

@@ -63,3 +63,24 @@ def test_the_build_is_deterministic_on_the_dataset():
 
     from scbasket.io import Dataset
     assert build(Dataset(DATA), ROOT / "data" / "interim") == DOC
+
+
+def test_an_event_names_who_is_in_it_by_page_index_and_never_by_id():
+    two = {"pick": ("offense", "offense"), "off_ball_screen": ("offense", "offense"),
+           "handoff": ("offense", "offense")}
+    for c in CLIPS.values():
+        side = {p["index"]: p["side"] for p in c["players"]}
+        handler = next(p["index"] for p in c["players"] if p["handler"])
+        for e in c["events"]:
+            assert set(e) <= {"frame", "kind", "text", "who", "end"}
+            assert all(isinstance(k, int) and 0 <= k <= 9 for k in e["who"]), (c["id"], e)
+            if e["kind"] in two:  # the screener or setter, then who it is for: two attackers
+                assert tuple(side[k] for k in e["who"]) == two[e["kind"]], (c["id"], e)
+            if e["kind"] == "drive":
+                assert e["who"] == [handler]  # the provider's driver is the page's
+            if "end" in e:  # only a pass or a shot lasts, when the provider says until when
+                assert e["kind"] in ("shot", "pass") and e["frame"] <= e["end"] < c["n_frames"]
+            if e["kind"] == "shot":
+                assert len(e["who"]) == 1 and side[e["who"][0]] == "offense"
+            if e["kind"] == "end":
+                assert e["who"] == []
