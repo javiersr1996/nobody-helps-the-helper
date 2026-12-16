@@ -44,6 +44,8 @@ from help_context import points_by_help, screens_around  # noqa: E402
 from label_round3 import AFTER_PASS, ALPHA, CAP, FPS, POST  # noqa: E402
 from label_round4 import N_DRIVES, READING  # noqa: E402
 from label_sample import PRE_FRAMES  # noqa: E402
+from second_help_page import merge  # noqa: E402
+from second_look import looked_again  # noqa: E402
 
 MAX_WORDS = 1000
 FIGURES = (
@@ -75,6 +77,7 @@ CODE = "code"  # not a CSV: the selector reads committed JSON or a constant and 
 R4 = "label_round4_scores.csv"
 R3 = "label_round3_scores.csv"
 R2 = "label_round2_scores.csv"
+LOOK = "second_look.csv"  # the contrast with the coach's second look: after the scores
 CONTEXT = "help_context.csv"  # the provider's events around each labelled drive: descriptive
 ALL618 = "coach_helper.csv"
 WORDS = {1: "one", 2: "twice", 3: "three", 4: "Four", 10: "ten"}
@@ -227,8 +230,6 @@ SOURCES: tuple[Source, ...] = (
            lambda x: "p < 0.001" if float(x["p"]) < 0.001 else f"p {float(x['p']):.3f}", False),
     Source("p < 0.001; ", R3, pair("after_score_cover_gap_auc"),
            lambda x: f"{float(x['k1']):.2f} in round 3", False),
-    Source("the man I named in ", R4, pair("after_score_nearest_other_is_his_second"),
-           lambda x: of(x["k1"], x["n1"]), False),
     Source("a second help followed in ", R4, pair("position_type"),
            lambda x: f"{of(x['k1'], x['n1'])} drives; otherwise in {of(x['k2'], x['n2'])}",
            False),
@@ -247,6 +248,10 @@ SOURCES: tuple[Source, ...] = (
     Source("alone rotated in ", R4, pair("third_defender"),
            lambda x: f"{of(x['k1'], x['n1'])} last-man helps and {of(x['k2'], x['n2'])} short",
            False),
+    Source("and a second look at ", CODE, lambda _: looked_again(merge()),
+           lambda v: f"{v[0]} of the {v[1]} drives", False),
+    Source("every help counted, round 4 reads ", LOOK,
+           lambda d: row(d, round=4, reading="every_help"), versus, False),
     # Open source.
     Source("detectors:** ", CODE, lambda _: first_help_drives(), lambda n: f"{n} drives", False),
     Source("first-help label and ", CODE, lambda _: round3_drives() + round4_helps(csv(R4)),
