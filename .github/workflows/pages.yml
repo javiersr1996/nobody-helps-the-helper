@@ -26,5 +26,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # The artifact is listed a moment after its upload ends: deploying at once found none (2026-12-16).
+      - run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v4
