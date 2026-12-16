@@ -22,6 +22,11 @@ the man the helper left. That is why the README separates the two. What replicat
 beaten defender taking the helper's man, which may be a switch rule; a third defender rotating
 did not replicate.
 
+The provider and I do not always agree either. On six of the 69 helps the provider names a
+switch around the drive. Looking again, I kept my help on four, kept it with a doubt on one
+("with the video it could simply be the switch"), and took one back: a Spanish pick and roll I
+had labelled as a help and now read as screen defence (drive L25 in the viewer).
+
 ## 3. A short help can be a stunt
 
 The short help I teach is to show and recover: one step toward the ball, hands up, and back. In

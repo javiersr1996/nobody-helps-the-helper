@@ -4,9 +4,30 @@
   "say": "the clearest examples, chosen by the coach"
  },
  "drives": [
-  {"case": "last_beaten", "id": "M45", "title": "The last man steps out; the beaten defender takes his man"},
-  {"case": "last_third", "id": "L12", "title": "The last man steps out; a third defender rotates to his man"},
-  {"case": "short_back", "id": "M05", "title": "A short help: he shows, and goes back to his man"},
-  {"case": "last_nobody", "id": "L02", "title": "The last man steps out, and nobody takes his man"}
- ]
+  {
+   "case": "last_beaten",
+   "id": "M45",
+   "title": "The last man steps out; the beaten defender takes his man"
+  },
+  {
+   "case": "last_third",
+   "id": "L12",
+   "title": "The last man steps out; a third defender rotates to his man"
+  },
+  {
+   "case": "short_back",
+   "id": "M05",
+   "title": "A short help: he shows, and goes back to his man"
+  },
+  {
+   "case": "last_nobody",
+   "id": "L02",
+   "title": "The last man steps out, and nobody takes his man"
+  }
+ ],
+ "hard_example": {
+  "id": "L25",
+  "title": "It looks like a help: it is the defence of a Spanish pick and roll",
+  "say": "labelled as a help at first; on a second look the coach read it as screen defence"
+ }
 }
