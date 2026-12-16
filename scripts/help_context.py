@@ -4,26 +4,30 @@ Usage: uv run python scripts/help_context.py [--root D] [--out D]
 
 Descriptive, written on 2026-12-16 AFTER every score; nothing here was fixed before the labels.
 For each drive of rounds 1, 2 (new drives) and 4 (first-help labels, 140 drives) and each scored
-help of rounds 3 and 4 (69), from the provider's tables of the drive's chance:
+help of rounds 3 and 4 (69: `scored`, round 3's drives and round 4's helps as
+`label_round4.helped_rows` keeps them), from the provider's tables of the drive's chance:
 - `screen_before`: a pick, handoff or off-ball screen in the SCREEN_S seconds before the drive's
   start or during the labelled clip, and the pick's coverage types as the provider names them;
 - how the chance ends: its `outcome`, the points scored (`ptsScored`), whether a shot was taken
   in the chance after the drive's start, made or missed, a foul, a turnover.
 Writes reports/help_context.csv (one row per drive and round, no game or drive id) and prints
-the tables of docs/HARD.md and the page.
+its tables. `screens_around` and `points_by_help` read that CSV back: they are what the README's
+numbers are held to (scripts/check_readme.py).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import pandas as pd
 
-from scbasket.io import Dataset
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from label_round4 import helped_rows  # noqa: E402
+
 DATA = ROOT / "data" / "raw" / "opendata-basketball"
 REPORTS = ROOT / "reports"
 SCREEN_S = 3.0
@@ -41,6 +45,7 @@ def labelled() -> list[dict]:
                                   (2, "label_sample2_key.json", "label_coach2.json"),
                                   (4, "label_sample4_key.json", "label_coach4.json")):
         labels = read(lab_name)["labels"]
+        scored = {r["id"] for r in helped_rows(read(key_name), labels)} if n == 4 else set()
         for d in read(key_name)["drives"]:
             if d.get("repeat_of"):
                 continue
@@ -48,17 +53,17 @@ def labelled() -> list[dict]:
             rows.append({"round": n, "id": d["id"], "drive_id": d["drive_id"], "game": d["game"],
                          "helper": lab["helper"] != "none", "type": lab.get("type") or "",
                          "second": lab.get("second") not in (None, "none"),
-                         "back": bool(lab.get("back"))})
+                         "back": bool(lab.get("back")), "scored": d["id"] in scored})
     key3, lab3 = read("label_sample3_key.json"), read("label_coach3.json")["labels"]
     for d in key3["drives"]:
         lab = lab3[d["id"]]
         rows.append({"round": 3, "id": d["id"], "drive_id": d["drive_id"], "game": d["game"],
                      "helper": True, "type": lab["type"], "second": lab["second"] != "none",
-                     "back": bool(lab["back"])})
+                     "back": bool(lab["back"]), "scored": True})
     return rows
 
 
-def context(ds: Dataset, rows: list[dict]) -> pd.DataFrame:
+def context(ds, rows: list[dict]) -> pd.DataFrame:
     out, events = [], {}
     for r in rows:
         g = r["game"]
@@ -80,7 +85,7 @@ def context(ds: Dataset, rows: list[dict]) -> pd.DataFrame:
         first = shots.sort_values("startFrame").iloc[0] if len(shots) else None
         out.append({
             "round": r["round"], "id": r["id"], "helper": r["helper"], "type": r["type"],
-            "second": r["second"], "back": r["back"],
+            "second": r["second"], "back": r["back"], "scored": r["scored"],
             "pick": len(picks) > 0, "off_ball_screen": len(obs) > 0, "handoff": len(hand) > 0,
             "pick_coverage": "; ".join(sorted({f"{a} / {b}" for a, b in zip(
                 picks["bhrDefType"].astype(str), picks["scrDefType"].astype(str), strict=True)})),
@@ -100,10 +105,25 @@ def share(df: pd.DataFrame, col: str) -> str:
     return f"{int(df[col].sum())} of {len(df)}"
 
 
+def screens_around(df: pd.DataFrame) -> tuple[int, int]:
+    """Of the drives labelled for the first help, how many have a screen or handoff around."""
+    first = df[df["round"].isin([1, 2, 4])]
+    return int((first["pick"] | first["off_ball_screen"] | first["handoff"]).sum()), len(first)
+
+
+def points_by_help(df: pd.DataFrame) -> dict[tuple[str, bool], tuple[int, float]]:
+    """(type of help, a second help followed) -> (scored helps, the chance's mean points)."""
+    helps = df[df["scored"]]
+    return {(kind, sec): (len(part), float(part["points"].mean()))
+            for kind in ("last", "corta") for sec in (True, False)
+            for part in [helps[(helps["type"] == kind) & (helps["second"] == sec)]]}
+
+
 def tables(df: pd.DataFrame) -> None:
     first = df[df["round"].isin([1, 2, 4])]
     df = df.assign(screen=df["pick"] | df["off_ball_screen"] | df["handoff"])
     first = first.assign(screen=first["pick"] | first["off_ball_screen"] | first["handoff"])
+    assert screens_around(df) == (int(first["screen"].sum()), len(first))
     print(f"first-help labels: {len(first)} drives; a screen or handoff around the drive in "
           f"{share(first, 'screen')} (pick {share(first, 'pick')}, off-ball "
           f"{share(first, 'off_ball_screen')}, handoff {share(first, 'handoff')})")
@@ -111,10 +131,8 @@ def tables(df: pd.DataFrame) -> None:
                        ("he said nobody helps", first[~first["helper"]])):
         print(f"  {name}: screen around it in {share(part, 'screen')}; transition "
               f"{share(part, 'transition')}")
-    helps = df[(df["round"].isin([3, 4])) & df["helper"]]
-    r4 = df[df["round"] == 4]
-    helps = pd.concat([df[df["round"] == 3], r4[r4["helper"]]])
-    print(f"\nhelps of rounds 3 and 4 (all he named in round 4, {len(helps)}):")
+    helps = df[df["scored"]]
+    print(f"\nscored helps of rounds 3 and 4 ({len(helps)}):")
     print("  outcome values:", sorted(helps["chance_outcome"].unique()))
     print("  shot outcome values:", sorted(set(helps["shot_outcome"]) - {""}))
     for kind in ("last", "corta"):
@@ -134,6 +152,8 @@ def main() -> None:
     ap.add_argument("--root", type=Path, default=DATA)
     ap.add_argument("--out", type=Path, default=REPORTS)
     args = ap.parse_args()
+    from scbasket.io import Dataset
+
     df = context(Dataset(args.root), labelled())
     df.to_csv(args.out / "help_context.csv", index=False, lineterminator="\n")
     tables(df)

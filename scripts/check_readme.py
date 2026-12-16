@@ -32,7 +32,6 @@ import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -41,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hard_cases import facts as hard_facts  # noqa: E402
+from help_context import points_by_help, screens_around  # noqa: E402
 from label_round3 import AFTER_PASS, ALPHA, CAP, FPS, POST  # noqa: E402
 from label_round4 import N_DRIVES, READING  # noqa: E402
 from label_sample import PRE_FRAMES  # noqa: E402
@@ -75,6 +75,7 @@ CODE = "code"  # not a CSV: the selector reads committed JSON or a constant and 
 R4 = "label_round4_scores.csv"
 R3 = "label_round3_scores.csv"
 R2 = "label_round2_scores.csv"
+CONTEXT = "help_context.csv"  # the provider's events around each labelled drive: descriptive
 ALL618 = "coach_helper.csv"
 WORDS = {1: "one", 2: "twice", 3: "three", 4: "Four", 10: "ten"}
 
@@ -144,12 +145,6 @@ def doubtful_dropped(d: pd.DataFrame) -> int:
     return int(a["n1"]) + int(a["n2"]) - int(b["n1"]) - int(b["n2"])
 
 
-def minutes_round4() -> int:
-    """From the first saved label of round 4 to the last, in whole minutes."""
-    stamps = sorted(datetime.fromisoformat(v["updated_at"].replace("Z", "+00:00"))
-                    for v in json_of("label_coach4.json")["labels"].values())
-    return round((stamps[-1] - stamps[0]).total_seconds() / 60)
-
 
 def fixed_before(d: pd.DataFrame) -> pd.DataFrame:
     return d[d["reading"] == READING]
@@ -189,6 +184,12 @@ SOURCES: tuple[Source, ...] = (
     Source("rotated in the other ", CODE, lambda _: after_last()["third"], plain, False),
     Source("are the exceptions: ", CODE, lambda _: after_last(),
            lambda v: f"{v['n'] - v['second']} times in {v['n']}", False),
+    Source("points per chance were ", CONTEXT, lambda d: points_by_help(d)[("last", False)],
+           lambda v: f"{v[1]:.2f} on those {v[0]}", False),
+    Source("on those 9, ", CONTEXT, lambda d: points_by_help(d)[("last", True)],
+           lambda v: f"{v[1]:.2f} on the {v[0]} with a second help", False),
+    Source("with a second help, ", CONTEXT, lambda d: points_by_help(d)[("corta", False)],
+           lambda v: f"{v[1]:.2f} on the {v[0]} short helps", False),
     # Why a coach's eye: the first-help rule against the labels.
     Source("matched me on ", R2, lambda d: row(d, sample="with_doubtful"),
            lambda x: f"{int(x['exact'])} of {int(x['n'])} fresh drives", False),
@@ -200,6 +201,8 @@ SOURCES: tuple[Source, ...] = (
            lambda n: f"{n} drives I labelled twice", False),
     Source("the same answer ", R2, lambda d: int(row(d, sample="repeats")["exact"]),
            lambda k: f"{k} times", False),
+    Source("handoff surrounds ", CONTEXT, screens_around,
+           lambda v: f"{v[0]} of my {v[1]} first-help drives", False),
     Source("body pose, and ", CODE, lambda _: hard_facts()["estimated"], plain, False),
     # How it was labelled.
     Source("A clip runs from ", CODE, lambda _: PRE_FRAMES, secs, False),
@@ -207,7 +210,7 @@ SOURCES: tuple[Source, ...] = (
     Source("after the first pass, plus ", CODE, lambda _: POST, secs, False),
     Source("plus 0.4 s, ", CODE, lambda _: CAP, lambda f: f"{secs(f, 0)} at most", False),
     Source("(`aaa65d1`): the ", CODE, lambda _: round3_drives(), lambda n: f"{n} drives", False),
-    Source("\"goes back\" count, ", R3, pair("back_after_corta_vs_last"),
+    Source("only from halfway: its count, ", R3, pair("back_after_corta_vs_last"),
            lambda x: of(x["k1"], x["n1"]), False),
     Source("(`2e6de65`): ", CODE, lambda _: N_DRIVES, lambda n: f"{n} drives", False),
     Source("I named a helper on ", R4, lambda d: int(row(d, test="drives_with_a_helper")["k1"]),
@@ -245,8 +248,6 @@ SOURCES: tuple[Source, ...] = (
            lambda x: f"{of(x['k1'], x['n1'])} last-man helps and {of(x['k2'], x['n2'])} short",
            False),
     # Open source.
-    Source("my ", CODE, lambda _: (N_DRIVES, minutes_round4()),
-           lambda v: f"{v[0]} took {v[1]} minutes", False),
     Source("detectors:** ", CODE, lambda _: first_help_drives(), lambda n: f"{n} drives", False),
     Source("first-help label and ", CODE, lambda _: round3_drives() + round4_helps(csv(R4)),
            lambda n: f"{n} with the second help", False),
