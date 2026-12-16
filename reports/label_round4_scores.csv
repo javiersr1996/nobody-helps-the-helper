@@ -12,3 +12,9 @@ second_is_handler_matchup,with_doubtful,6,13,,,,reported
 his_last_agrees_with_position,with_doubtful,30,31,,,,reported
 man_left_on_ball_side_corta_vs_last,with_doubtful,8,17,4,13,,reported
 second_after_last_vs_corta_rounds_3_4,with_doubtful,19,28,6,35,5.0267496436307086e-05,reported
+after_score_beaten_defender,with_doubtful,5,13,1,17,,"after the score, not fixed before (2026-12-16)"
+after_score_nobody_and_not_back,with_doubtful,5,13,3,17,,"after the score, not fixed before (2026-12-16)"
+after_score_second_and_back,with_doubtful,0,13,0,17,,"after the score, not fixed before (2026-12-16)"
+after_score_gap_sign_agrees,with_doubtful,26,31,,,,"after the score, not fixed before (2026-12-16)"
+after_score_nearest_other_is_his_second,with_doubtful,12,13,,,,"after the score, not fixed before (2026-12-16)"
+after_score_position_only,with_doubtful,8,12,8,19,0.1678064193709597,"after the score, not fixed before (2026-12-16)"

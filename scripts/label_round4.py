@@ -62,6 +62,10 @@ with a helper), `doubtful` (bool), `note`):
   left is on the ball's side at the drive's start (the sign of y, the ball's or else the
   handler's), and the primary on rounds 3 and 4 pooled.
 - Nothing here is tuned after the labels; a review after the score fixes words, never scores.
+
+ADDED ON 2026-12-16, AFTER THE ONE SCORE (NOT fixed before the labels, said as such): the six
+`after_score_*` rows of `label_round3.outcome_rows` (see its docstring): who the second helper
+is, what happens when nobody is, and how far positions alone go once the helper is named.
 """
 
 from __future__ import annotations
@@ -78,6 +82,7 @@ from label_round3 import (
     clip_end,
     fisher_greater,
     last_by_position,
+    outcome_rows,
     position_rows,
     print_rows,
     share,
@@ -96,6 +101,7 @@ SEED = 2026121404  # the date and the round
 N_DRIVES = 60
 SEEN_BEFORE = ("drive-114243-1-15", "drive-114243-2-7")
 READING = "secondary, fixed before the labels"
+AFTER = "after the score, not fixed before (2026-12-16)"
 
 
 def draw(drive_ids: list[str], seen: set[str], seed: int = SEED, k: int = N_DRIVES) -> list[int]:
@@ -238,6 +244,7 @@ def scores(key: dict, labels: dict, page: dict, pooled: list[dict] | None = None
     if pooled is not None:
         out.append(primary(rows + pooled, "second_after_last_vs_corta_rounds_3_4",
                            "with_doubtful", reading=False))
+    out += outcome_rows(rows, page, AFTER)
     return out
 
 

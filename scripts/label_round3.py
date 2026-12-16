@@ -71,6 +71,20 @@ rows `after_score_*`, measures that read positions only (the page file), never h
 - `cover_gap_auc`: at the clip's last frame, the helper's distance to the man left minus the
   nearest other defender's; drives with a second helper against without, AUC and one-sided
   permutation p (PERMUTATIONS draws, seed SEED).
+
+ADDED ON 2026-12-16, AFTER ROUND 4'S ONE SCORE (NOT pre-registered in either round, said as
+such): six rows `after_score_*` from `outcome_rows`, the same code on rounds 3 and 4.
+- `beaten_defender`: the second helper is the handler's own defender; after "last" (k1 of n1)
+  and after "corta" (k2 of n2).
+- `nobody_and_not_back`: no second helper and the helper does not go back; same two groups.
+  In round 3 `back` was marked only from halfway, so its "corta" count is a ceiling.
+- `second_and_back`: both a second helper and the helper going back; same two groups.
+- `gap_sign_agrees`: drives with a man left where "another defender is nearer the man left than
+  the helper at the clip's last frame" (`cover_gap` > 0) says the same as his second help / none.
+- `nearest_other_is_his_second`: among his second helps, that nearest other defender is the man
+  he named.
+- `position_only`: with only the helper taken from him, `cover_gap` > 0 after a last man by
+  position (k1 of n1) against the rest (k2 of n2), one-sided Fisher: the contrast from positions.
 """
 
 from __future__ import annotations
@@ -319,6 +333,45 @@ def position_rows(rows: list[dict], page: dict, prefix: str, reading: str) -> li
     return out
 
 
+def nearest_other(drive: dict, helper: int, attacker: int) -> int:
+    """Page index of the defender other than the helper nearest `attacker` at the last frame."""
+    f = drive["players_xy"][-1]
+    return min((j for j in DEFENDERS if j != helper), key=lambda j: _dist(f[j], f[attacker]))
+
+
+def outcome_rows(rows: list[dict], page: dict, reading: str) -> list[dict]:
+    """The six `after_score_*` rows of 2026-12-16 (docstring), on `position_rows`' rows."""
+    drv = {d["id"]: d for d in page["drives"]}
+    by = {t: [r for r in rows if r["type"] == t] for t in ("last", "corta")}
+
+    def pair(test: str, hit) -> dict:
+        return {"test": f"after_score_{test}", "sample": "with_doubtful",
+                "k1": sum(hit(r) for r in by["last"]), "n1": len(by["last"]),
+                "k2": sum(hit(r) for r in by["corta"]), "n2": len(by["corta"]), "p": "",
+                "reading": reading}
+
+    out = [pair("beaten_defender", lambda r: r["second"] is not None and r["second"] == r["hdef"]),
+           pair("nobody_and_not_back", lambda r: r["second"] is None and not r["back"]),
+           pair("second_and_back", lambda r: r["second"] is not None and r["back"])]
+    left = [r for r in rows if r["left"] is not None]
+    over = {r["id"]: cover_gap(drv[r["id"]], r["helper"], r["left"]) > 0 for r in left}
+    out.append({"test": "after_score_gap_sign_agrees", "sample": "with_doubtful",
+                "k1": sum(over[r["id"]] == (r["second"] is not None) for r in left),
+                "n1": len(left), "k2": "", "n2": "", "p": "", "reading": reading})
+    named = [r for r in left if r["second"] is not None]
+    out.append({"test": "after_score_nearest_other_is_his_second", "sample": "with_doubtful",
+                "k1": sum(nearest_other(drv[r["id"]], r["helper"], r["left"]) == r["second"]
+                          for r in named),
+                "n1": len(named), "k2": "", "n2": "", "p": "", "reading": reading})
+    pos = [r for r in left if last_by_position(drv[r["id"]], r["hdef"]) == r["helper"]]
+    rest = [r for r in left if r not in pos]
+    a, c = sum(over[r["id"]] for r in pos), sum(over[r["id"]] for r in rest)
+    out.append({"test": "after_score_position_only", "sample": "with_doubtful", "k1": a,
+                "n1": len(pos), "k2": c, "n2": len(rest),
+                "p": fisher_greater(a, len(pos) - a, c, len(rest) - c), "reading": reading})
+    return out
+
+
 def scores(key: dict, labels: dict, page: dict | None = None) -> list[dict]:
     """Every score of the module docstring, one dict per line of the report; the
     `after_score_*` rows only when the page file is given."""
@@ -388,6 +441,7 @@ def scores(key: dict, labels: dict, page: dict | None = None) -> list[dict]:
         pos_rows = [{**r, "helper": r["kd"]["helper_index"], "left": r["kd"]["man_left_index"],
                      "hdef": r["kd"]["handler_def_index"]} for r in rows]
         out += position_rows(pos_rows, page, "after_score_", "after the score (audit)")
+        out += outcome_rows(pos_rows, page, "after round 4's score (2026-12-16)")
     return out
 
 
