@@ -78,3 +78,32 @@ def test_one_dark_theme_in_the_videos_colours_and_the_drives_to_watch():
     assert "prefers-color-scheme" not in page and "data-theme" not in page
     for token in ("#0B0F0D", "#32FE6B", "#FF8A3D", "Chakra+Petch", "The drives to watch"):
         assert token in page
+
+
+def test_the_showcase_is_the_coachs_four_drives_each_checked_against_its_case(monkeypatch):
+    import pytest
+    import second_help_page
+
+    cases, say = second_help_page.showcase(merge())
+    assert [(c["case"], c["id"]) for c in cases] == [
+        ("last_beaten", "M45"), ("last_third", "L12"), ("short_back", "M05"),
+        ("last_nobody", "L02")]
+    page = build()
+    assert say in page and all(c["title"] in page for c in cases)
+    assert "All 69 labelled helps" in page
+    real = second_help_page._load
+
+    def with_first(drive_id):
+        def load(name):
+            doc = real(name)
+            if name == "showcase.json":
+                doc["drives"][0]["id"] = drive_id
+            return doc
+        return load
+
+    monkeypatch.setattr(second_help_page, "_load", with_first("L02"))
+    with pytest.raises(SystemExit, match="L02 is not a last_beaten"):
+        build()
+    monkeypatch.setattr(second_help_page, "_load", with_first("M01"))
+    with pytest.raises(SystemExit, match="M01 is not a drive of the page"):
+        build()

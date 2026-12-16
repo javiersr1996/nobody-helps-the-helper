@@ -6,6 +6,8 @@ note is dropped) and label_sample3_key.json (the driver's own defender, the man 
 the drives `label_round4.helped_rows` scores (he names a helper who is not the driver's own defender),
 from label_sample4.json, label_coach4.json and label_sample4_key.json. One self-contained HTML file; the
 header counts are computed from the labels and must equal the two score CSVs, or the build fails.
+The page opens on the four drives of reports/showcase.json (the coach's clearest examples), each checked
+against its case.
 The look is the entry's video's: one dark theme, Chakra Petch and Roboto, green and orange.
 `?film=1` (or `window.viewer.film(true)`) lays the court out large; `window.viewer.state()` says what was drawn.
 Run: uv run python scripts/second_help_page.py
@@ -14,6 +16,7 @@ Run: uv run python scripts/second_help_page.py
 from __future__ import annotations
 
 import csv
+import html
 import json
 from pathlib import Path
 
@@ -77,9 +80,36 @@ def counts(drives: list[dict]) -> dict[str, int]:
     }
 
 
+#: What the coach's label must say for a drive to stand for its case in the showcase.
+CASES = {
+    "last_beaten": lambda d: d["type"] == "last" and d["second"] == d["handler_def_index"],
+    "last_third": lambda d: d["type"] == "last" and d["second"] not in ("none", d["handler_def_index"]),
+    "short_back": lambda d: d["type"] == "corta" and d["back"] and d["second"] == "none",
+    "last_nobody": lambda d: d["type"] == "last" and d["second"] == "none" and not d["back"],
+}
+
+
+def showcase(drives: list[dict]) -> tuple[list[dict], str]:
+    """The four drives of reports/showcase.json (id, title, case) and the line said above them; the build
+    stops if one is not in the page or its label is not its case's."""
+    doc = _load("showcase.json")
+    by_id = {d["id"]: d for d in drives}
+    for c in doc["drives"]:
+        if c["id"] not in by_id:
+            raise SystemExit(f"showcase: {c['id']} is not a drive of the page")
+        if not CASES[c["case"]](by_id[c["id"]]):
+            raise SystemExit(f"showcase: the coach's label of {c['id']} is not a {c['case']}")
+    if sorted(c["case"] for c in doc["drives"]) != sorted(CASES):
+        raise SystemExit("showcase: one drive for each of the four cases")
+    return doc["drives"], doc["meta"]["say"]
+
+
 def build() -> str:
     drives = merge()
-    tokens = {"__DATA__": json.dumps(drives, separators=(",", ":")).replace("</", "<\\/"), "__REPO__": REPO_URL}
+    cases, say = showcase(drives)
+    tokens = {"__DATA__": json.dumps(drives, separators=(",", ":")).replace("</", "<\\/"), "__REPO__": REPO_URL,
+              "__SHOWCASE__": json.dumps(cases).replace("</", "<\\/"), "__SAY__": html.escape(say),
+              "__NALL__": len(drives)}
     for rnd in (3, 4):
         c = counts([d for d in drives if d["round"] == rnd])
         got = (c["last_helped"], c["last"], c["short_helped"], c["short"])
@@ -130,7 +160,7 @@ a { color: var(--green); text-decoration-thickness: 1px; text-underline-offset: 
 .eyebrow { font: 700 14px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--green);
   padding-top: 11px; background: linear-gradient(var(--green), var(--green)) left top/34px 3px no-repeat; }
 /* the hero: the finding in numerals */
-header { display: grid; gap: 10px; padding-block: 10px 22px; border-bottom: 1px solid var(--rule); margin-bottom: 18px; }
+header { display: grid; gap: 10px; padding-block: 10px 14px; }
 .lead { font-size: clamp(18px, 2.2vw, 21px); line-height: 1.4; max-width: 62ch; }
 .duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px clamp(14px, 4vw, 56px); max-width: 860px; }
 .big { font: 700 clamp(44px, 12.5vw, 124px)/1 var(--display); letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -139,6 +169,23 @@ header { display: grid; gap: 10px; padding-block: 10px 22px; border-bottom: 1px 
 .duel p { color: var(--muted); font-size: clamp(15px, 2vw, 18px); line-height: 1.3; }
 .seen { color: var(--muted); font-size: 16px; }
 .seen b { font-family: var(--display); color: var(--fg); font-size: 1.15em; white-space: nowrap; }
+/* the showcase: the four clearest drives, playing */
+.show { display: grid; gap: 12px; margin-bottom: 26px; }
+.say { font: 700 14px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cases { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
+.case { display: grid; gap: 10px; align-content: start; text-align: left; padding: 14px; height: auto;
+  background: var(--panel); border-color: var(--rule); }
+.case:hover { border-color: var(--green); }
+.case .title { font: 700 clamp(19px, 2vw, 25px)/1.12 var(--display); text-wrap: balance; }
+.case canvas { width: 100%; display: block; border-radius: 4px; background: var(--floor); }
+.case .line { font: 400 15px/1.35 var(--sans); color: var(--muted); }
+.finding { display: grid; gap: 10px; padding-block: 22px; border-block: 1px solid var(--rule); margin-bottom: 26px; }
+.watch { text-align: left; padding: 12px 16px; border-color: var(--green); font-size: clamp(20px, 2.4vw, 26px);
+  line-height: 1.15; background: rgba(50,254,107,.07); height: auto; margin-top: 8px; max-width: 860px; }
+.watch span { display: block; font: 400 16px/1.35 var(--sans); color: var(--muted); margin-top: 4px; }
+.watch:hover { background: rgba(50,254,107,.14); }
+h2.sec { font-size: clamp(28px, 5vw, 42px); margin: 6px 0 16px; }
 /* the drive */
 .layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 32px; align-items: start; } }
@@ -165,18 +212,13 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
 .measure { color: var(--muted); font-size: 16px; }
 .measure b { font-family: var(--display); color: var(--fg); white-space: nowrap; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; }
-.filters .watch { order: -1; flex: 1 0 100%; text-align: left; padding: 10px 14px; border-color: var(--green);
-  font-size: 18px; line-height: 1.2; background: rgba(50,254,107,.07); }
-.filters .watch span { display: block; font: 400 15px/1.3 var(--sans); color: var(--muted); margin-top: 2px; }
-.filters .watch[aria-pressed="true"] { background: var(--green); color: var(--bg); }
-.filters .watch[aria-pressed="true"] span { color: var(--bg); }
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .chip { padding: 0; font-weight: 400; }
 .chip.cur { background: var(--green); color: var(--bg); border-color: var(--green); font-weight: 700; }
 .how p { color: var(--muted); font-size: 16px; }
 /* Film mode: the court as tall as the window, the label beside it in large type, nothing else. */
 :root.film main { max-width: none; padding-block: 24px; }
-:root.film header, :root.film .key, :root.film .ctl, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how { display: none; }
+:root.film header, :root.film .show, :root.film .finding, :root.film #evidence > .eyebrow, :root.film h2.sec, :root.film .key, :root.film .ctl, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how { display: none; }
 :root.film .layout { grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; }
 :root.film canvas#court { width: calc((100vh - 48px) / 1.055); max-width: 62vw; }
 :root.film .card { padding: 30px 34px; gap: 16px; border: 0; background: none; }
@@ -194,66 +236,80 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   <header>
     <p class="eyebrow">Liga ACB · SkillCorner open tracking · one coach's labels</p>
     <h1>Who helps the helper?</h1>
-    <p class="lead">A defender steps out to stop a drive and leaves his own man. On drives the coach had never seen, somebody took that man in</p>
+    <p class="lead">A defender steps out to stop a drive and leaves his own man. Four ways it ends:</p>
+  </header>
+
+  <section class="show" aria-labelledby="say">
+    <p class="say" id="say">__SAY__</p>
+    <div class="cases" id="cases"></div>
+  </section>
+
+  <section class="finding">
+    <p class="lead">On drives the coach had never seen, somebody took the man the helper left in</p>
     <div class="duel">
       <div><div class="big g">__LAST_HELPED4__ <small>of</small> __LAST4__</div><p>after the last man's help</p></div>
       <div><div class="big o">__SHORT_HELPED4__ <small>of</small> __SHORT4__</div><p>after a short help</p></div>
     </div>
     <p class="seen">On drives he had seen before: <b>__LAST_HELPED3__ of __LAST3__</b> against <b>__SHORT_HELPED3__ of __SHORT3__</b>. His expectation was in git before the labels. <a href="__REPO__">Code and method on GitHub</a>.</p>
-  </header>
+    <button type="button" class="watch" id="watch"></button>
+  </section>
 
-  <div class="layout">
-    <div class="stage">
-      <canvas id="court" role="img" aria-label="Top view of the drive: the basket at the top, defenders as light discs numbered 1 to 5, attackers as rings"></canvas>
-      <p class="key"><b>Light disc with a number:</b> defender. <b>Ring:</b> attacker. <b class="o">Orange:</b> the helper. <b class="g">Green:</b> the man he left, and whoever takes him. <b>White dot:</b> ball. Faded: a position the provider estimated.</p>
-      <div class="phase" id="phase" aria-live="off"></div>
-      <div class="ctl">
-        <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Moment of the drive">
-        <div class="track" id="track"></div>
-      </div>
-      <div class="row ctl">
-        <button id="play" type="button">Play</button>
-        <div class="row speed" role="group" aria-label="Speed">
-          <button type="button" data-speed="0.25">0.25x</button>
-          <button type="button" data-speed="0.5" aria-pressed="true">0.5x</button>
-          <button type="button" data-speed="1">1x</button>
+  <section id="evidence" aria-labelledby="evH">
+    <p class="eyebrow">The evidence</p>
+    <h2 class="sec" id="evH">All __NALL__ labelled helps</h2>
+    <div class="layout">
+      <div class="stage">
+        <canvas id="court" role="img" aria-label="Top view of the drive: the basket at the top, defenders as light discs numbered 1 to 5, attackers as rings"></canvas>
+        <p class="key"><b>Light disc with a number:</b> defender. <b>Ring:</b> attacker. <b class="o">Orange:</b> the helper. <b class="g">Green:</b> the man he left, and whoever takes him. <b>White dot:</b> ball. Faded, or with a dashed outline: a position the provider estimated.</p>
+        <div class="phase" id="phase" aria-live="off"></div>
+        <div class="ctl">
+          <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Moment of the drive">
+          <div class="track" id="track"></div>
         </div>
-        <button id="measureBtn" type="button" aria-pressed="true">Measure</button>
+        <div class="row ctl">
+          <button id="play" type="button">Play</button>
+          <div class="row speed" role="group" aria-label="Speed">
+            <button type="button" data-speed="0.25">0.25x</button>
+            <button type="button" data-speed="0.5" aria-pressed="true">0.5x</button>
+            <button type="button" data-speed="1">1x</button>
+          </div>
+          <button id="measureBtn" type="button" aria-pressed="true">Measure</button>
+        </div>
       </div>
-    </div>
 
-    <div class="side">
-      <section class="card" aria-labelledby="driveId">
-        <h2 class="drive-id" id="driveId"></h2>
-        <p class="verdict" id="verdict"></p>
-        <p class="measure" id="measure"></p>
-      </section>
-      <div class="filters" id="rounds" role="group" aria-label="Round of labels">
-        <button type="button" data-round="4">Never seen (__N4__ helps)</button>
-        <button type="button" data-round="3">Seen before (__N3__ helps)</button>
+      <div class="side">
+        <section class="card" aria-labelledby="driveId">
+          <h2 class="drive-id" id="driveId"></h2>
+          <p class="verdict" id="verdict"></p>
+          <p class="measure" id="measure"></p>
+        </section>
+        <div class="filters" id="rounds" role="group" aria-label="Round of labels">
+          <button type="button" data-round="4">Never seen (__N4__ helps)</button>
+          <button type="button" data-round="3">Seen before (__N3__ helps)</button>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="Filter the drives by type of help"></div>
+        <div class="row nav">
+          <button type="button" id="prev">Previous</button>
+          <button type="button" id="next">Next</button>
+          <span class="phase" id="pos"></span>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Go to a drive"></div>
+        <section class="card how">
+          <h2>How to read it</h2>
+          <p>Positions come from SkillCorner's open tracking, 25 frames per second. The clip runs from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
+          <p>The labels are one coach's, made on a page that shows positions only, with his expectation in git before he labelled: the helper, the type of help, who takes the man the helper left (or nobody), and whether the helper goes back. "Never seen" are 60 drives drawn at random; the page shows those where he named a helper other than the driver's own defender. The four examples on top are his choice; every count comes from all the labelled drives.</p>
+        </section>
       </div>
-      <div class="filters" id="filters" role="group" aria-label="Filter the drives by type of help"></div>
-      <div class="row nav">
-        <button type="button" id="prev">Previous</button>
-        <button type="button" id="next">Next</button>
-        <span class="phase" id="pos"></span>
-      </div>
-      <div class="chips" id="chips" role="group" aria-label="Go to a drive"></div>
-      <section class="card how">
-        <h2>How to read it</h2>
-        <p>Positions come from SkillCorner's open tracking, 25 frames per second. The clip runs from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
-        <p>The labels are one coach's, made on a page that shows positions only, with his expectation in git before he labelled: the helper, the type of help, who takes the man the helper left (or nobody), and whether the helper goes back. "Never seen" are 60 drives drawn at random; the page shows those where he named a helper other than the driver's own defender.</p>
-      </section>
     </div>
-  </div>
+  </section>
 </main>
 
 <script id="payload" type="application/json">__DATA__</script>
+<script id="showcase" type="application/json">__SHOWCASE__</script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const canvas = $("court"), ctx = canvas.getContext("2d");
-  const W = 49.21, X0 = -45.93, VX0 = -47.8, X1 = 4.0, RIM_X = -40.76;
+  const W = 49.21, X0 = -45.93, VX0 = -47.8, RIM_X = -40.76;
   const C = { bg: "#0B0F0D", floor: "#0F1913", paint: "#17251C", court: "#5F6E65", fg: "#DDE5DF", muted: "#AAB7AF",
     faint: "#7D8C83", green: "#32FE6B", orange: "#FF8A3D", white: "#FFFFFF" };
   const DISPLAY = '"Chakra Petch", "Segoe UI", system-ui, sans-serif';
@@ -262,37 +318,30 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     ["alone", "The drives to watch", (d) => d.type === "last" && d.second === "none"],
     ["last", "Last man's help", (d) => d.type === "last"],
     ["corta", "Short help", (d) => d.type === "corta"], ["otra", "Other", (d) => d.type === "otra"]];
-  const data = JSON.parse($("payload").textContent);
-  let round = 4, filter = "all", cur = data.findIndex((d) => d.round === 4), f = 0, playing = false, speed = 0.5, last = 0;
-  let scale = 7, pad = 10, cssW = 360, cssH = 360, film = false, measureOn = true, drawn = { tags: [], dots: [], measure: false };
+  const data = JSON.parse($("payload").textContent), cases = JSON.parse($("showcase").textContent);
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let round = 4, filter = "all", cur = data.findIndex((d) => d.round === 4), f = 0, playing = false, speed = 0.5;
+  let film = false, measureOn = true, drawn = { tags: [], dots: [], measure: false };
 
   const fmt = (t) => t.toFixed(1);
   const drive = () => data[cur];
   const inFilter = (d) => d.round === round && FILTERS.find((x) => x[0] === filter)[2](d);
   const shown = () => data.map((d, k) => k).filter((k) => inFilter(data[k]));
-  const tOf = (fr) => (fr - drive().drive_start_index) / drive().fps;
   const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-  // Court coordinates (ft): x along the court, attacked rim at x = RIM_X; +y is the attack's left.
-  // Screen: basket at the top, the attack's left on the screen's left.
-  const sx = (y) => pad + (W / 2 - y) * scale;
-  const sy = (x) => pad + (x - VX0) * scale;
-
-  function resize() {
-    cssW = canvas.clientWidth;
-    scale = (cssW - 2 * pad) / W;
-    cssH = Math.round(2 * pad + (X1 - VX0) * scale);
+  // A stage is one canvas and the stretch of court it shows: from behind the baseline to x1 (ft; 0 is
+  // the half-court line). Court coordinates: x along the court, attacked rim at x = RIM_X, +y the attack's
+  // left. Screen: basket at the top, the attack's left on the screen's left.
+  function stage(canvas, x1) { return { canvas, ctx: canvas.getContext("2d"), x1, pad: 10, scale: 7, cssW: 0, cssH: 0 }; }
+  function resizeStage(S) {
+    S.cssW = S.canvas.clientWidth;
+    S.scale = (S.cssW - 2 * S.pad) / W;
+    S.cssH = Math.round(2 * S.pad + (S.x1 - VX0) * S.scale);
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
-    canvas.style.height = cssH + "px";
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw();
-  }
-
-  function poly(pts, close) {
-    ctx.beginPath();
-    pts.forEach(([x, y], k) => (k ? ctx.lineTo(sx(y), sy(x)) : ctx.moveTo(sx(y), sy(x))));
-    if (close) ctx.closePath();
+    S.canvas.width = Math.round(S.cssW * dpr); S.canvas.height = Math.round(S.cssH * dpr);
+    S.canvas.style.height = S.cssH + "px";
+    S.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function arcPts(cx, cy, r, a0, a1, n = 48) {
     const out = [];
@@ -300,7 +349,33 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     return out;
   }
 
-  function drawCourt() {
+  // The role of a player in this drive: its colour and the word next to it.
+  function role(d, k) {
+    if (k === d.helper_index) return [C.orange, "helper"];
+    if (d.second !== "none" && k === d.second) return [C.green, "takes him"];
+    if (k === d.man_left_index) return [C.green, "man left"];
+    if (d.players[k].handler) return [C.white, "driver"];
+    return null;
+  }
+  // Where the clip ends: the helper's distance to the man left and the nearest other defender's (ft).
+  function measureOf(d) {
+    if (d.man_left_index === null || d.man_left_index === undefined) return null;
+    const p = d.players_xy[d.n_frames - 1], left = p[d.man_left_index];
+    let other = -1;
+    for (let k = 5; k < 10; k++) if (k !== d.helper_index && (other < 0 || dist(p[k], left) < dist(p[other], left))) other = k;
+    return { helper: dist(p[d.helper_index], left), other: dist(p[other], left), k: other };
+  }
+
+  // Draws frame `fr` of drive `d` on stage S; returns what it drew (tags, discs, whether the measure).
+  function render(S, d, fr, opt) {
+    const ctx = S.ctx, scale = S.scale, cssW = S.cssW, cssH = S.cssH;
+    const sx = (y) => S.pad + (W / 2 - y) * scale, sy = (x) => S.pad + (x - VX0) * scale;
+    const poly = (pts, close) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], k) => (k ? ctx.lineTo(sx(y), sy(x)) : ctx.moveTo(sx(y), sy(x))));
+      if (close) ctx.closePath();
+    };
+    // the court
     ctx.fillStyle = C.floor; ctx.fillRect(0, 0, cssW, cssH);
     const half = W / 2, keyHalf = 8.04, keyLen = 19.03;
     ctx.fillStyle = C.paint;
@@ -317,64 +392,8 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     poly(arcPts(RIM_X, 0, 4.1, -Math.PI / 2, Math.PI / 2), false); ctx.stroke();
     ctx.strokeStyle = C.muted; ctx.lineWidth = 2.4; poly([[X0 + 3.94, 2.95], [X0 + 3.94, -2.95]], false); ctx.stroke();
     ctx.lineWidth = 2; poly(arcPts(RIM_X, 0, 0.75, 0, 2 * Math.PI, 20), true); ctx.stroke();
-  }
 
-  // The role of a player in this drive: its colour and the word next to it.
-  function role(d, k) {
-    if (k === d.helper_index) return [C.orange, "helper"];
-    if (d.second !== "none" && k === d.second) return [C.green, "takes him"];
-    if (k === d.man_left_index) return [C.green, "man left"];
-    if (d.players[k].handler) return [C.white, "driver"];
-    return null;
-  }
-
-  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  // Short words next to the players, placed so they stay on the court and off every disc and each other.
-  function placeTags(tags, obstacles) {
-    const fs = Math.round(Math.max(14, Math.min(film ? 30 : 18, scale * 1.5)));
-    ctx.font = `700 ${fs}px ${DISPLAY}`; ctx.textBaseline = "middle";
-    const placed = obstacles.slice(), out = [];
-    tags.forEach((t) => {
-      const w = ctx.measureText(t.text).width, h = fs + 4;
-      const cands = [];
-      for (const m of [8, 30, 54, 80, 110, 145, 185, 230, 280]) {
-        const R = t.r + m;
-        cands.push([t.X + R, t.Y - h / 2], [t.X - R - w, t.Y - h / 2], [t.X - w / 2, t.Y - R - h], [t.X - w / 2, t.Y + R],
-          [t.X + R, t.Y - h - 4], [t.X - R - w, t.Y - h - 4], [t.X + R, t.Y + 4], [t.X - R - w, t.Y + 4]);
-      }
-      let best = null, far = false;
-      for (let c = 0; c < cands.length; c++) {
-        const [x, y] = cands[c], r = { x, y, w, h };
-        if (x < 2 || y < 2 || x + w > cssW - 2 || y + h > cssH - 2) continue;
-        if (!placed.some((p) => hit(p, r))) { best = r; far = c >= 8; break; }
-      }
-      if (!best) best = { x: Math.max(2, Math.min(cssW - w - 2, cands[0][0])), y: Math.max(2, Math.min(cssH - h - 2, cands[0][1])), w, h };
-      placed.push(best); out.push(best);
-      if (far) {
-        ctx.strokeStyle = t.colour; ctx.lineWidth = 1.5; ctx.beginPath();
-        ctx.moveTo(t.X, t.Y); ctx.lineTo(best.x + w / 2, best.y + h / 2); ctx.stroke();
-      }
-      ctx.textAlign = "left"; ctx.lineJoin = "round"; ctx.lineWidth = 5; ctx.strokeStyle = C.floor;
-      ctx.strokeText(t.text, best.x, best.y + h / 2 + 1);
-      ctx.fillStyle = t.colour; ctx.fillText(t.text, best.x, best.y + h / 2 + 1);
-    });
-    return out;
-  }
-
-  // Where the clip ends: the helper's distance to the man left and the nearest other defender's (ft).
-  function measureOf(d) {
-    if (d.man_left_index === null || d.man_left_index === undefined) return null;
-    const p = d.players_xy[d.n_frames - 1], left = p[d.man_left_index];
-    let other = -1;
-    for (let k = 5; k < 10; k++) if (k !== d.helper_index && (other < 0 || dist(p[k], left) < dist(p[other], left))) other = k;
-    return { helper: dist(p[d.helper_index], left), other: dist(p[other], left), k: other };
-  }
-
-  function draw() {
-    const d = drive(), fr = Math.min(d.n_frames - 1, Math.max(0, Math.round(f)));
-    drawCourt();
-    const r = Math.max(8, 1.3 * scale), pale = 0.4;
-    const pos = (g, k) => d.players_xy[g][k];
+    const r = Math.max(8, 1.3 * scale), pos = (g, k) => d.players_xy[g][k];
     // Trails that fade: 0.8 s for everybody, twice that and glowing for the four that matter.
     for (let k = 0; k < 10; k++) {
       const ro = role(d, k), len = Math.round((ro ? 1.6 : 0.8) * d.fps), from = Math.max(0, fr - len);
@@ -386,22 +405,22 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       }
     }
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-    const tags = [], dots = [];
-    const m = measureOf(d), atEnd = fr === d.n_frames - 1;
-    drawn.measure = false;
-    if (m && measureOn && atEnd) {
+    const tags = [], dots = [], m = measureOf(d), out = { measure: false };
+    if (m && opt.measure && fr === d.n_frames - 1) {
       const L = pos(fr, d.man_left_index), LX = sx(L[1]), LY = sy(L[0]);
       [[d.helper_index, C.orange, m.helper, [7, 6]], [m.k, C.green, m.other, []]].forEach(([k, colour, ft, dash]) => {
         const P = pos(fr, k), PX = sx(P[1]), PY = sy(P[0]);
         ctx.strokeStyle = colour; ctx.lineWidth = 2.5; ctx.setLineDash(dash);
         ctx.beginPath(); ctx.moveTo(PX, PY); ctx.lineTo(LX, LY); ctx.stroke(); ctx.setLineDash([]);
+        tags.push({ X: (PX + LX) / 2, Y: (PY + LY) / 2, r: 2, text: fmt(ft) + " ft", colour });
       });
-      drawn.measure = true;
+      out.measure = true;
     }
+    const roleTags = [];
     for (let k = 0; k < 10; k++) {
       const [x, y] = pos(fr, k), det = d.detected[fr][k], p = d.players[k], ro = role(d, k);
       const X = sx(y), Y = sy(x), rr = p.side === "defense" ? r : r * 0.85;
-      ctx.globalAlpha = det ? 1 : pale;
+      ctx.globalAlpha = det || ro ? 1 : 0.4;  // an estimated bystander fades; a role keeps its colour
       if (ro) { ctx.shadowColor = ro[0]; ctx.shadowBlur = 14; }
       if (p.side === "defense") {
         ctx.fillStyle = ro ? ro[0] : C.fg; ctx.beginPath(); ctx.arc(X, Y, rr, 0, 2 * Math.PI); ctx.fill();
@@ -413,27 +432,47 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
         ctx.beginPath(); ctx.arc(X, Y, rr, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
         ctx.shadowBlur = 0;
       }
+      let box = rr + 3;
+      if (ro && !det) {  // the provider's estimate: a dashed outline in the role's colour
+        ctx.strokeStyle = ro[0]; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(X, Y, rr + 6, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+        box = rr + 8;
+      }
       ctx.globalAlpha = 1;
-      dots.push({ x: X - rr - 3, y: Y - rr - 3, w: 2 * rr + 6, h: 2 * rr + 6 });
-      if (ro) tags.push({ X, Y, r: rr + 3, text: ro[1], colour: ro[0] });
+      dots.push({ x: X - box, y: Y - box, w: 2 * box, h: 2 * box });
+      if (ro) roleTags.push({ X, Y, r: box, text: ro[1], colour: ro[0] });
     }
     const b = d.ball_xy[fr];
     if (b) { ctx.fillStyle = C.white; ctx.strokeStyle = C.bg; ctx.lineWidth = 1.5; ctx.beginPath();
       ctx.arc(sx(b[1]), sy(b[0]), Math.max(4, 0.55 * scale), 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
-    if (drawn.measure) {  // the two distances, as words the tags must avoid
-      const L = pos(fr, d.man_left_index), LX = sx(L[1]), LY = sy(L[0]);
-      [[d.helper_index, C.orange, m.helper], [m.k, C.green, m.other]].forEach(([k, colour, ft]) => {
-        const P = pos(fr, k);
-        tags.push({ X: (sx(P[1]) + LX) / 2, Y: (sy(P[0]) + LY) / 2, r: 2, text: fmt(ft) + " ft", colour });
-      });
-    }
-    drawn.tags = placeTags(tags, dots); drawn.dots = dots;
-    const t = tOf(fr);
-    let ph = t < 0 ? "before the drive" : "drive";
-    if (d.pass_index !== null && fr >= d.pass_index) ph = "after the pass";
-    if (d.shot_index !== null && fr >= d.shot_index) ph = "shot";
-    $("phase").textContent = `${t < 0 ? "-" : ""}${fmt(Math.abs(t))} s · ${ph}`;
-    $("scrub").value = String(fr);
+
+    // Short words next to the players, placed so they stay on the court and off every disc and each other.
+    const fs = Math.round(Math.max(14, Math.min(opt.big ? 30 : 18, scale * 1.5)));
+    ctx.font = `700 ${fs}px ${DISPLAY}`; ctx.textBaseline = "middle";
+    const placed = dots.slice(); out.tags = [];
+    roleTags.concat(tags).forEach((t) => {
+      const w = ctx.measureText(t.text).width, h = fs + 4, cands = [];
+      for (const mm of [8, 30, 54, 80, 110, 145, 185, 230, 280]) {
+        const R = t.r + mm;
+        cands.push([t.X + R, t.Y - h / 2], [t.X - R - w, t.Y - h / 2], [t.X - w / 2, t.Y - R - h], [t.X - w / 2, t.Y + R],
+          [t.X + R, t.Y - h - 4], [t.X - R - w, t.Y - h - 4], [t.X + R, t.Y + 4], [t.X - R - w, t.Y + 4]);
+      }
+      let best = null, far = false;
+      for (let c = 0; c < cands.length; c++) {
+        const [x, y] = cands[c], q = { x, y, w, h };
+        if (x < 2 || y < 2 || x + w > cssW - 2 || y + h > cssH - 2) continue;
+        if (!placed.some((p) => hit(p, q))) { best = q; far = c >= 8; break; }
+      }
+      if (!best) best = { x: Math.max(2, Math.min(cssW - w - 2, cands[0][0])), y: Math.max(2, Math.min(cssH - h - 2, cands[0][1])), w, h };
+      placed.push(best); out.tags.push(best);
+      if (far) { ctx.strokeStyle = t.colour; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(t.X, t.Y); ctx.lineTo(best.x + w / 2, best.y + h / 2); ctx.stroke(); }
+      ctx.textAlign = "left"; ctx.lineJoin = "round"; ctx.lineWidth = 5; ctx.strokeStyle = C.floor;
+      ctx.strokeText(t.text, best.x, best.y + h / 2 + 1);
+      ctx.fillStyle = t.colour; ctx.fillText(t.text, best.x, best.y + h / 2 + 1);
+    });
+    out.dots = dots;
+    out.overlaps = out.tags.filter((t) => dots.some((o) => hit(t, o))).length;
+    return out;
   }
 
   function verdict(d) {
@@ -444,6 +483,19 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       (d.doubtful ? " (the coach marked it doubtful)" : "");
   }
 
+  // ---- the main viewer
+  const main = stage($("court"), 0.8);
+  function resize() { resizeStage(main); draw(); }
+  function draw() {
+    const d = drive(), fr = Math.min(d.n_frames - 1, Math.max(0, Math.round(f)));
+    drawn = render(main, d, fr, { measure: measureOn, big: film });
+    const t = (fr - d.drive_start_index) / d.fps;
+    let ph = t < 0 ? "before the drive" : "drive";
+    if (d.pass_index !== null && fr >= d.pass_index) ph = "after the pass";
+    if (d.shot_index !== null && fr >= d.shot_index) ph = "shot";
+    $("phase").textContent = `${t < 0 ? "-" : ""}${fmt(Math.abs(t))} s · ${ph}`;
+    $("scrub").value = String(fr);
+  }
   function buildTrack() {
     const d = drive(), n = d.n_frames - 1, tr = $("track");
     tr.textContent = "";
@@ -452,7 +504,6 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     add(d.drive_start_index, "start"); add(d.pass_index, "pass"); add(d.shot_index, "shot");
     $("scrub").max = String(n);
   }
-
   function renderUI() {
     const d = drive(), list = shown(), at = list.indexOf(cur), m = measureOf(d);
     $("driveId").textContent = "Drive " + d.id;
@@ -471,17 +522,13 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     });
     document.querySelectorAll("#filters button").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.f === filter));
-      const test = FILTERS.find((x) => x[0] === b.dataset.f), n = data.filter((x) => x.round === round && test[2](x)).length;
-      b.textContent = `${test[1]} (${n})`;
-      if (test[0] === "alone") { const s = document.createElement("span"); s.textContent = "The last man stepped out and nobody took his man."; b.appendChild(s); }
+      const test = FILTERS.find((x) => x[0] === b.dataset.f);
+      b.textContent = `${test[1]} (${data.filter((x) => x.round === round && test[2](x)).length})`;
     });
     document.querySelectorAll("#rounds button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.round) === round)));
     $("measureBtn").setAttribute("aria-pressed", String(measureOn));
   }
-
-  function goto(k) {
-    cur = Math.max(0, Math.min(data.length - 1, k)); f = 0; buildTrack(); renderUI(); draw(); play(!reduced);
-  }
+  function goto(k) { cur = Math.max(0, Math.min(data.length - 1, k)); f = 0; buildTrack(); renderUI(); draw(); play(!reduced); }
   function setFilter(name) {
     filter = name;
     if (!inFilter(drive())) { cur = shown()[0]; f = 0; buildTrack(); draw(); play(!reduced); }
@@ -490,23 +537,67 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   function setRound(n) { round = n; filter = "all"; setFilter("all"); }
   function setFilm(on) { film = !!on; document.documentElement.classList.toggle("film", film); resize(); }
   function setMeasure(on) { measureOn = !!on; renderUI(); draw(); }
-
+  function select(id) {
+    const k = data.findIndex((d) => d.id === id); if (k < 0) return false;
+    play(false); round = data[k].round; if (!inFilter(data[k])) filter = "all";
+    cur = k; f = 0; buildTrack(); renderUI(); draw(); return true;
+  }
   function play(on) {
     playing = on;
     if (on && f >= drive().n_frames - 1) f = 0;
     $("play").textContent = playing ? "Pause" : "Play";
-    last = performance.now();
-    if (playing) requestAnimationFrame(tick);
-  }
-  function tick(now) {
-    if (!playing) return;
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    f += dt * drive().fps * speed;
-    if (f >= drive().n_frames - 1) { f = drive().n_frames - 1; draw(); play(false); return; }
-    draw(); requestAnimationFrame(tick);
+    kick();
   }
 
-  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ---- the showcase: four drives on a loop, each on its own small stage
+  const HOLD = 1.6;  // seconds a card rests on its last frame, where the measure is drawn
+  const cards = cases.map((c) => {
+    const d = data.find((x) => x.id === c.id);
+    const el = document.createElement("button"); el.type = "button"; el.className = "case"; el.dataset.id = c.id;
+    const title = document.createElement("span"); title.className = "title"; title.textContent = c.title;
+    const canvas = document.createElement("canvas"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "The drive, from above");
+    const line = document.createElement("span"); line.className = "line"; line.textContent = `Drive ${c.id} · the coach's label: ${verdict(d)}`;
+    el.append(title, canvas, line); $("cases").appendChild(el);
+    el.addEventListener("click", () => { select(c.id); $("evidence").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); play(!reduced); });
+    return { id: c.id, d, el, S: null, canvas, f: reduced ? d.n_frames - 1 : 0, hold: 0, visible: false, ticks: 0, drawn: null };
+  });
+  // every card shows the same stretch of court: as deep as the four that matter ever stand in the four
+  // clips plus two steps, and never past 37 ft from the baseline; whoever is beyond is out of the picture
+  let deep = -22;
+  cards.forEach((c) => c.d.players_xy.forEach((fr) => fr.forEach((p, k) => { if (role(c.d, k) && p[0] > deep) deep = p[0]; })));
+  cards.forEach((c) => { c.S = stage(c.canvas, Math.min(-9, deep + 5)); });
+  function drawCard(c) { c.drawn = render(c.S, c.d, Math.min(c.d.n_frames - 1, Math.round(c.f)), { measure: true, big: false }); }
+  function resizeCards() { cards.forEach((c) => { resizeStage(c.S); drawCard(c); }); }
+  if (window.IntersectionObserver) {
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => { cards.find((x) => x.canvas === e.target).visible = e.isIntersecting; });
+      kick();
+    });
+    cards.forEach((c) => io.observe(c.canvas));
+  } else cards.forEach((c) => { c.visible = true; });
+
+  // ---- one loop for everything that moves
+  let running = false, last = 0;
+  function kick() { if (!running && (playing || (!reduced && cards.some((c) => c.visible)))) { running = true; last = performance.now(); requestAnimationFrame(loop); } }
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (playing) {
+      f += dt * drive().fps * speed;
+      if (f >= drive().n_frames - 1) { f = drive().n_frames - 1; playing = false; $("play").textContent = "Play"; }
+      draw();
+    }
+    if (!reduced) cards.forEach((c) => {
+      if (!c.visible) return;
+      const end = c.d.n_frames - 1;
+      if (c.f >= end) { c.hold += dt; if (c.hold >= HOLD) { c.f = 0; c.hold = 0; } }
+      else c.f = Math.min(end, c.f + dt * c.d.fps * 0.5);
+      c.ticks++; drawCard(c);
+    });
+    running = playing || (!reduced && cards.some((c) => c.visible));
+    if (running) requestAnimationFrame(loop);
+  }
+
+  // ---- wiring
   $("scrub").addEventListener("input", (e) => { play(false); f = Number(e.target.value); draw(); });
   $("play").addEventListener("click", () => play(!playing));
   $("measureBtn").addEventListener("click", () => setMeasure(!measureOn));
@@ -516,16 +607,22 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   }));
   $("prev").addEventListener("click", () => { const l = shown(), at = l.indexOf(cur); if (at > 0) goto(l[at - 1]); });
   $("next").addEventListener("click", () => { const l = shown(), at = l.indexOf(cur); if (at >= 0 && at < l.length - 1) goto(l[at + 1]); });
-  window.addEventListener("resize", resize);
-  // A scrollbar that appears after the first draw narrows the court: redraw.
+  const alone = (rnd) => data.filter((d) => d.round === rnd && FILTERS[1][2](d)).length;
+  const wb = $("watch"), ws = document.createElement("span");
+  wb.textContent = `The drives to watch: ${alone(4) + alone(3)}`;
+  ws.textContent = `The last man stepped out and nobody took his man: ${alone(4)} on drives never seen, ${alone(3)} on drives seen before.`;
+  wb.appendChild(ws);
+  wb.addEventListener("click", () => { setFilter("alone"); $("evidence").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); });
+  const onResize = () => { resize(); resizeCards(); };
+  window.addEventListener("resize", onResize);
+  // A scrollbar that appears after the first draw narrows the courts: redraw.
   if (window.ResizeObserver) new ResizeObserver(() => {
-    if (canvas.clientWidth !== cssW) resize();
-  }).observe(canvas);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!playing) draw(); });
+    if (main.canvas.clientWidth !== main.cssW || cards.some((c) => c.canvas.clientWidth !== c.S.cssW)) onResize();
+  }).observe(main.canvas);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!playing) draw(); cards.forEach(drawCard); });
 
   FILTERS.forEach(([name]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.f = name;
-    if (name === "alone") b.className = "watch";
     b.addEventListener("click", () => setFilter(name)); $("filters").appendChild(b);
   });
   document.querySelectorAll("#rounds button").forEach((b) => b.addEventListener("click", () => setRound(Number(b.dataset.round))));
@@ -535,13 +632,9 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     $("chips").appendChild(c);
   });
 
-  // For a film recorder and for tests: select and seek draw synchronously; state() says what was drawn.
+  // For a film recorder and for tests: select and seek draw synchronously; state() and cards() say what was drawn.
   window.viewer = {
-    select(id) {
-      const k = data.findIndex((d) => d.id === id); if (k < 0) return false;
-      play(false); round = data[k].round; if (!inFilter(data[k])) filter = "all";
-      cur = k; f = 0; buildTrack(); renderUI(); draw(); return true;
-    },
+    select,
     seek(frame) { play(false); f = Math.max(0, Math.min(drive().n_frames - 1, frame)); draw(); },
     play(on) { play(!!on); },
     ids() { return data.map((d) => d.id); },
@@ -550,12 +643,18 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     state() {
       const d = drive();
       return { id: d.id, frame: Math.round(f), frames: d.n_frames, round, filter, playing, measure: drawn.measure,
-        tags: drawn.tags, dots: drawn.dots, overlaps: drawn.tags.filter((t) => drawn.dots.some((o) => hit(t, o))).length };
+        tags: drawn.tags, dots: drawn.dots, overlaps: drawn.overlaps, cssH: main.cssH, cssW: main.cssW };
     },
+    cards() {
+      return cards.map((c) => ({ id: c.id, frame: c.f, frames: c.d.n_frames, ticks: c.ticks, visible: c.visible,
+        measure: c.drawn.measure, overlaps: c.drawn.overlaps, tags: c.drawn.tags.length, cssW: c.S.cssW,
+        backing: c.canvas.width / (window.devicePixelRatio || 1) }));
+    },
+    cardSeek(id, frame) { const c = cards.find((x) => x.id === id); c.f = Math.max(0, Math.min(c.d.n_frames - 1, frame)); drawCard(c); },
   };
 
   if (/[?&]film=1\b/.test(location.search)) document.documentElement.classList.add("film"), film = true;
-  resize(); buildTrack(); renderUI(); play(!reduced);
+  resizeStage(main); resizeCards(); buildTrack(); renderUI(); draw(); play(!reduced);
 })();
 </script>
 </body>
