@@ -4,14 +4,15 @@
   "helper": "page player index 5-9 of the defender who helps (helper_no = index-4), or none",
   "type": "the help: corta, last or otra (null when nobody helps)",
   "second": "page player index 5-9 of the defender who covers the man the helper left (second_no = index-4), or none",
-  "back": "the helper goes back to his man"
+  "back": "the helper goes back to his man",
+  "corrected_after_the_score": "M05: helper 8 (no. 4) as saved at 12:22 UTC and as scored; changed to 9 (no. 5) on 2026-12-16 at the coach's word after seeing the drive again (he had tapped the wrong defender). Type, second help and going back unchanged. See label_coach4_review.json; the scored file is in git at 74f7c03."
  },
  "labels": {
   "M01": {"helper": "none", "helper_no": null, "type": null, "second": null, "second_no": null, "back": null, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:20:14.463Z"},
   "M02": {"helper": "none", "helper_no": null, "type": null, "second": null, "second_no": null, "back": null, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:20:26.276Z"},
   "M03": {"helper": 9, "helper_no": 5, "type": "corta", "second": 7, "second_no": 3, "back": false, "doubtful": false, "note": "jugada rara, el 5 sale a parar penetración pero luego parece quedarse descolgado", "updated_at": "2026-12-16T12:21:30.145Z"},
   "M04": {"helper": 7, "helper_no": 3, "type": "corta", "second": "none", "second_no": null, "back": true, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:21:55.834Z"},
-  "M05": {"helper": 8, "helper_no": 4, "type": "corta", "second": "none", "second_no": null, "back": true, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:22:05.254Z"},
+  "M05": {"helper": 9, "helper_no": 5, "type": "corta", "second": "none", "second_no": null, "back": true, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:22:05.254Z"},
   "M06": {"helper": "none", "helper_no": null, "type": null, "second": null, "second_no": null, "back": null, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:22:21.253Z"},
   "M07": {"helper": 7, "helper_no": 3, "type": "last", "second": "none", "second_no": null, "back": false, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:25:09.899Z"},
   "M08": {"helper": "none", "helper_no": null, "type": null, "second": null, "second_no": null, "back": null, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:23:11.007Z"},

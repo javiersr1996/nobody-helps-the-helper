@@ -1,14 +1,26 @@
 {
  "meta": {
-  "what": "The coach's second look at round-4 labels, AFTER the one score (2026-12-16). Nothing here is scored: reports/label_coach4.json and label_round4_scores.csv stay as they were. Each entry: what he labelled, what he would say now, in his words, and whether the scores would move (informative).",
+  "what": "The coach's second look at round-4 labels, AFTER the one score (2026-12-16). \"reviews\": doubts recorded only, the label stays as scored. \"corrected\": labels he asked to change after the score; label_coach4.json carries the correction and says so in its meta, and the scored version is in git at 74f7c03.",
   "seen_in": "the public viewer, which shows the roles and the measure he did not see when labelling"
  },
- "reviews": {
+ "reviews": {},
+ "corrected": {
   "M05": {
-   "labelled": {"helper_no": 4, "type": "corta", "second": "none", "back": true},
-   "now": {"helper_no": 5, "type": "corta", "second": "none", "back": true},
+   "labelled": {
+    "helper_no": 4,
+    "type": "corta",
+    "second": "none",
+    "back": true
+   },
+   "now": {
+    "helper_no": 5,
+    "type": "corta",
+    "second": "none",
+    "back": true
+   },
    "his_words": "es claramente el defensor 5 el que hace una ayuda corta de salir y volver con su hombre, el defensor 4 más bien rota de posición",
-   "scores_would_move": "no: the primary, the helper going back and the four position measures give the same counts and p with helper 5 (checked 2026-12-16)"
+   "scores_would_move": "no: the primary, the helper going back and the four position measures give the same counts and p with helper 5 (checked 2026-12-16)",
+   "applied": "2026-12-16, at his word: \"cambia esa etiqueta porque me equivoqué en el defensor y es muy buena ayuda corta\""
   }
  }
 }
