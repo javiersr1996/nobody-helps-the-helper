@@ -6,8 +6,12 @@ note is dropped) and label_sample3_key.json (the driver's own defender, the man 
 the drives `label_round4.helped_rows` scores (he names a helper who is not the driver's own defender),
 from label_sample4.json, label_coach4.json and label_sample4_key.json. One self-contained HTML file; the
 header counts are computed from the labels and must equal the two score CSVs, or the build fails.
-The page opens on the four drives of reports/showcase.json (the coach's clearest examples), each checked
+The page opens on the drives of reports/showcase.json (the coach's clearest examples), each checked
 against its case.
+The main viewer plays the whole chance (reports/viewer_clips.json, from scripts/viewer_clips.py): the
+provider's events are marked on the timeline and the part the coach labelled on is shaded; the measure is
+drawn where that part ends. Where reports/help_chains.json has the coach's second look at a drive, every
+help he sees there is drawn, numbered in order (his words and notes are never printed).
 The look is the entry's video's: one dark theme, Chakra Petch and Roboto, green and orange.
 `?film=1` (or `window.viewer.film(true)`) lays the court out large; `window.viewer.state()` says what was drawn.
 Run: uv run python scripts/second_help_page.py
@@ -33,27 +37,63 @@ def _load(name: str) -> dict:
     return json.loads((REPORTS / name).read_text(encoding="utf-8"))
 
 
-def merge() -> list[dict]:
-    """One dict per drive, round 3 then round 4: the page fields, the coach's label, the helper, the man
-    left and the driver's own defender. No note, no source ids."""
-    sample, coach, key = _load("label_sample3.json"), _load("label_coach3.json"), _load("label_sample3_key.json")
-    keyed = {k["id"]: k for k in key["drives"]}
+CHAIN_TYPES = ("corta", "last", "otra")
+
+
+def man_of(matchup_start: list, helper: int, handler: int) -> int | None:
+    """The first attacker (never the handler) the provider's matchup gives `helper` at the drive's start."""
+    mine = [a for a, dfn in enumerate(matchup_start) if dfn == helper and a != handler]
+    return mine[0] if mine else None
+
+
+def chain_helps(did: str, entry: dict, matchup_start: list, handler: int) -> list[dict]:
+    """The helps of one reports/help_chains.json entry, by page index; the build stops on a bad number."""
     out = []
-    for d in sample["drives"]:
-        lab, k = coach["labels"][d["id"]], keyed[d["id"]]
-        row = {a: b for a, b in d.items() if a not in ("note", "drive_id", "game")}
-        row.update({f: lab[f] for f in LABEL_FIELDS})
-        row["man_left_index"] = k["man_left_index"]
-        row["handler_def_index"] = k["handler_def_index"]
-        row["round"] = 3
-        out.append(row)
-    sample, coach, key = _load("label_sample4.json"), _load("label_coach4.json"), _load("label_sample4_key.json")
-    page = {d["id"]: d for d in sample["drives"]}
+    for h in entry["helps"]:
+        nos = [h["helper_no"]] + ([] if h["covered_by_no"] is None else [h["covered_by_no"]])
+        if any(not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 5 for n in nos):
+            raise SystemExit(f"help_chains: {did} names a defender outside 1-5: {nos}")
+        if h["covered_by_no"] == h["helper_no"] or h["type"] not in CHAIN_TYPES:
+            raise SystemExit(f"help_chains: {did} has a help that covers itself or an unknown type")
+        helper = 4 + h["helper_no"]
+        out.append({"h": helper, "type": h["type"],
+                    "cover": None if h["covered_by_no"] is None else 4 + h["covered_by_no"],
+                    "left": man_of(matchup_start, helper, handler),
+                    "late": bool(h.get("late")), "sw": bool(h.get("switch"))})
+    return out
+
+
+def merge() -> list[dict]:
+    """One dict per drive, round 3 then round 4: the long clip (viewer_clips.json), the coach's label, the
+    helper, the man left, the driver's own defender and `helps`, every help to draw. No note, no source ids."""
+    clips = {c["id"]: c for c in _load("viewer_clips.json")["clips"]}
+    chains = _load("help_chains.json")["drives"]
+    scored = []
+    coach, key = _load("label_coach3.json"), _load("label_sample3_key.json")
+    page3 = {d["id"]: d for d in _load("label_sample3.json")["drives"]}
+    for k in key["drives"]:
+        scored.append((3, k["id"], coach["labels"][k["id"]], page3[k["id"]]["helper_index"],
+                       k["man_left_index"], k["handler_def_index"]))
+    coach, key = _load("label_coach4.json"), _load("label_sample4_key.json")
     for r in helped_rows(key, coach["labels"]):
-        lab = coach["labels"][r["id"]]
-        row = {a: b for a, b in page[r["id"]].items() if a not in ("note", "drive_id", "game")}
+        scored.append((4, r["id"], coach["labels"][r["id"]], r["helper"], r["left"], r["hdef"]))
+    if set(chains) - {i for _, i, *_ in scored}:
+        raise SystemExit(f"help_chains: not drives of the page: {sorted(set(chains) - {i for _, i, *_ in scored})}")
+    out = []
+    for rnd, did, lab, helper, left, hdef in scored:
+        c = clips[did]
+        handler = next(p["index"] for p in c["players"] if p["handler"])
+        if man_of(c["matchup_start"], helper, handler) != left:
+            raise SystemExit(f"{did}: the clip's matchup gives another man left than the key's")
+        row = {a: c[a] for a in ("id", "fps", "n_frames", "drive_start_index", "players", "ball_xy",
+                                 "players_xy", "detected", "events")}
+        row["win"] = c["label_window"]
         row.update({f: lab[f] for f in LABEL_FIELDS})
-        row.update(helper_index=r["helper"], man_left_index=r["left"], handler_def_index=r["hdef"], round=4)
+        row.update(helper_index=helper, man_left_index=left, handler_def_index=hdef, round=rnd,
+                   chain=did in chains)
+        row["helps"] = (chain_helps(did, chains[did], c["matchup_start"], handler) if did in chains else
+                        [{"h": helper, "type": lab["type"], "left": left, "late": False, "sw": False,
+                          "cover": None if lab["second"] == "none" else lab["second"]}])
         out.append(row)
     return out
 
@@ -86,11 +126,12 @@ CASES = {
     "last_third": lambda d: d["type"] == "last" and d["second"] not in ("none", d["handler_def_index"]),
     "short_back": lambda d: d["type"] == "corta" and d["back"] and d["second"] == "none",
     "last_nobody": lambda d: d["type"] == "last" and d["second"] == "none" and not d["back"],
+    "two_helps": lambda d: len(d["helps"]) > 1,  # optional: a fifth card, a drive of help_chains.json
 }
 
 
 def showcase(drives: list[dict]) -> tuple[list[dict], str]:
-    """The four drives of reports/showcase.json (id, title, case) and the line said above them; the build
+    """The drives of reports/showcase.json (id, title, case) and the line said above them; the build
     stops if one is not in the page or its label is not its case's."""
     doc = _load("showcase.json")
     by_id = {d["id"]: d for d in drives}
@@ -99,8 +140,9 @@ def showcase(drives: list[dict]) -> tuple[list[dict], str]:
             raise SystemExit(f"showcase: {c['id']} is not a drive of the page")
         if not CASES[c["case"]](by_id[c["id"]]):
             raise SystemExit(f"showcase: the coach's label of {c['id']} is not a {c['case']}")
-    if sorted(c["case"] for c in doc["drives"]) != sorted(CASES):
-        raise SystemExit("showcase: one drive for each of the four cases")
+    got = sorted(c["case"] for c in doc["drives"])
+    if got not in (sorted(set(CASES) - {"two_helps"}), sorted(CASES)):
+        raise SystemExit("showcase: one drive for each of the four cases, and at most one of two_helps")
     return doc["drives"], doc["meta"]["say"]
 
 
@@ -203,8 +245,19 @@ button[aria-pressed="true"] { border-color: var(--green); color: var(--green); b
 .speed button { min-width: 60px; font-weight: 400; }
 input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; margin: 0; }
 .track { position: relative; height: 24px; }
-.mark { position: absolute; top: 0; transform: translateX(-50%); font: 400 14px var(--display); color: var(--muted); white-space: nowrap; }
-.mark::before { content: ""; display: block; width: 2px; height: 6px; margin: 0 auto 1px; background: var(--axes); }
+.track { margin-top: 2px; }
+.winbar { position: absolute; top: 0; height: 8px; background: rgba(50,254,107,.28); border-inline: 2px solid var(--green); border-radius: 2px; }
+.winlab { position: absolute; top: 9px; font: 400 14px var(--display); color: var(--green); white-space: nowrap; }
+.ev { position: absolute; top: -2px; width: 3px; height: 12px; margin-left: -1px; background: var(--muted); border-radius: 1px; }
+.ev.shot, .ev.end { background: var(--fg); } .ev.drive { background: var(--orange); }
+.now { font: 400 16px/1.35 var(--sans); color: var(--fg); min-height: 2.7em; }
+.events { border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); }
+.events summary { font: 700 16px var(--display); padding: 12px 16px; cursor: pointer; min-height: 44px; }
+.events ol { list-style: none; margin: 0; padding: 0 10px 10px; display: grid; gap: 6px; }
+.events button { width: 100%; text-align: left; font: 400 15px/1.3 var(--sans); height: auto; padding: 8px 10px; }
+.events button b { font-family: var(--display); color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
+.chain { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font: 700 clamp(17px, 2vw, 20px)/1.25 var(--display); }
+.scored { color: var(--muted); font-size: 15px; }
 .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px; display: grid; gap: 8px; }
 .drive-id { font: 700 15px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--green); }
 .drive-id::after { content: " · the coach\27s label"; }
@@ -218,7 +271,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
 .how p { color: var(--muted); font-size: 16px; }
 /* Film mode: the court as tall as the window, the label beside it in large type, nothing else. */
 :root.film main { max-width: none; padding-block: 24px; }
-:root.film header, :root.film .show, :root.film .finding, :root.film #evidence > .eyebrow, :root.film h2.sec, :root.film .key, :root.film .ctl, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how { display: none; }
+:root.film header, :root.film .show, :root.film .finding, :root.film #evidence > .eyebrow, :root.film h2.sec, :root.film .key, :root.film .ctl, :root.film .now, :root.film .events, :root.film .scored, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how { display: none; }
 :root.film .layout { grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; }
 :root.film canvas#court { width: calc((100vh - 48px) / 1.055); max-width: 62vw; }
 :root.film .card { padding: 30px 34px; gap: 16px; border: 0; background: none; }
@@ -260,8 +313,9 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     <div class="layout">
       <div class="stage">
         <canvas id="court" role="img" aria-label="Top view of the drive: the basket at the top, defenders as light discs numbered 1 to 5, attackers as rings"></canvas>
-        <p class="key"><b>Light disc with a number:</b> defender. <b>Ring:</b> attacker. <b class="o">Orange:</b> the helper. <b class="g">Green:</b> the man he left, and whoever takes him. <b>White dot:</b> ball. Faded, or with a dashed outline: a position the provider estimated.</p>
+        <p class="key"><b>Light disc with a number:</b> defender. <b>Ring:</b> attacker. <b class="o">Orange:</b> the helper. <b class="g">Green:</b> the man he left, and whoever takes him. <b>White dot:</b> ball. Faded, or with a dashed outline: a position the provider estimated. A number on a tag: the order of the helps, where the coach saw more than one.</p>
         <div class="phase" id="phase" aria-live="off"></div>
+        <p class="now" id="now"></p>
         <div class="ctl">
           <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Moment of the drive">
           <div class="track" id="track"></div>
@@ -274,6 +328,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
             <button type="button" data-speed="1">1x</button>
           </div>
           <button id="measureBtn" type="button" aria-pressed="true">Measure</button>
+          <button id="wholeBtn" type="button" aria-pressed="false">Whole possession</button>
         </div>
       </div>
 
@@ -281,6 +336,8 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
         <section class="card" aria-labelledby="driveId">
           <h2 class="drive-id" id="driveId"></h2>
           <p class="verdict" id="verdict"></p>
+          <ol class="chain" id="chain" hidden></ol>
+          <p class="scored" id="scored" hidden></p>
           <p class="measure" id="measure"></p>
         </section>
         <div class="filters" id="rounds" role="group" aria-label="Round of labels">
@@ -294,9 +351,11 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
           <span class="phase" id="pos"></span>
         </div>
         <div class="chips" id="chips" role="group" aria-label="Go to a drive"></div>
+        <details class="events"><summary id="evSum">Events of this possession</summary><ol id="evList"></ol></details>
         <section class="card how">
           <h2>How to read it</h2>
-          <p>Positions come from SkillCorner's open tracking, 25 frames per second. The clip runs from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
+          <p>Positions and events come from SkillCorner's open tracking, 25 frames per second. The clip is the whole chance, from the ball reaching the frontcourt to the chance's end, with the provider's events on the timeline: screens with its own coverage words, passes, shots, fouls, rebounds. The green stretch is the part the coach labelled on: from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
+          <p>Where the tags are numbered, the coach looked again after the scores and saw more than one help, or a help his one-help label could not hold; the card lists them in order and keeps the label that was scored.</p>
           <p>The labels are one coach's, made on a page that shows positions only, with his expectation in git before he labelled: the helper, the type of help, who takes the man the helper left (or nobody), and whether the helper goes back. "Never seen" are 60 drives drawn at random; the page shows those where he named a helper other than the driver's own defender. The four examples on top are his choice; every count comes from all the labelled drives.</p>
         </section>
       </div>
@@ -314,14 +373,15 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     faint: "#7D8C83", green: "#32FE6B", orange: "#FF8A3D", white: "#FFFFFF" };
   const DISPLAY = '"Chakra Petch", "Segoe UI", system-ui, sans-serif';
   const TYPE_NAME = { corta: "Short help", last: "Last man's help", otra: "Other help" };
-  const FILTERS = [["all", "All", () => true],
+  const KIND = { corta: "short", last: "last man", otra: "other" };
+  const FILTERS = [["all", "All", () => true], ["chain", "More than one help", (d) => d.helps.length > 1],
     ["alone", "The drives to watch", (d) => d.type === "last" && d.second === "none"],
     ["last", "Last man's help", (d) => d.type === "last"],
     ["corta", "Short help", (d) => d.type === "corta"], ["otra", "Other", (d) => d.type === "otra"]];
   const data = JSON.parse($("payload").textContent), cases = JSON.parse($("showcase").textContent);
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let round = 4, filter = "all", cur = data.findIndex((d) => d.round === 4), f = 0, playing = false, speed = 0.5;
-  let film = false, measureOn = true, drawn = { tags: [], dots: [], measure: false };
+  let film = false, measureOn = true, whole = false, drawn = { tags: [], dots: [], measure: false };
 
   const fmt = (t) => t.toFixed(1);
   const drive = () => data[cur];
@@ -349,18 +409,31 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     return out;
   }
 
-  // The role of a player in this drive: its colour and the word next to it.
-  function role(d, k) {
-    if (k === d.helper_index) return [C.orange, "helper"];
-    if (d.second !== "none" && k === d.second) return [C.green, "takes him"];
-    if (k === d.man_left_index) return [C.green, "man left"];
-    if (d.players[k].handler) return [C.white, "driver"];
-    return null;
+  // The role of a player in this drive: its colour and the words next to it. One help: "helper", "takes
+  // him", "man left". Where the coach looked again (d.chain), every help is numbered in order.
+  function roleOf(d, k) {
+    const words = []; let colour = null;
+    const nums = (test) => d.helps.map((h, i) => (test(h) ? i + 1 : 0)).filter(Boolean);
+    Object.keys(KIND).forEach((type) => {
+      const n = nums((h) => h.h === k && h.type === type);
+      if (n.length) { words.push(d.chain ? `help ${n.join(" + ")} \u00b7 ${KIND[type]}` : "helper"); colour = C.orange; }
+    });
+    d.helps.forEach((h, i) => {
+      if (h.cover !== k) return;
+      words.push((d.chain ? `takes ${i + 1}'s man` : "takes him") + (h.late ? " \u00b7 late" : "") + (h.sw ? " \u00b7 switch" : ""));
+      colour = colour || C.green;
+    });
+    const left = nums((h) => h.left === k);
+    if (left.length) { words.push(d.chain ? `${left.join(" + ")}'s man` : "man left"); colour = colour || C.green; }
+    if (!words.length) return d.players[k].handler ? [C.white, ["driver"]] : null;
+    return [colour, words];  // one tag a word, each placed on its own
   }
-  // Where the clip ends: the helper's distance to the man left and the nearest other defender's (ft).
+  data.forEach((d) => { d.roles = d.players.map((p, k) => roleOf(d, k)); });
+  const role = (d, k) => d.roles[k];
+  // Where the labelled part ends: the helper's distance to the man left and the nearest other defender's (ft).
   function measureOf(d) {
     if (d.man_left_index === null || d.man_left_index === undefined) return null;
-    const p = d.players_xy[d.n_frames - 1], left = p[d.man_left_index];
+    const p = d.players_xy[d.win[1]], left = p[d.man_left_index];
     let other = -1;
     for (let k = 5; k < 10; k++) if (k !== d.helper_index && (other < 0 || dist(p[k], left) < dist(p[other], left))) other = k;
     return { helper: dist(p[d.helper_index], left), other: dist(p[other], left), k: other };
@@ -406,7 +479,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     }
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
     const tags = [], dots = [], m = measureOf(d), out = { measure: false };
-    if (m && opt.measure && fr === d.n_frames - 1) {
+    if (m && opt.measure && fr === d.win[1]) {
       const L = pos(fr, d.man_left_index), LX = sx(L[1]), LY = sy(L[0]);
       [[d.helper_index, C.orange, m.helper, [7, 6]], [m.k, C.green, m.other, []]].forEach(([k, colour, ft, dash]) => {
         const P = pos(fr, k), PX = sx(P[1]), PY = sy(P[0]);
@@ -440,7 +513,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       }
       ctx.globalAlpha = 1;
       dots.push({ x: X - box, y: Y - box, w: 2 * box, h: 2 * box });
-      if (ro) roleTags.push({ X, Y, r: box, text: ro[1], colour: ro[0] });
+      if (ro) ro[1].forEach((text) => roleTags.push({ X, Y, r: box, text, colour: ro[0] }));
     }
     const b = d.ball_xy[fr];
     if (b) { ctx.fillStyle = C.white; ctx.strokeStyle = C.bg; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -455,13 +528,14 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       for (const mm of [8, 30, 54, 80, 110, 145, 185, 230, 280]) {
         const R = t.r + mm;
         cands.push([t.X + R, t.Y - h / 2], [t.X - R - w, t.Y - h / 2], [t.X - w / 2, t.Y - R - h], [t.X - w / 2, t.Y + R],
-          [t.X + R, t.Y - h - 4], [t.X - R - w, t.Y - h - 4], [t.X + R, t.Y + 4], [t.X - R - w, t.Y + 4]);
+          [t.X + R, t.Y - h - 4], [t.X - R - w, t.Y - h - 4], [t.X + R, t.Y + 4], [t.X - R - w, t.Y + 4],
+          [t.X, t.Y - R - h], [t.X - w, t.Y - R - h], [t.X, t.Y + R], [t.X - w, t.Y + R]);
       }
       let best = null, far = false;
       for (let c = 0; c < cands.length; c++) {
         const [x, y] = cands[c], q = { x, y, w, h };
         if (x < 2 || y < 2 || x + w > cssW - 2 || y + h > cssH - 2) continue;
-        if (!placed.some((p) => hit(p, q))) { best = q; far = c >= 8; break; }
+        if (!placed.some((p) => hit(p, q))) { best = q; far = c >= 12; break; }
       }
       if (!best) best = { x: Math.max(2, Math.min(cssW - w - 2, cands[0][0])), y: Math.max(2, Math.min(cssH - h - 2, cands[0][1])), w, h };
       placed.push(best); out.tags.push(best);
@@ -483,35 +557,65 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       (d.doubtful ? " (the coach marked it doubtful)" : "");
   }
 
-  // ---- the main viewer
+  // One help of a second look, in words.
+  function helpLine(h) {
+    const cover = h.cover === null ? "nobody takes his man"
+      : `no. ${h.cover - 4} takes his man` + (h.late ? ", late" : "") + (h.sw ? ", a switch" : "");
+    return `${TYPE_NAME[h.type]} by no. ${h.h - 4} \u00b7 ${cover}`;
+  }
+
+  // ---- the main viewer: the whole chance, playing by default around the part the coach labelled on
   const main = stage($("court"), 0.8);
+  const lo = () => (whole ? 0 : Math.max(0, drive().win[0] - drive().fps));
+  const hi = () => (whole ? drive().n_frames - 1 : drive().win[1]);
   function resize() { resizeStage(main); draw(); }
+  function eventAt(d, fr) {  // the provider's last event, for two seconds after it
+    let e = null;
+    d.events.forEach((x) => { if (x.frame <= fr && fr - x.frame <= 2 * d.fps) e = x; });
+    return e;
+  }
   function draw() {
     const d = drive(), fr = Math.min(d.n_frames - 1, Math.max(0, Math.round(f)));
     drawn = render(main, d, fr, { measure: measureOn, big: film });
     const t = (fr - d.drive_start_index) / d.fps;
-    let ph = t < 0 ? "before the drive" : "drive";
-    if (d.pass_index !== null && fr >= d.pass_index) ph = "after the pass";
-    if (d.shot_index !== null && fr >= d.shot_index) ph = "shot";
-    $("phase").textContent = `${t < 0 ? "-" : ""}${fmt(Math.abs(t))} s · ${ph}`;
+    const ph = fr < d.win[0] ? "before the labelled part" : fr > d.win[1] ? "after the labelled part" : t < 0 ? "before the drive" : "the drive";
+    $("phase").textContent = `${t < 0 ? "-" : ""}${fmt(Math.abs(t))} s \u00b7 ${ph}`;
+    const e = eventAt(d, fr);
+    drawn.event = e ? e.text : "";
+    $("now").textContent = drawn.event;
     $("scrub").value = String(fr);
   }
   function buildTrack() {
-    const d = drive(), n = d.n_frames - 1, tr = $("track");
+    const d = drive(), n = d.n_frames - 1, tr = $("track"), pc = (fr) => (100 * fr / n) + "%";
     tr.textContent = "";
-    const add = (fr, txt) => { if (fr === null || fr === undefined) return; const m = document.createElement("span");
-      m.className = "mark"; m.style.left = (100 * fr / n) + "%"; m.textContent = txt; tr.appendChild(m); };
-    add(d.drive_start_index, "start"); add(d.pass_index, "pass"); add(d.shot_index, "shot");
+    const bar = document.createElement("span"); bar.className = "winbar";
+    bar.style.left = pc(d.win[0]); bar.style.width = pc(d.win[1] - d.win[0]); tr.appendChild(bar);
+    const lab = document.createElement("span"); lab.className = "winlab"; lab.textContent = "labelled on this part";
+    if (d.win[0] / n > 0.5) { lab.style.right = (100 - 100 * d.win[1] / n) + "%"; } else lab.style.left = pc(d.win[0]);
+    tr.appendChild(lab);
+    const list = $("evList"); list.textContent = "";
+    d.events.forEach((e) => {
+      const m = document.createElement("span"); m.className = "ev " + e.kind; m.style.left = pc(e.frame); m.title = e.text; tr.appendChild(m);
+      const li = document.createElement("li"), b = document.createElement("button"), tm = document.createElement("b");
+      const t = (e.frame - d.drive_start_index) / d.fps;
+      tm.textContent = `${t < 0 ? "-" : ""}${fmt(Math.abs(t))} s`; b.type = "button"; b.append(tm, e.text);
+      b.addEventListener("click", () => { play(false); f = e.frame; draw(); });
+      li.appendChild(b); list.appendChild(li);
+    });
+    $("evSum").textContent = `Events of this possession (${d.events.length})`;
     $("scrub").max = String(n);
   }
   function renderUI() {
     const d = drive(), list = shown(), at = list.indexOf(cur), m = measureOf(d);
     $("driveId").textContent = "Drive " + d.id;
-    $("verdict").textContent = verdict(d);
+    $("verdict").textContent = d.chain ? (d.helps.length > 1 ? `On a second look, ${d.helps.length} helps in this drive` : "On a second look, the coach sees") : verdict(d);
+    const ol = $("chain"); ol.textContent = ""; ol.hidden = !d.chain;
+    if (d.chain) d.helps.forEach((h) => { const li = document.createElement("li"); li.textContent = helpLine(h); ol.appendChild(li); });
+    $("scored").hidden = !d.chain; $("scored").textContent = d.chain ? "The label that was scored: " + verdict(d) : "";
     const me = $("measure"); me.textContent = "";
     if (m) {
       const b = (t) => { const e = document.createElement("b"); e.textContent = t; return e; };
-      me.append("Where the clip ends, the helper is ", b(fmt(m.helper) + " ft"), " from his man; the nearest other defender, ", b(fmt(m.other) + " ft"), ".");
+      me.append("Where the labelled part ends, the helper is ", b(fmt(m.helper) + " ft"), " from his man; the nearest other defender, ", b(fmt(m.other) + " ft"), ".");
     }
     $("pos").textContent = `${at + 1} of ${list.length}`;
     $("prev").disabled = at <= 0; $("next").disabled = at < 0 || at === list.length - 1;
@@ -527,24 +631,30 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     });
     document.querySelectorAll("#rounds button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.round) === round)));
     $("measureBtn").setAttribute("aria-pressed", String(measureOn));
+    $("wholeBtn").setAttribute("aria-pressed", String(whole));
   }
-  function goto(k) { cur = Math.max(0, Math.min(data.length - 1, k)); f = 0; buildTrack(); renderUI(); draw(); play(!reduced); }
+  function goto(k) { cur = Math.max(0, Math.min(data.length - 1, k)); f = lo(); buildTrack(); renderUI(); draw(); play(!reduced); }
   function setFilter(name) {
     filter = name;
-    if (!inFilter(drive())) { cur = shown()[0]; f = 0; buildTrack(); draw(); play(!reduced); }
+    if (!inFilter(drive())) {
+      const list = shown();
+      if (!list.length) { filter = "all"; renderUI(); return; }
+      cur = list[0]; f = lo(); buildTrack(); draw(); play(!reduced);
+    }
     renderUI();
   }
+  function setWhole(on) { whole = !!on; renderUI(); if (playing) { f = lo(); } draw(); }
   function setRound(n) { round = n; filter = "all"; setFilter("all"); }
   function setFilm(on) { film = !!on; document.documentElement.classList.toggle("film", film); resize(); }
   function setMeasure(on) { measureOn = !!on; renderUI(); draw(); }
   function select(id) {
     const k = data.findIndex((d) => d.id === id); if (k < 0) return false;
     play(false); round = data[k].round; if (!inFilter(data[k])) filter = "all";
-    cur = k; f = 0; buildTrack(); renderUI(); draw(); return true;
+    cur = k; f = lo(); buildTrack(); renderUI(); draw(); return true;
   }
   function play(on) {
     playing = on;
-    if (on && f >= drive().n_frames - 1) f = 0;
+    if (on && (f >= hi() || f < lo())) f = lo();
     $("play").textContent = playing ? "Pause" : "Play";
     kick();
   }
@@ -556,17 +666,19 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     const el = document.createElement("button"); el.type = "button"; el.className = "case"; el.dataset.id = c.id;
     const title = document.createElement("span"); title.className = "title"; title.textContent = c.title;
     const canvas = document.createElement("canvas"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "The drive, from above");
-    const line = document.createElement("span"); line.className = "line"; line.textContent = `Drive ${c.id} · the coach's label: ${verdict(d)}`;
+    const line = document.createElement("span"); line.className = "line";
+    line.textContent = d.chain ? `Drive ${c.id} \u00b7 the coach, on a second look: ${d.helps.map((h, i) => `${i + 1}. ${helpLine(h)}`).join("; ")}`
+      : `Drive ${c.id} \u00b7 the coach's label: ${verdict(d)}`;
     el.append(title, canvas, line); $("cases").appendChild(el);
     el.addEventListener("click", () => { select(c.id); $("evidence").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); play(!reduced); });
-    return { id: c.id, d, el, S: null, canvas, f: reduced ? d.n_frames - 1 : 0, hold: 0, visible: false, ticks: 0, drawn: null };
+    return { id: c.id, d, el, S: null, canvas, f: reduced ? d.win[1] : d.win[0], hold: 0, visible: false, ticks: 0, drawn: null };
   });
   // every card shows the same stretch of court: as deep as the four that matter ever stand in the four
   // clips plus two steps, and never past 37 ft from the baseline; whoever is beyond is out of the picture
   let deep = -22;
-  cards.forEach((c) => c.d.players_xy.forEach((fr) => fr.forEach((p, k) => { if (role(c.d, k) && p[0] > deep) deep = p[0]; })));
+  cards.forEach((c) => c.d.players_xy.slice(c.d.win[0], c.d.win[1] + 1).forEach((fr) => fr.forEach((p, k) => { if (role(c.d, k) && p[0] > deep) deep = p[0]; })));
   cards.forEach((c) => { c.S = stage(c.canvas, Math.min(-9, deep + 5)); });
-  function drawCard(c) { c.drawn = render(c.S, c.d, Math.min(c.d.n_frames - 1, Math.round(c.f)), { measure: true, big: false }); }
+  function drawCard(c) { c.drawn = render(c.S, c.d, Math.min(c.d.win[1], Math.max(c.d.win[0], Math.round(c.f))), { measure: true, big: false }); }
   function resizeCards() { cards.forEach((c) => { resizeStage(c.S); drawCard(c); }); }
   if (window.IntersectionObserver) {
     const io = new IntersectionObserver((es) => {
@@ -583,13 +695,13 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (playing) {
       f += dt * drive().fps * speed;
-      if (f >= drive().n_frames - 1) { f = drive().n_frames - 1; playing = false; $("play").textContent = "Play"; }
+      if (f >= hi()) { f = hi(); playing = false; $("play").textContent = "Play"; }
       draw();
     }
     if (!reduced) cards.forEach((c) => {
       if (!c.visible) return;
-      const end = c.d.n_frames - 1;
-      if (c.f >= end) { c.hold += dt; if (c.hold >= HOLD) { c.f = 0; c.hold = 0; } }
+      const end = c.d.win[1];
+      if (c.f >= end) { c.hold += dt; if (c.hold >= HOLD) { c.f = c.d.win[0]; c.hold = 0; } }
       else c.f = Math.min(end, c.f + dt * c.d.fps * 0.5);
       c.ticks++; drawCard(c);
     });
@@ -601,13 +713,14 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   $("scrub").addEventListener("input", (e) => { play(false); f = Number(e.target.value); draw(); });
   $("play").addEventListener("click", () => play(!playing));
   $("measureBtn").addEventListener("click", () => setMeasure(!measureOn));
+  $("wholeBtn").addEventListener("click", () => setWhole(!whole));
   document.querySelectorAll(".speed button").forEach((bt) => bt.addEventListener("click", () => {
     speed = Number(bt.dataset.speed);
     document.querySelectorAll(".speed button").forEach((o) => o.setAttribute("aria-pressed", String(o === bt)));
   }));
   $("prev").addEventListener("click", () => { const l = shown(), at = l.indexOf(cur); if (at > 0) goto(l[at - 1]); });
   $("next").addEventListener("click", () => { const l = shown(), at = l.indexOf(cur); if (at >= 0 && at < l.length - 1) goto(l[at + 1]); });
-  const alone = (rnd) => data.filter((d) => d.round === rnd && FILTERS[1][2](d)).length;
+  const alone = (rnd) => data.filter((d) => d.round === rnd && FILTERS.find((x) => x[0] === "alone")[2](d)).length;
   const wb = $("watch"), ws = document.createElement("span");
   wb.textContent = `The drives to watch: ${alone(4) + alone(3)}`;
   ws.textContent = `The last man stepped out and nobody took his man: ${alone(4)} on drives never seen, ${alone(3)} on drives seen before.`;
@@ -632,7 +745,9 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     $("chips").appendChild(c);
   });
 
-  // For a film recorder and for tests: select and seek draw synchronously; state() and cards() say what was drawn.
+  // For a film recorder and for tests: select and seek draw synchronously; state() and cards() say what was
+  // drawn. seek() indexes the whole chance; window() is the part the coach labelled on; a card's frames
+  // count from the start of that part.
   window.viewer = {
     select,
     seek(frame) { play(false); f = Math.max(0, Math.min(drive().n_frames - 1, frame)); draw(); },
@@ -643,17 +758,22 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     state() {
       const d = drive();
       return { id: d.id, frame: Math.round(f), frames: d.n_frames, round, filter, playing, measure: drawn.measure,
-        tags: drawn.tags, dots: drawn.dots, overlaps: drawn.overlaps, cssH: main.cssH, cssW: main.cssW };
+        tags: drawn.tags, dots: drawn.dots, overlaps: drawn.overlaps, cssH: main.cssH, cssW: main.cssW,
+        window: d.win.slice(), whole, range: [lo(), hi()], event: drawn.event, events: d.events.length,
+        helps: d.helps.length, chain: d.chain, words: d.roles.filter(Boolean).flatMap((r) => r[1]) };
     },
+    window() { return drive().win.slice(); },
+    whole(on) { setWhole(on); },
     cards() {
-      return cards.map((c) => ({ id: c.id, frame: c.f, frames: c.d.n_frames, ticks: c.ticks, visible: c.visible,
+      return cards.map((c) => ({ id: c.id, frame: c.f - c.d.win[0], frames: c.d.win[1] - c.d.win[0] + 1, ticks: c.ticks, visible: c.visible,
         measure: c.drawn.measure, overlaps: c.drawn.overlaps, tags: c.drawn.tags.length, cssW: c.S.cssW,
         backing: c.canvas.width / (window.devicePixelRatio || 1) }));
     },
-    cardSeek(id, frame) { const c = cards.find((x) => x.id === id); c.f = Math.max(0, Math.min(c.d.n_frames - 1, frame)); drawCard(c); },
+    cardSeek(id, frame) { const c = cards.find((x) => x.id === id); c.f = Math.max(c.d.win[0], Math.min(c.d.win[1], c.d.win[0] + frame)); drawCard(c); },
   };
 
   if (/[?&]film=1\b/.test(location.search)) document.documentElement.classList.add("film"), film = true;
+  f = lo();
   resizeStage(main); resizeCards(); buildTrack(); renderUI(); draw(); play(!reduced);
 })();
 </script>

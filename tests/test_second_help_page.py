@@ -107,3 +107,51 @@ def test_the_showcase_is_the_coachs_four_drives_each_checked_against_its_case(mo
     monkeypatch.setattr(second_help_page, "_load", with_first("M01"))
     with pytest.raises(SystemExit, match="M01 is not a drive of the page"):
         build()
+
+
+def test_every_help_of_a_second_look_is_in_the_page_and_his_words_are_not():
+    text = (ROOT / "reports" / "help_chains.json").read_text(encoding="utf-8")
+    chains = json.loads(text)["drives"]
+    drives = {d["id"]: d for d in merge()}
+    page = build()
+    for did, entry in chains.items():
+        d = drives[did]
+        assert d["chain"] and len(d["helps"]) == len(entry["helps"])
+        for got, want in zip(d["helps"], entry["helps"], strict=True):
+            assert got["h"] == 4 + want["helper_no"] and got["type"] == want["type"]
+            cover = want["covered_by_no"]
+            assert got["cover"] == (None if cover is None else 4 + cover)
+            assert got["left"] is None or 0 <= got["left"] <= 4
+        assert entry["his_words"] not in page and entry["his_words"][:30] not in page
+    several = sorted(i for i, d in drives.items() if len(d["helps"]) > 1)
+    assert several == ["L21", "M21", "M38", "M41"]
+    single = [d for d in drives.values() if not d["chain"]]
+    assert len(single) == 60 and all(len(d["helps"]) == 1 for d in single)
+    assert all(d["helps"][0]["h"] == d["helper_index"] for d in single)
+    assert all(d["helps"][0]["left"] == d["man_left_index"] for d in single)
+    assert "More than one help" in page
+
+
+def test_a_chain_naming_a_defender_outside_1_to_5_stops_the_build(monkeypatch):
+    import pytest
+    import second_help_page
+
+    real = second_help_page._load
+
+    def load(name):
+        doc = real(name)
+        if name == "help_chains.json":
+            doc["drives"]["M41"]["helps"][1]["helper_no"] = 6
+        return doc
+
+    monkeypatch.setattr(second_help_page, "_load", load)
+    with pytest.raises(SystemExit, match="M41 names a defender outside 1-5"):
+        build()
+
+
+def test_the_labelled_window_is_inside_the_long_clip_and_events_are_in_it():
+    for d in merge():
+        a, b = d["win"]
+        assert 0 <= a <= d["drive_start_index"] <= b < d["n_frames"] == len(d["players_xy"])
+        assert all(0 <= e["frame"] < d["n_frames"] and e["text"] for e in d["events"])
+        assert sum(e["kind"] == "drive" for e in d["events"]) == 1
