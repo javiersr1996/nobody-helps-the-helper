@@ -1,0 +1,179 @@
+round,id,helper,type,second,back,pick,off_ball_screen,handoff,pick_coverage,transition,chance_outcome,points,shot,shot_made,shot_outcome,three,foul,turnover
+1,J01,True,,False,False,True,False,False,over / show,False,FGX,0,True,False,False,False,False,False
+1,J02,True,,False,False,True,False,False,over / soft; under / soft,False,FGM,2,True,True,True,False,False,False
+1,J03,False,,False,False,True,False,False,over / show; over / soft,False,FGM,2,True,True,True,False,False,False
+1,J04,False,,False,False,False,False,False,,True,FGM,2,True,True,True,False,False,False
+1,J05,True,,False,False,True,False,False,over / soft,False,FGX3,0,True,False,False,True,False,False
+1,J06,True,,False,False,False,False,False,,True,TO,0,False,False,,False,False,True
+1,J07,True,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+1,J08,True,,False,False,True,False,False,over / show,False,TO,0,False,False,,False,True,True
+1,J09,True,,False,False,False,False,False,,False,TO,0,False,False,,False,False,True
+1,J10,True,,False,False,True,True,False,over / show,False,FGM3,3,True,True,True,True,False,False
+1,J11,True,,False,False,True,False,False,over / soft,False,TO,0,False,False,,False,False,True
+1,J12,False,,False,False,True,False,False,under / show,False,FOU,0,False,False,,False,True,False
+1,J13,False,,False,False,True,True,False,under / show,False,FGX,0,True,False,False,False,False,False
+1,J14,False,,False,False,True,False,False,switch / switch,False,FGX3,0,True,False,False,True,False,False
+1,J15,True,,False,False,False,False,False,,True,FGX,0,True,False,False,False,False,False
+1,J16,False,,False,False,True,False,False,switch / switch,False,FGX3,0,True,False,False,True,False,False
+1,J17,False,,False,False,True,False,False,over / show,False,FGM,2,True,True,True,False,False,False
+1,J18,False,,False,False,True,False,False,under / show,False,FOU,2,True,False,False,False,True,False
+1,J19,True,,False,False,True,True,False,switch / switch,False,FGM,2,True,True,True,False,False,False
+1,J20,False,,False,False,True,False,True,under / show; under / soft,False,TO,0,False,False,,False,False,True
+1,J21,False,,False,False,True,False,False,over / show; under / soft,False,FGM3,3,True,True,True,True,False,False
+1,J22,False,,False,False,True,False,False,over / soft,False,FGM,2,True,True,True,False,False,False
+1,J23,True,,False,False,True,True,False,over / show; over / soft,False,FGM,2,True,True,True,False,False,False
+1,J24,False,,False,False,False,False,False,,False,TO,0,False,False,,False,False,True
+1,J25,False,,False,False,True,False,False,over / show,False,FGX,0,True,False,False,False,False,False
+1,J26,False,,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+1,J27,False,,False,False,False,False,True,,False,TO,0,False,False,,False,False,True
+1,J28,True,,False,False,True,True,False,over / show,False,FGX3,0,True,False,False,True,False,False
+1,J29,False,,False,False,True,False,False,switch / switch,False,FOU,0,False,False,,False,True,False
+1,J30,True,,False,False,False,True,False,,False,FGX,0,True,False,False,False,False,False
+1,J31,False,,False,False,False,True,True,,False,FGM,2,True,True,True,False,False,False
+1,J32,False,,False,False,True,False,False,over / soft,False,FGM,2,True,True,True,False,False,False
+1,J33,True,,False,False,True,False,False,over / soft,False,Out of Bounds,0,False,False,,False,False,False
+1,J34,True,,False,False,False,False,False,,False,FOU,0,False,False,,False,True,False
+1,J35,True,,False,False,False,True,False,,False,FGX3,0,True,False,False,True,False,False
+1,J36,True,,False,False,True,False,False,over / show,False,FGM,2,True,True,True,False,False,False
+1,J37,False,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+1,J38,True,,False,False,True,False,False,under / show,False,FGX3,0,True,False,False,True,False,False
+1,J39,False,,False,False,True,False,False,over / show,False,TO,0,False,False,,False,True,True
+1,J40,False,,False,False,False,False,False,,False,TO,0,False,False,,False,False,True
+2,K01,True,,False,False,True,False,False,over / show,False,FGM,2,True,True,True,False,False,False
+2,K02,True,,False,False,True,False,False,under / soft,False,FGX,0,True,False,False,False,False,False
+2,K03,False,,False,False,True,False,False,over / soft,False,FGM,2,True,True,True,False,False,False
+2,K06,False,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+2,K07,True,,False,False,True,False,False,over / soft,False,FOU,0,False,False,,False,True,False
+2,K08,True,,False,False,False,True,False,,False,FGX,0,True,False,False,False,False,False
+2,K09,False,,False,False,True,False,False,over / soft; under / soft,False,FGM,2,True,True,True,False,False,False
+2,K10,True,,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+2,K11,False,,False,False,True,True,False,over / none,False,FGM3,3,True,True,True,True,False,False
+2,K12,True,,False,False,False,False,False,,False,FOU,1,True,False,False,False,True,False
+2,K15,False,,False,False,False,True,True,,False,FGX,0,True,False,False,False,False,False
+2,K16,False,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+2,K17,False,,False,False,True,False,False,over / show,True,FGX,0,True,False,False,False,False,False
+2,K18,True,,False,False,False,False,True,,False,TO,0,False,False,,False,False,True
+2,K19,True,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+2,K20,False,,False,False,False,True,False,,False,FGX3,0,True,False,False,True,False,False
+2,K21,True,,False,False,True,False,False,switch / switch,False,FGX,0,True,False,False,False,False,False
+2,K22,True,,False,False,False,False,False,,False,FOU,2,True,False,False,False,True,False
+2,K26,False,,False,False,True,True,False,over / soft,False,FGM,2,True,True,True,False,False,False
+2,K27,True,,False,False,True,True,True,over / show,False,FGX,0,True,False,False,False,False,False
+2,K28,False,,False,False,True,False,False,over / soft,False,FGM,2,True,True,True,False,False,False
+2,K29,False,,False,False,False,False,False,,False,TO,0,False,False,,False,False,True
+2,K30,True,,False,False,True,False,False,over / soft,False,FGM3,3,True,True,True,True,False,False
+2,K31,True,,False,False,False,True,False,,False,FOU,2,False,False,,False,True,False
+2,K32,True,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+2,K33,True,,False,False,True,False,False,under / soft,False,TO,0,False,False,,False,False,True
+2,K34,False,,False,False,True,False,False,over / soft,False,TO,0,False,False,,False,False,True
+2,K35,True,,False,False,False,True,True,,False,FGX,0,True,False,False,False,False,False
+2,K36,False,,False,False,True,False,False,over / soft,False,FGM3,3,True,True,True,True,False,False
+2,K37,True,,False,False,True,False,False,over / show,False,FGX,0,True,False,False,False,False,False
+2,K38,True,,False,False,False,False,False,,False,FGM,2,True,True,True,False,False,False
+2,K40,True,,False,False,False,False,False,,False,FGX3,0,True,False,False,True,False,False
+2,K41,True,,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+2,K42,True,,False,False,True,True,False,over / show,False,FGX3,0,True,False,False,True,False,False
+2,K43,True,,False,False,False,False,False,,False,FGM3,3,True,True,True,True,False,False
+2,K44,False,,False,False,True,True,False,under / soft,False,FGX,0,True,False,False,False,False,False
+2,K45,True,,False,False,True,False,True,switch / switch,False,TO,0,False,False,,False,False,True
+2,K48,False,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+2,K49,False,,False,False,False,False,False,,False,FOU,4,True,True,True,False,True,False
+2,K50,False,,False,False,False,False,False,,False,FGM,2,True,True,True,False,False,False
+4,M01,False,,False,False,False,False,False,,True,FGX,0,True,False,False,False,False,False
+4,M02,False,,False,False,False,False,False,,False,FGM,2,True,True,True,False,False,False
+4,M03,True,corta,True,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+4,M04,True,corta,False,True,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+4,M05,True,corta,False,True,True,False,False,over / soft,False,FGX3,0,True,False,False,True,False,False
+4,M06,False,,False,False,True,False,False,under / show,False,FGX,0,True,False,False,False,False,False
+4,M07,True,last,False,False,False,False,False,,False,FGM,2,True,True,True,False,False,False
+4,M08,False,,False,False,True,False,False,under / soft,False,FGX,0,True,False,False,False,False,False
+4,M09,True,corta,False,True,True,False,False,over / show,False,FOU,0,False,False,,False,True,False
+4,M10,True,last,False,False,True,False,False,switch / switch,True,FGX,0,True,False,False,False,False,False
+4,M11,True,last,True,False,True,False,False,ice / ice,False,FGX,0,True,False,False,False,False,False
+4,M12,True,last,True,False,True,True,False,over / soft,False,FGX3,0,True,False,False,True,False,False
+4,M13,False,,False,False,True,False,False,over / soft,False,FGM,2,True,True,True,False,False,False
+4,M14,True,corta,False,True,False,True,True,,False,FGM,2,True,True,True,False,False,False
+4,M15,False,,False,False,False,False,False,,False,FGM3,3,True,True,True,True,False,False
+4,M16,True,corta,False,False,False,False,True,,False,TO,0,False,False,,False,False,True
+4,M17,True,corta,False,True,False,False,False,,False,FGX3,0,True,False,False,True,False,False
+4,M18,False,,False,False,True,False,False,under / show,False,TO,0,False,False,,False,False,True
+4,M19,True,last,False,False,True,False,False,over / soft,False,FOU,0,False,False,,False,True,False
+4,M20,True,corta,False,True,False,True,True,,False,FOU,0,False,False,,False,True,False
+4,M21,True,otra,True,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+4,M22,True,corta,False,True,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+4,M23,True,corta,True,False,False,False,False,,False,FGM,2,True,True,True,False,False,False
+4,M24,False,,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+4,M25,True,last,True,False,False,False,True,,False,FGX,0,True,False,False,False,False,False
+4,M26,False,,False,False,False,True,False,,False,FGM,2,True,True,True,False,False,False
+4,M27,False,,False,False,False,False,False,,False,FOU,2,False,False,,False,True,False
+4,M28,True,last,True,False,False,False,False,,True,FGM,2,True,True,True,False,False,False
+4,M29,False,,False,False,False,False,False,,False,FGM,2,True,True,True,False,False,False
+4,M30,False,,False,False,False,False,True,,False,FGX,0,True,False,False,False,False,False
+4,M31,True,corta,True,False,True,False,False,over / show,False,FGM3,3,True,True,True,True,False,False
+4,M32,True,last,True,False,False,False,True,,False,FGM,2,True,True,True,False,False,False
+4,M33,True,corta,False,False,False,True,False,,False,FGM,2,True,True,True,False,False,False
+4,M34,True,corta,False,False,False,False,True,,False,FGX,0,True,False,False,False,False,False
+4,M35,True,corta,False,True,False,False,False,,False,FGM3,3,True,True,True,True,False,False
+4,M36,False,,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+4,M37,False,,False,False,True,False,False,over / soft,False,FGX3,0,True,False,False,True,False,False
+4,M38,True,last,True,False,False,True,False,,False,FGX,0,True,False,False,False,False,False
+4,M39,False,,False,False,True,False,False,over / show,False,FGX,0,True,False,False,False,False,False
+4,M40,False,,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+4,M41,True,corta,True,False,True,True,False,over / soft,False,FGM3,3,True,True,True,True,False,False
+4,M42,False,,False,False,False,False,True,,False,FGX3,0,True,False,False,True,False,False
+4,M43,True,corta,False,True,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+4,M44,False,,False,False,True,False,False,over / show; over / soft,False,FOU,0,False,False,,False,True,False
+4,M45,True,last,True,False,True,False,False,under / show,False,FGM3,3,True,True,True,True,False,False
+4,M46,True,last,False,False,True,False,False,over / show,False,FGX,0,True,False,False,False,False,False
+4,M47,False,,False,False,False,False,True,,False,FGM,2,True,True,True,False,False,False
+4,M48,False,,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+4,M49,False,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+4,M50,False,,False,False,True,False,False,over / show,False,FGM,2,True,True,True,False,False,False
+4,M51,True,last,True,False,True,True,False,over / show,False,FGM,2,True,True,True,False,False,False
+4,M52,False,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+4,M53,True,corta,False,True,True,False,False,over / soft; switch / switch,False,FOU,0,False,False,,False,True,False
+4,M54,True,last,False,False,True,False,False,over / show,False,FGM3,3,True,True,True,True,False,False
+4,M55,True,last,True,False,True,False,False,under / soft,False,FGM,2,True,True,True,False,False,False
+4,M56,False,,False,False,True,False,False,over / soft,False,FOU,1,True,False,False,False,True,False
+4,M57,False,,False,False,True,False,False,over / soft,False,FGM,2,True,True,True,False,False,False
+4,M58,True,corta,True,False,True,True,False,over / show,False,FGX3,0,True,False,False,True,False,False
+4,M59,False,,False,False,True,False,False,over / soft; under / show,False,FGX,0,True,False,False,False,False,False
+4,M60,False,,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+3,L01,True,corta,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+3,L02,True,last,False,False,False,True,False,,False,FGX,0,True,False,False,False,False,False
+3,L03,True,last,True,False,False,False,False,,False,FGM,2,True,True,True,False,False,False
+3,L04,True,otra,True,False,False,False,True,,False,TO,0,False,False,,False,False,True
+3,L05,True,corta,False,True,True,False,False,over / soft,False,Out of Bounds,0,False,False,,False,False,False
+3,L06,True,otra,False,False,True,True,False,over / show; over / soft,False,FGM,2,True,True,True,False,False,False
+3,L07,True,corta,False,True,False,True,False,,False,FGX3,0,True,False,False,True,False,False
+3,L08,True,corta,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+3,L09,True,corta,False,False,True,False,True,switch / switch,False,TO,0,False,False,,False,False,True
+3,L10,True,corta,False,True,True,False,False,over / soft; under / soft,False,FGM,2,True,True,True,False,False,False
+3,L11,True,last,True,False,False,False,False,,True,FGX,0,True,False,False,False,False,False
+3,L12,True,last,True,False,False,False,False,,False,FGM3,3,True,True,True,True,False,False
+3,L13,True,corta,False,True,False,True,False,,False,FGX,0,True,False,False,False,False,False
+3,L14,True,otra,False,False,False,True,True,,False,FGX,0,True,False,False,False,False,False
+3,L15,True,corta,False,False,True,False,False,over / show,False,FGX,0,True,False,False,False,False,False
+3,L16,True,corta,False,False,False,True,False,,False,FOU,2,False,False,,False,True,False
+3,L17,True,last,True,False,True,False,False,over / show,False,FGM,2,True,True,True,False,False,False
+3,L18,True,corta,False,True,True,True,False,over / show,False,FGX3,0,True,False,False,True,False,False
+3,L19,True,last,True,False,True,False,False,over / soft,False,FGM3,3,True,True,True,True,False,False
+3,L20,True,corta,True,False,False,False,False,,False,FGX3,0,True,False,False,True,False,False
+3,L21,True,last,True,False,True,False,False,over / show,False,FGM,2,True,True,True,False,False,False
+3,L22,True,corta,False,True,True,False,False,over / show,False,FGX,0,True,False,False,False,False,False
+3,L23,True,corta,False,False,True,True,True,over / show,False,FGX,0,True,False,False,False,False,False
+3,L24,True,last,True,False,False,False,False,,False,FOU,1,True,False,False,False,True,False
+3,L25,True,otra,False,False,True,True,False,switch / switch,False,FGM,2,True,True,True,False,False,False
+3,L26,True,last,True,False,True,False,False,switch / switch,False,FGX,0,True,False,False,False,False,False
+3,L27,True,corta,False,True,True,False,False,under / show,False,FGX3,0,True,False,False,True,False,False
+3,L28,True,last,False,False,False,False,False,,False,FGX,0,True,False,False,False,False,False
+3,L29,True,corta,True,False,True,False,False,over / soft,False,FOU,0,False,False,,False,True,False
+3,L30,True,last,False,False,True,False,False,under / soft,False,TO,0,False,False,,False,False,True
+3,L31,True,last,True,False,True,True,False,over / show,False,FGX3,0,True,False,False,True,False,False
+3,L32,True,otra,False,True,True,True,False,over / show,False,FGM3,3,True,True,True,True,False,False
+3,L33,True,last,True,False,False,False,False,,False,TO,0,False,False,,False,False,True
+3,L34,True,corta,False,False,True,False,False,over / soft,False,FGX,0,True,False,False,False,False,False
+3,L35,True,corta,False,True,True,False,False,over / soft,False,FGX3,0,True,False,False,True,False,False
+3,L36,True,last,False,False,False,False,False,,False,FOU,2,True,False,False,False,True,False
+3,L37,True,last,True,False,True,False,False,over / show,False,TO,0,False,False,,False,True,True
+3,L38,True,corta,False,False,True,False,False,under / soft,False,FGX,0,True,False,False,False,False,False
