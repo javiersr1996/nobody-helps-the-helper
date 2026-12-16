@@ -1,0 +1,14 @@
+test,sample,k1,n1,k2,n2,p,reading
+drives_with_a_helper,all,33,60,2,,,"k2: the helper was the handler's matchup, left out"
+second_after_last_vs_corta,with_doubtful,8,13,4,17,0.04150030248033878,REPLICATES
+second_after_last_vs_corta,without_doubtful,8,13,4,16,0.0535363896998869,reported
+second_after_otra,with_doubtful,1,1,,,,reported
+position_type,with_doubtful,8,12,5,19,0.032361238735470976,"secondary, fixed before the labels"
+back_after_corta_vs_last,with_doubtful,10,17,0,13,0.0006472953999190881,"secondary, fixed before the labels"
+back_by_position,with_doubtful,11,17,4,13,0.06970988190115468,"secondary, fixed before the labels"
+cover_gap_auc,with_doubtful,0.97,13,,18,4.999750012499375e-05,"secondary, fixed before the labels"
+third_defender,with_doubtful,3,13,3,17,0.5310344827586206,reported
+second_is_handler_matchup,with_doubtful,6,13,,,,reported
+his_last_agrees_with_position,with_doubtful,30,31,,,,reported
+man_left_on_ball_side_corta_vs_last,with_doubtful,8,17,4,13,,reported
+second_after_last_vs_corta_rounds_3_4,with_doubtful,19,28,6,35,5.0267496436307086e-05,reported
