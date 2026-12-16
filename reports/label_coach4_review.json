@@ -1,7 +1,8 @@
 {
  "meta": {
   "what": "The coach's second look at round-4 labels, AFTER the one score (2026-12-16). \"reviews\": doubts recorded only, the label stays as scored. \"corrected\": labels he asked to change after the score; label_coach4.json carries the correction and says so in its meta, and the scored version is in git at 74f7c03.",
-  "seen_in": "the public viewer, which shows the roles and the measure he did not see when labelling"
+  "seen_in": "the public viewer, which shows the roles and the measure he did not see when labelling",
+  "read_again": "Drives of either round he looked at again because the provider names a switch around them (2026-12-16). His words; no label changed."
  },
  "reviews": {},
  "corrected": {
@@ -38,6 +39,33 @@
    "his_words": "hay a la vez ayuda corta de 1 y 4 hace last, 3 coge al defensor de 4",
    "applied": "2026-12-16, at his word",
    "scores_would_move": "the primary and the four position measures keep their counts; the second helper is now the beaten defender, so the split after the last man's help goes from 5 beaten and 3 third to 6 and 2"
+  }
+ },
+ "read_again": {
+  "L16": {
+   "provider": "switch on a ball screen",
+   "his_words": "no me parece que el 3 cambie, se juega un bloqueo directo entre 1 y 5 y si 3 estuviera realizando una defensa de cambios, qué sentido tiene que acaban coincidiendo en el mismo espacio 3 y 1?",
+   "reading": "he keeps his label; he does not see the switch"
+  },
+  "L25": {
+   "provider": "ball screen (switch / switch), then an off-ball screen (trail / jam)",
+   "his_words": "es una defensa de spanish pick and roll, es una defensa de bloqueo directo seguido de indirecto al defensor del bloqueador del bloqueo directo, primero juegan atacantes de 1 y 4 el primer bloqueo directo y después atacante del defensor 3 bloquea a nuestro defensor 4 de manera indirecta, no es una ayuda, esto fue fallo mio en ese momento de etiquetacion, sobre la marcha voy aprendiendo también a analizar las jugadas",
+   "reading": "not a help: screen defence. Scored in round 3 as \"otra\", so no tested count reads it"
+  },
+  "M10": {
+   "provider": "switch",
+   "his_words": "para mí es un cambio provocada por la ayuda last",
+   "reading": "he keeps his label: the switch follows the last man's help"
+  },
+  "M32": {
+   "provider": "switch",
+   "his_words": "me parece un last claro, salta a parar la caída del bloqueador, que no la penetración, pero es también una ayuda importante",
+   "reading": "he keeps his label; the help stops the roller, not the driver"
+  },
+  "M53": {
+   "provider": "switch",
+   "his_words": "me parece que 3 hace ayuda corta de manual cuando la penetración comienza a bajar del triple",
+   "reading": "he keeps his label: a textbook short help"
   }
  }
 }
