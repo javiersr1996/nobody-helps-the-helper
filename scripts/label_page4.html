@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: una pizarra de entrenador. La pista arriba, los controles de reproducción debajo, la etiqueta al final. */
+/* Layout: una pizarra de entrenador. En pantalla ancha, la pista a la izquierda y la etiqueta a la derecha; en estrecha, una columna. */
 :root {
   --bg: #eef0f2; --panel: #ffffff; --fg: #1a1f27; --muted: #5d6673; --line: #d5d9df;
   --floor: #e7d8bd; --court: #ffffff; --paint: #d9c3a0;
@@ -67,16 +67,35 @@ textarea { width: 100%; box-sizing: border-box; font: 1rem var(--sans); color: v
 .steps[hidden] { display: none; }
 button.def.helper[aria-pressed="true"] { background: var(--help); border-color: var(--help); color: var(--panel); }
 .hint { margin: 0; font-size: .85rem; color: var(--muted); }
+/* Narrow: one column in the old order (title first). Wide: the drive on the left, fixed while the
+   right side scrolls; the label next to it, and the title, chips and export beside or below it. */
+.stage, .side, .form, .info { display: contents; }
+header { order: -1; }
+.extra { display: grid; gap: 10px; }
+@media (min-width: 900px) {
+  main { --cw: clamp(320px, calc((100vh - 290px) / 1.053), 640px);
+    max-width: 1440px; padding-block: 12px; grid-template-columns: var(--cw) minmax(0, 1fr);
+    column-gap: 20px; align-items: start; }
+  .stage { display: grid; gap: 8px; position: sticky; top: 12px; }
+  .side { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+  .form, .info { display: grid; gap: 10px; }
+  header { order: 0; }
+  fieldset { gap: 6px; padding: 10px 12px; }
+  .steps { gap: 6px; }
+  .step { margin-top: 4px; }
+  button { min-height: 38px; padding: 0 12px; }
+  button.def { min-width: 42px; }
+  .chip { min-height: 30px; padding: 0; }
+  .stage .legend { font-size: .8rem; }
+  /* Dudosa beside the note: one row less. */
+  .extra { grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 4px; }
+  .extra .doubt { grid-row: 1 / span 2; align-self: end; }
+  .extra textarea { min-height: 40px; }
+}
 </style>
 
 <main>
-  <header>
-    <h1>¿Quién ayuda al que ayuda?</h1>
-    <p class="intro">Ronda 4: 60 penetraciones que no has visto nunca. En cada una, primero quién ayuda, o "Nadie ayuda". Si alguien ayuda: qué ayuda es, quién ayuda al que ayuda (o "Nadie") y si el que ayuda vuelve a su hombre, Sí o No. Las dos cosas pueden pasar a la vez: que alguien cubra a su hombre y que él vuelva. Ayudar es salir a parar la penetración; defender un bloqueo no es ayuda, y el hundimiento de una defensa drop o flat no es segunda ayuda. El clip sigue hasta 2 s después del primer pase. No verás qué mide nada. Lo que marques se guarda solo.</p>
-  </header>
-
-  <div id="warn" class="warn" hidden></div>
-
+  <section class="stage" aria-label="Jugada">
   <div class="top">
     <span class="drive-id" id="driveId">M01</span>
     <span class="progress" id="progress">0 de 60 etiquetadas</span>
@@ -98,6 +117,11 @@ button.def.helper[aria-pressed="true"] { background: var(--help); border-color: 
       <button type="button" data-speed="1">1x</button>
     </div>
   </div>
+  </section>
+
+  <div class="side">
+  <div class="form">
+  <div id="warn" class="warn" hidden></div>
 
   <fieldset>
     <legend>Tu etiqueta</legend>
@@ -120,11 +144,13 @@ button.def.helper[aria-pressed="true"] { background: var(--help); border-color: 
         <button type="button" data-back="no" aria-pressed="false">No vuelve</button>
       </div>
     </div>
-    <div class="row">
+    <div class="extra">
+    <div class="row doubt">
       <button type="button" id="doubt" aria-pressed="false">Dudosa</button>
     </div>
     <label for="note" class="legend">Nota (opcional): por qué, o qué hace su hombre</label>
     <textarea id="note"></textarea>
+    </div>
     <div class="saved" id="saved"></div>
   </fieldset>
 
@@ -132,12 +158,21 @@ button.def.helper[aria-pressed="true"] { background: var(--help); border-color: 
     <button type="button" id="prev">Anterior</button>
     <button type="button" id="next">Siguiente</button>
   </div>
+  </div>
+
+  <div class="info">
+  <header>
+    <h1>¿Quién ayuda al que ayuda?</h1>
+    <p class="intro">Ronda 4: 60 penetraciones que no has visto nunca. En cada una, primero quién ayuda, o "Nadie ayuda". Si alguien ayuda: qué ayuda es, quién ayuda al que ayuda (o "Nadie") y si el que ayuda vuelve a su hombre, Sí o No. Las dos cosas pueden pasar a la vez: que alguien cubra a su hombre y que él vuelva. Ayudar es salir a parar la penetración; defender un bloqueo no es ayuda, y el hundimiento de una defensa drop o flat no es segunda ayuda. El clip sigue hasta 2 s después del primer pase. No verás qué mide nada. Lo que marques se guarda solo.</p>
+  </header>
   <div class="chips" id="chips" aria-label="Ir a una jugada"></div>
   <div class="row">
     <button type="button" id="copy">Copiar etiquetas (JSON)</button>
     <button type="button" id="download">Descargar etiquetas (JSON)</button>
   </div>
   <div class="saved" id="exported"></div>
+  </div>
+  </div>
 </main>
 
 <script>
