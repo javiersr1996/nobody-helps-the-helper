@@ -20,13 +20,13 @@ def test_real_readme_passes() -> None:
 
 def test_changed_bold_number_fails(tmp_path: Path) -> None:
     text = README.read_text(encoding="utf-8")
-    assert "new drives, **8 of 13**" in text  # the replication's headline count
+    assert "took his man in **8 of 13**" in text  # the replication's headline count
     copy = tmp_path / "README.md"
-    copy.write_text(text.replace("new drives, **8 of 13**", "new drives, **9 of 13**"),
+    copy.write_text(text.replace("took his man in **8 of 13**", "took his man in **9 of 13**"),
                     encoding="utf-8")
     failed = [(name, detail) for ok, name, detail in run(copy) if not ok]
     assert len(failed) == 1
-    assert "On the new drives, " in failed[0][0]
+    assert "took his man in " in failed[0][0]
     assert "9 of 13" in failed[0][1] and "8 of 13" in failed[0][1]
 
 

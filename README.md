@@ -7,7 +7,7 @@ When a defender steps out to stop a drive, he leaves his own man. Who covers tha
 
 **What I expected, in git before the labels.** A short help shows and goes back, so nobody needs to help the helper. The last man's help leaves the basket, so somebody rotates.
 
-**What I found.** After the last man's help somebody took his man in **11 of 15** drives; after a short help, in **2 of 18**. On the new drives, **8 of 13** against **4 of 17**: it replicates, narrowly (one-sided Fisher exact test p 0.042, fixed before the labels; 0.054 without the one label I marked doubtful). After a short help the helper went back to his man in 10 of 17 drives; after the last man's, in 0 of 13.
+**What I found.** On the new drives, after the last man's help somebody took his man in **8 of 13**; after a short help, in **4 of 17**: it replicates, narrowly (one-sided Fisher exact test p 0.042, fixed before the labels; 0.054 without the one label I marked doubtful). On the drives I had already seen it was **11 of 15** against **2 of 18**. After a short help the helper went back to his man in 10 of 17 drives; after the last man's, in 0 of 13.
 
 **Who is that somebody?** Most often the beaten defender, the driver's own man, who takes the man left while the helper takes the ball: 11 of the 19 second helps after a last man's help, over both rounds. A third defender rotated in the other 8.
 
@@ -50,7 +50,6 @@ Tracking does not replace the eye yet: with only the helper taken from me, the s
 - Small samples: 31 helps in round 4, 38 in round 3, and a replication that does not survive dropping one doubtful label.
 - What replicates is mostly the beaten defender's switch: a third defender alone rotated in 3 of 13 last-man helps and 3 of 17 short ones.
 - The clip stops 2 s after the first pass; twice my notes say that was too soon to see.
-- The man left is the provider's matchup at the drive's start.
 - The split by second helper and the paragraph on the eye were computed after the scores (`after_score_*`).
 
 ## Open source: ask it of your own team

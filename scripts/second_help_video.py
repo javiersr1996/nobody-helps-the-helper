@@ -578,7 +578,7 @@ def report(res: list[tuple[bool, str]]) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--voice", type=Path, help="folder with seccion1..4 (.m4a, .mp3 or .wav)")
-    ap.add_argument("--draft", default="v3")
+    ap.add_argument("--draft", default="v4")
     ap.add_argument("--script", type=Path, default=SCRIPT)
     ap.add_argument("--out", type=Path, default=REPORTS / "video")
     ap.add_argument("--plan-only", action="store_true", help="print the plan, film nothing")
