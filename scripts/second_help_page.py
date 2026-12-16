@@ -268,7 +268,10 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .chip { padding: 0; font-weight: 400; }
 .chip.cur { background: var(--green); color: var(--bg); border-color: var(--green); font-weight: 700; }
+.how { margin-left: auto; }
+.how[open] { flex-basis: 100%; }
 .how p { color: var(--muted); font-size: 15px; padding: 0 16px 10px; }
+@media (min-width: 1100px) { .how[open] { columns: 3; column-gap: 12px; } .how summary { column-span: all; } }
 .chips { padding: 0 10px 10px; }
 .evhead { display: flex; gap: 6px 18px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
 .status { display: grid; gap: 2px; }
@@ -296,7 +299,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   .case canvas { width: min(100%, calc((100vh - 470px) * var(--card-ratio, 1.2))); margin-inline: auto; }
   h2.sec { font-size: 28px; margin: 0; }
   .layout { grid-template-columns: auto minmax(0, 1fr); gap: 28px; }
-  .stage { width: clamp(360px, calc((100vh - 252px) / 1.055), 58vw); gap: 8px; }
+  .stage { width: clamp(360px, calc((100vh - 264px) / 1.055), 58vw); gap: 8px; }
   .side { gap: 10px; }
   .card { padding: 10px 14px; gap: 6px; }
   .verdict { font-size: 22px; }
@@ -346,6 +349,12 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     <div class="evhead">
       <p class="eyebrow">The evidence</p>
       <h2 class="sec" id="evH">All __NALL__ labelled helps</h2>
+      <details class="events how">
+        <summary>How to read it</summary>
+        <p>Positions and events come from SkillCorner's open tracking, 25 frames per second. The clip is the whole chance, from the ball reaching the frontcourt to the chance's end, with the provider's events on the timeline: screens with its own coverage words, passes, shots, fouls, rebounds. On the court, a white ring and the provider's word mark who is setting a screen, handing off, passing or shooting while it happens, with a line to the teammate it is for. The green stretch is the part the coach labelled on: from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
+        <p>Where the tags are numbered, the coach looked again after the scores and saw more than one help, or a help his one-help label could not hold; the card lists them in order and keeps the label that was scored.</p>
+        <p>The labels are one coach's, made on a page that shows positions only, with his expectation in git before he labelled: the helper, the type of help, who takes the man the helper left (or nobody), and whether the helper goes back. "Never seen" are 60 drives drawn at random; the page shows those where he named a helper other than the driver's own defender. The four examples on top are his choice; every count comes from all the labelled drives.</p>
+      </details>
     </div>
     <div class="layout">
       <div class="stage">
@@ -391,12 +400,6 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
         <p class="key"><b>Light disc with a number:</b> defender. <b>Ring:</b> attacker. <b class="o">Orange:</b> the helper. <b class="g">Green:</b> the man he left, and whoever takes him. <b>White dot:</b> ball. Faded, or with a dashed outline: a position the provider estimated. A number on a tag: the order of the helps, where the coach saw more than one.</p>
         <details class="events"><summary>Go to a drive by its number</summary><div class="chips" id="chips" role="group" aria-label="Go to a drive"></div></details>
         <details class="events"><summary id="evSum">Events of this possession</summary><ol id="evList"></ol></details>
-        <details class="events how">
-          <summary>How to read it</summary>
-          <p>Positions and events come from SkillCorner's open tracking, 25 frames per second. The clip is the whole chance, from the ball reaching the frontcourt to the chance's end, with the provider's events on the timeline: screens with its own coverage words, passes, shots, fouls, rebounds. On the court, a white ring and the provider's word mark who is setting a screen, handing off, passing or shooting while it happens, with a line to the teammate it is for. The green stretch is the part the coach labelled on: from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
-          <p>Where the tags are numbered, the coach looked again after the scores and saw more than one help, or a help his one-help label could not hold; the card lists them in order and keeps the label that was scored.</p>
-          <p>The labels are one coach's, made on a page that shows positions only, with his expectation in git before he labelled: the helper, the type of help, who takes the man the helper left (or nobody), and whether the helper goes back. "Never seen" are 60 drives drawn at random; the page shows those where he named a helper other than the driver's own defender. The four examples on top are his choice; every count comes from all the labelled drives.</p>
-        </details>
       </div>
     </div>
   </section>
