@@ -6,7 +6,8 @@ note is dropped) and label_sample3_key.json (the driver's own defender, the man 
 the drives `label_round4.helped_rows` scores (he names a helper who is not the driver's own defender),
 from label_sample4.json, label_coach4.json and label_sample4_key.json. One self-contained HTML file; the
 header counts are computed from the labels and must equal the two score CSVs, or the build fails.
-`?film=1` (or `window.viewer.film(true)`) lays the court out large for the film recorder.
+The look is the entry's video's: one dark theme, Chakra Petch and Roboto, green and orange.
+`?film=1` (or `window.viewer.film(true)`) lays the court out large; `window.viewer.state()` says what was drawn.
 Run: uv run python scripts/second_help_page.py
 """
 
@@ -100,88 +101,111 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who helps the helper? Drives from Liga ACB, labelled by a coach</title>
-<meta name="description" content="Somebody helps the helper after the last man's help in __LAST_HELPED3__ of __LAST3__ drives, after a short help in __SHORT_HELPED3__ of __SHORT3__; on __N4__ drives the coach had never seen, in __LAST_HELPED4__ of __LAST4__ and __SHORT_HELPED4__ of __SHORT4__. A read-only viewer of drives from SkillCorner's open tracking of Liga ACB, with one coach's blind labels.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="description" content="On drives the coach had never seen, somebody helps the helper after the last man's help in __LAST_HELPED4__ of __LAST4__ drives and after a short help in __SHORT_HELPED4__ of __SHORT4__; on drives seen before, in __LAST_HELPED3__ of __LAST3__ and __SHORT_HELPED3__ of __SHORT3__. A viewer of drives from SkillCorner's open tracking of Liga ACB, with one coach's labels.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&family=Roboto:wght@400;700&display=swap">
 <style>
+/* The look of the entry's video: one dark theme, Chakra Petch for titles and labels, Roboto for text,
+   green for what answers the question, orange for the helper. Every text holds 4.5 to one on the ground. */
 :root {
-  --bg: #eef0f2; --panel: #ffffff; --fg: #1a1f27; --muted: #566070; --line: #d5d9df;
-  --floor: #e7d8bd; --court: #ffffff; --paint: #d9c3a0;
-  --off: #c8462a; --def: #1f3a6b; --ball: #f08c00; --accent: #1f3a6b; --pale: 0.35;
-  --helper: #cc79a7; --second: #d55e00; --left: #009e73;
-  --sans: "Barlow", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --bg: #0B0F0D; --panel: #0F1913; --fg: #DDE5DF; --muted: #AAB7AF; --faint: #7D8C83; --axes: #5F6E65;
+  --rule: rgba(95,110,101,.45); --floor: #0F1913; --paint: #17251C; --court: #5F6E65;
+  --green: #32FE6B; --orange: #FF8A3D; --white: #FFFFFF; --pale: 0.4;
+  --display: "Chakra Petch", "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --sans: "Roboto", system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #12151a; --panel: #1b2027; --fg: #e8ebef; --muted: #a3acb8; --line: #2d343e;
-  --floor: #3a3226; --court: #d8d2c4; --paint: #4a3e2d;
-  --off: #ef7a5a; --def: #8fb0ea; --ball: #ffb347; --accent: #8fb0ea; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #12151a; --panel: #1b2027; --fg: #e8ebef; --muted: #a3acb8; --line: #2d343e;
-  --floor: #3a3226; --court: #d8d2c4; --paint: #4a3e2d;
-  --off: #ef7a5a; --def: #8fb0ea; --ball: #ffb347; --accent: #8fb0ea; color-scheme: dark }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 var(--sans); }
-main { max-width: 1240px; margin: 0 auto; padding-block: 16px 40px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-header { margin-bottom: 12px; }
-h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); margin: 0 0 4px; line-height: 1.1; }
-.finding { margin: 0; font-size: 1.1rem; }
-.finding b { font-weight: 700; }
-a { color: var(--accent); }
-a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.layout { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 28px; align-items: start; } }
-.stage, .side { display: grid; gap: 10px; min-width: 0; }
-canvas#court { width: 100%; display: block; border-radius: 6px; background: var(--floor); }
-.key { margin: 0; font-size: .9rem; color: var(--muted); }
-.phase { font: 500 .9rem var(--mono); color: var(--muted); min-height: 1.4em; font-variant-numeric: tabular-nums; }
-.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-button { font: 600 1rem var(--sans); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 8px; min-height: 44px; min-width: 44px; padding: 0 14px; cursor: pointer; }
-button:disabled { opacity: .45; cursor: default; }
-button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-.speed button { min-width: 56px; font-family: var(--mono); font-weight: 500; }
-input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; margin: 0; }
-.track { position: relative; height: 22px; }
-.mark { position: absolute; top: 0; transform: translateX(-50%); font: .82rem var(--mono); color: var(--muted); white-space: nowrap; }
-.mark::before { content: ""; display: block; width: 2px; height: 6px; margin: 0 auto 1px; background: var(--muted); }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
-.drive-id { font: 600 1.05rem var(--mono); margin: 0 0 4px; }
-.verdict { margin: 0; font-size: 1.2rem; font-weight: 600; line-height: 1.35; }
-h2 { font-size: 1.15rem; margin: 0 0 6px; }
-.card p { margin: 0 0 8px; } .card p:last-child { margin-bottom: 0; }
-.filters { display: flex; gap: 8px; flex-wrap: wrap; }
-.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-.chip { padding: 0; font: 500 .9rem var(--mono); }
-.chip.cur { background: var(--accent); color: var(--panel); border-color: var(--accent); }
-.err { border-color: var(--off); }
+* { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 var(--sans); overflow-x: hidden; }
+main { max-width: 1240px; margin: 0 auto; padding-block: 14px 44px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.05; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h1 { font-size: clamp(34px, 7.4vw, 64px); }
+h2 { font-size: 1.15rem; }
+p { margin: 0; }
+a { color: var(--green); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.eyebrow { font: 700 14px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--green);
+  padding-top: 11px; background: linear-gradient(var(--green), var(--green)) left top/34px 3px no-repeat; }
+/* the hero: the finding in numerals */
+header { display: grid; gap: 10px; padding-block: 10px 22px; border-bottom: 1px solid var(--rule); margin-bottom: 18px; }
+.lead { font-size: clamp(18px, 2.2vw, 21px); line-height: 1.4; max-width: 62ch; }
+.duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px clamp(14px, 4vw, 56px); max-width: 860px; }
+.big { font: 700 clamp(44px, 12.5vw, 124px)/1 var(--display); letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.big small { font-size: .42em; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.g { color: var(--green); } .o { color: var(--orange); }
+.duel p { color: var(--muted); font-size: clamp(15px, 2vw, 18px); line-height: 1.3; }
+.seen { color: var(--muted); font-size: 16px; }
+.seen b { font-family: var(--display); color: var(--fg); font-size: 1.15em; white-space: nowrap; }
+/* the drive */
+.layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 32px; align-items: start; } }
+.stage, .side { display: grid; gap: 12px; }
+canvas#court { width: 100%; display: block; border-radius: 4px; background: var(--floor); border: 1px solid var(--rule); }
+.key { font-size: 15px; color: var(--muted); }
+.key b { font-family: var(--display); }
+.phase { font: 400 16px var(--display); color: var(--muted); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button { font: 700 16px var(--display); color: var(--fg); background: transparent; border: 1px solid var(--axes);
+  border-radius: 4px; min-height: 44px; min-width: 44px; padding: 0 14px; cursor: pointer; }
+button:hover { border-color: var(--fg); }
+button:disabled { opacity: .4; cursor: default; }
+button[aria-pressed="true"] { border-color: var(--green); color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+.speed button { min-width: 60px; font-weight: 400; }
+input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; margin: 0; }
+.track { position: relative; height: 24px; }
+.mark { position: absolute; top: 0; transform: translateX(-50%); font: 400 14px var(--display); color: var(--muted); white-space: nowrap; }
+.mark::before { content: ""; display: block; width: 2px; height: 6px; margin: 0 auto 1px; background: var(--axes); }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px; display: grid; gap: 8px; }
+.drive-id { font: 700 15px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--green); }
+.drive-id::after { content: " · the coach\27s label"; }
+.verdict { font: 700 clamp(20px, 2.6vw, 26px)/1.2 var(--display); text-wrap: balance; }
+.measure { color: var(--muted); font-size: 16px; }
+.measure b { font-family: var(--display); color: var(--fg); white-space: nowrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters .watch { order: -1; flex: 1 0 100%; text-align: left; padding: 10px 14px; border-color: var(--green);
+  font-size: 18px; line-height: 1.2; background: rgba(50,254,107,.07); }
+.filters .watch span { display: block; font: 400 15px/1.3 var(--sans); color: var(--muted); margin-top: 2px; }
+.filters .watch[aria-pressed="true"] { background: var(--green); color: var(--bg); }
+.filters .watch[aria-pressed="true"] span { color: var(--bg); }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.chip { padding: 0; font-weight: 400; }
+.chip.cur { background: var(--green); color: var(--bg); border-color: var(--green); font-weight: 700; }
+.how p { color: var(--muted); font-size: 16px; }
 /* Film mode: the court as tall as the window, the label beside it in large type, nothing else. */
 :root.film main { max-width: none; padding-block: 24px; }
 :root.film header, :root.film .key, :root.film .ctl, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how { display: none; }
-:root.film .layout { grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; }
+:root.film .layout { grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; }
 :root.film canvas#court { width: calc((100vh - 48px) / 1.055); max-width: 62vw; }
-:root.film .card { padding: 28px 32px; }
-:root.film .drive-id { font-size: 1.7rem; margin-bottom: 10px; }
-:root.film h2 { font-size: 1.7rem; color: var(--muted); margin-bottom: 14px; }
-:root.film .verdict { font-size: 2.5rem; line-height: 1.25; }
+:root.film .card { padding: 30px 34px; gap: 16px; border: 0; background: none; }
+:root.film .drive-id { font-size: 26px; }
+:root.film .verdict { font-size: 52px; line-height: 1.12; }
+:root.film .measure { font-size: 30px; line-height: 1.3; }
 :root.film .side { gap: 28px; }
 :root.film .stage { position: relative; }
-:root.film .phase { position: absolute; left: calc(100% + 40px); bottom: 0; white-space: nowrap; font-size: 1.9rem; color: var(--fg); }
+:root.film .phase { position: absolute; left: calc(100% + 78px); bottom: 0; white-space: nowrap; font-size: 30px; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 <main>
   <header>
+    <p class="eyebrow">Liga ACB · SkillCorner open tracking · one coach's labels</p>
     <h1>Who helps the helper?</h1>
-    <p class="finding" data-round="3">Round 3, the discovery. After the last man's help, somebody helps the helper in <b>__LAST_HELPED3__ of __LAST3__</b> drives; after a short help, in <b>__SHORT_HELPED3__ of __SHORT3__</b>. <a href="__REPO__">Code and method on GitHub</a>.</p>
-    <p class="finding" data-round="4" hidden>Round 4, the replication on drives the coach had never seen. After the last man's help, somebody helps the helper in <b>__LAST_HELPED4__ of __LAST4__</b> drives; after a short help, in <b>__SHORT_HELPED4__ of __SHORT4__</b>. <a href="__REPO__">Code and method on GitHub</a>.</p>
+    <p class="lead">A defender steps out to stop a drive and leaves his own man. On drives the coach had never seen, somebody took that man in</p>
+    <div class="duel">
+      <div><div class="big g">__LAST_HELPED4__ <small>of</small> __LAST4__</div><p>after the last man's help</p></div>
+      <div><div class="big o">__SHORT_HELPED4__ <small>of</small> __SHORT4__</div><p>after a short help</p></div>
+    </div>
+    <p class="seen">On drives he had seen before: <b>__LAST_HELPED3__ of __LAST3__</b> against <b>__SHORT_HELPED3__ of __SHORT3__</b>. His expectation was in git before the labels. <a href="__REPO__">Code and method on GitHub</a>.</p>
   </header>
 
   <div class="layout">
     <div class="stage">
-      <canvas id="court" role="img" aria-label="Top view of the drive: the basket at the top, offense in red, defense in blue with numbers 1 to 5"></canvas>
-      <p class="key">Red: offense. Blue with a number: defense. Orange dot: ball. Rings: helper, second helper, man left, driver.</p>
+      <canvas id="court" role="img" aria-label="Top view of the drive: the basket at the top, defenders as light discs numbered 1 to 5, attackers as rings"></canvas>
+      <p class="key"><b>Light disc with a number:</b> defender. <b>Ring:</b> attacker. <b class="o">Orange:</b> the helper. <b class="g">Green:</b> the man he left, and whoever takes him. <b>White dot:</b> ball. Faded: a position the provider estimated.</p>
       <div class="phase" id="phase" aria-live="off"></div>
       <div class="ctl">
         <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Moment of the drive">
@@ -194,18 +218,19 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
           <button type="button" data-speed="0.5" aria-pressed="true">0.5x</button>
           <button type="button" data-speed="1">1x</button>
         </div>
+        <button id="measureBtn" type="button" aria-pressed="true">Measure</button>
       </div>
     </div>
 
     <div class="side">
-      <section class="card" aria-labelledby="coachH">
-        <p class="drive-id" id="driveId"></p>
-        <h2 id="coachH">The coach's label</h2>
+      <section class="card" aria-labelledby="driveId">
+        <h2 class="drive-id" id="driveId"></h2>
         <p class="verdict" id="verdict"></p>
+        <p class="measure" id="measure"></p>
       </section>
       <div class="filters" id="rounds" role="group" aria-label="Round of labels">
-        <button type="button" data-round="3">Round 3: the discovery (__N3__ drives)</button>
-        <button type="button" data-round="4">Round 4: the replication (__N4__ never-seen drives)</button>
+        <button type="button" data-round="4">Never seen (__N4__ helps)</button>
+        <button type="button" data-round="3">Seen before (__N3__ helps)</button>
       </div>
       <div class="filters" id="filters" role="group" aria-label="Filter the drives by type of help"></div>
       <div class="row nav">
@@ -216,8 +241,8 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
       <div class="chips" id="chips" role="group" aria-label="Go to a drive"></div>
       <section class="card how">
         <h2>How to read it</h2>
-        <p>Positions come from SkillCorner's open tracking, 25 frames per second. A pale player is a position the camera did not detect: the provider estimated it. The clip runs from 0.5 s before the drive to the first shot, or to 2 s after the first pass.</p>
-        <p>The labels are from one coach, who watched each drive blind to any rule, with his expectation fixed in git before he labelled. He named the first helper; then the type of help, the second helper (the defender who covers the man the helper left, or nobody), and whether the helper goes back to his man. Round 4 asks the same on drives he had never seen; it shows the ones where he named a helper other than the driver's own defender.</p>
+        <p>Positions come from SkillCorner's open tracking, 25 frames per second. The clip runs from 0.5 s before the drive to the first shot, or to 2 s after the first pass. Where it ends, the measure draws two distances to the man left: the helper's and the nearest other defender's.</p>
+        <p>The labels are one coach's, made on a page that shows positions only, with his expectation in git before he labelled: the helper, the type of help, who takes the man the helper left (or nobody), and whether the helper goes back. "Never seen" are 60 drives drawn at random; the page shows those where he named a helper other than the driver's own defender.</p>
       </section>
     </div>
   </div>
@@ -229,20 +254,24 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   const $ = (id) => document.getElementById(id);
   const canvas = $("court"), ctx = canvas.getContext("2d");
   const W = 49.21, X0 = -45.93, VX0 = -47.8, X1 = 4.0, RIM_X = -40.76;
+  const C = { bg: "#0B0F0D", floor: "#0F1913", paint: "#17251C", court: "#5F6E65", fg: "#DDE5DF", muted: "#AAB7AF",
+    faint: "#7D8C83", green: "#32FE6B", orange: "#FF8A3D", white: "#FFFFFF" };
+  const DISPLAY = '"Chakra Petch", "Segoe UI", system-ui, sans-serif';
   const TYPE_NAME = { corta: "Short help", last: "Last man's help", otra: "Other help" };
-  const FILTERS = [["all", "All", () => true], ["last", "Last man's help", (d) => d.type === "last"],
-    ["alone", "Last man's help, nobody takes his man", (d) => d.type === "last" && d.second === "none"],
+  const FILTERS = [["all", "All", () => true],
+    ["alone", "The drives to watch", (d) => d.type === "last" && d.second === "none"],
+    ["last", "Last man's help", (d) => d.type === "last"],
     ["corta", "Short help", (d) => d.type === "corta"], ["otra", "Other", (d) => d.type === "otra"]];
   const data = JSON.parse($("payload").textContent);
-  let round = 3, filter = "all", cur = 0, f = 0, playing = false, speed = 0.5, last = 0;
-  let scale = 7, pad = 10, cssW = 360, cssH = 360;
+  let round = 4, filter = "all", cur = data.findIndex((d) => d.round === 4), f = 0, playing = false, speed = 0.5, last = 0;
+  let scale = 7, pad = 10, cssW = 360, cssH = 360, film = false, measureOn = true, drawn = { tags: [], dots: [], measure: false };
 
-  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const fmt = (t) => t.toFixed(1);
   const drive = () => data[cur];
   const inFilter = (d) => d.round === round && FILTERS.find((x) => x[0] === filter)[2](d);
   const shown = () => data.map((d, k) => k).filter((k) => inFilter(data[k]));
   const tOf = (fr) => (fr - drive().drive_start_index) / drive().fps;
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 
   // Court coordinates (ft): x along the court, attacked rim at x = RIM_X; +y is the attack's left.
   // Screen: basket at the top, the attack's left on the screen's left.
@@ -272,11 +301,11 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   }
 
   function drawCourt() {
-    ctx.fillStyle = css("--floor"); ctx.fillRect(0, 0, cssW, cssH);
+    ctx.fillStyle = C.floor; ctx.fillRect(0, 0, cssW, cssH);
     const half = W / 2, keyHalf = 8.04, keyLen = 19.03;
-    ctx.fillStyle = css("--paint");
+    ctx.fillStyle = C.paint;
     poly([[X0, keyHalf], [X0 + keyLen, keyHalf], [X0 + keyLen, -keyHalf], [X0, -keyHalf]], true); ctx.fill();
-    ctx.strokeStyle = css("--court"); ctx.lineWidth = 1.6;
+    ctx.strokeStyle = C.court; ctx.lineWidth = 1.4;
     poly([[X0, half], [0, half], [0, -half], [X0, -half]], true); ctx.stroke();
     poly([[X0, keyHalf], [X0 + keyLen, keyHalf], [X0 + keyLen, -keyHalf], [X0, -keyHalf]], false); ctx.stroke();
     poly(arcPts(X0 + keyLen, 0, 5.91, 0, 2 * Math.PI), true); ctx.stroke();
@@ -286,23 +315,29 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
     poly([[X0, -side3], [RIM_X + Math.sqrt(R3 * R3 - side3 * side3), -side3]], false); ctx.stroke();
     poly(arcPts(RIM_X, 0, R3, -a3, a3), false); ctx.stroke();
     poly(arcPts(RIM_X, 0, 4.1, -Math.PI / 2, Math.PI / 2), false); ctx.stroke();
-    ctx.lineWidth = 2.4; poly([[X0 + 3.94, 2.95], [X0 + 3.94, -2.95]], false); ctx.stroke();
-    ctx.strokeStyle = css("--ball"); ctx.lineWidth = 2;
-    poly(arcPts(RIM_X, 0, 0.75, 0, 2 * Math.PI, 20), true); ctx.stroke();
+    ctx.strokeStyle = C.muted; ctx.lineWidth = 2.4; poly([[X0 + 3.94, 2.95], [X0 + 3.94, -2.95]], false); ctx.stroke();
+    ctx.lineWidth = 2; poly(arcPts(RIM_X, 0, 0.75, 0, 2 * Math.PI, 20), true); ctx.stroke();
   }
 
-  const ring = (X, Y, rad, colour, w) => { ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(X, Y, rad, 0, 2 * Math.PI); ctx.stroke(); };
+  // The role of a player in this drive: its colour and the word next to it.
+  function role(d, k) {
+    if (k === d.helper_index) return [C.orange, "helper"];
+    if (d.second !== "none" && k === d.second) return [C.green, "takes him"];
+    if (k === d.man_left_index) return [C.green, "man left"];
+    if (d.players[k].handler) return [C.white, "driver"];
+    return null;
+  }
 
-  // Short words next to the rings, placed so they stay on the court and avoid each other.
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  // Short words next to the players, placed so they stay on the court and off every disc and each other.
   function placeTags(tags, obstacles) {
-    const fs = Math.round(Math.max(13, Math.min(film ? 26 : 17, scale * 1.4)));
-    ctx.font = `700 ${fs}px Barlow, system-ui, sans-serif`; ctx.textBaseline = "middle";
-    const placed = obstacles.slice();
-    const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const fs = Math.round(Math.max(14, Math.min(film ? 30 : 18, scale * 1.5)));
+    ctx.font = `700 ${fs}px ${DISPLAY}`; ctx.textBaseline = "middle";
+    const placed = obstacles.slice(), out = [];
     tags.forEach((t) => {
       const w = ctx.measureText(t.text).width, h = fs + 4;
       const cands = [];
-      for (const m of [9, 30, 52]) {
+      for (const m of [8, 30, 54, 80, 110, 145, 185, 230, 280]) {
         const R = t.r + m;
         cands.push([t.X + R, t.Y - h / 2], [t.X - R - w, t.Y - h / 2], [t.X - w / 2, t.Y - R - h], [t.X - w / 2, t.Y + R],
           [t.X + R, t.Y - h - 4], [t.X - R - w, t.Y - h - 4], [t.X + R, t.Y + 4], [t.X - R - w, t.Y + 4]);
@@ -314,52 +349,85 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
         if (!placed.some((p) => hit(p, r))) { best = r; far = c >= 8; break; }
       }
       if (!best) best = { x: Math.max(2, Math.min(cssW - w - 2, cands[0][0])), y: Math.max(2, Math.min(cssH - h - 2, cands[0][1])), w, h };
-      placed.push(best);
+      placed.push(best); out.push(best);
       if (far) {
-        ctx.strokeStyle = t.colour; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.strokeStyle = t.colour; ctx.lineWidth = 1.5; ctx.beginPath();
         ctx.moveTo(t.X, t.Y); ctx.lineTo(best.x + w / 2, best.y + h / 2); ctx.stroke();
       }
-      ctx.textAlign = "left"; ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = css("--floor");
+      ctx.textAlign = "left"; ctx.lineJoin = "round"; ctx.lineWidth = 5; ctx.strokeStyle = C.floor;
       ctx.strokeText(t.text, best.x, best.y + h / 2 + 1);
       ctx.fillStyle = t.colour; ctx.fillText(t.text, best.x, best.y + h / 2 + 1);
     });
+    return out;
+  }
+
+  // Where the clip ends: the helper's distance to the man left and the nearest other defender's (ft).
+  function measureOf(d) {
+    if (d.man_left_index === null || d.man_left_index === undefined) return null;
+    const p = d.players_xy[d.n_frames - 1], left = p[d.man_left_index];
+    let other = -1;
+    for (let k = 5; k < 10; k++) if (k !== d.helper_index && (other < 0 || dist(p[k], left) < dist(p[other], left))) other = k;
+    return { helper: dist(p[d.helper_index], left), other: dist(p[other], left), k: other };
   }
 
   function draw() {
     const d = drive(), fr = Math.min(d.n_frames - 1, Math.max(0, Math.round(f)));
     drawCourt();
-    const r = Math.max(7, 1.25 * scale), pale = parseFloat(css("--pale")) || 0.35;
+    const r = Math.max(8, 1.3 * scale), pale = 0.4;
     const pos = (g, k) => d.players_xy[g][k];
-    const trail = Math.round(0.8 * d.fps);
+    // Trails that fade: 0.8 s for everybody, twice that and glowing for the four that matter.
     for (let k = 0; k < 10; k++) {
-      const pts = [];
-      for (let g = Math.max(0, fr - trail); g <= fr; g++) pts.push(pos(g, k));
-      ctx.globalAlpha = 0.35; ctx.strokeStyle = k < 5 ? css("--off") : css("--def"); ctx.lineWidth = 2;
-      poly(pts, false); ctx.stroke(); ctx.globalAlpha = 1;
+      const ro = role(d, k), len = Math.round((ro ? 1.6 : 0.8) * d.fps), from = Math.max(0, fr - len);
+      ctx.strokeStyle = ro ? ro[0] : C.faint; ctx.lineWidth = ro ? 3 : 1.5; ctx.lineCap = "round";
+      ctx.shadowColor = ro ? ro[0] : "transparent"; ctx.shadowBlur = ro ? 10 : 0;
+      for (let g = from; g < fr; g++) {
+        ctx.globalAlpha = (ro ? 0.85 : 0.5) * (g - from + 1) / (fr - from);
+        poly([pos(g, k), pos(g + 1, k)], false); ctx.stroke();
+      }
     }
-    const tags = [];
-    const tag = (k, text, colour, rr) => { const [x, y] = pos(fr, k); tags.push({ X: sx(y), Y: sy(x), r: rr, text, colour }); };
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    const tags = [], dots = [];
+    const m = measureOf(d), atEnd = fr === d.n_frames - 1;
+    drawn.measure = false;
+    if (m && measureOn && atEnd) {
+      const L = pos(fr, d.man_left_index), LX = sx(L[1]), LY = sy(L[0]);
+      [[d.helper_index, C.orange, m.helper, [7, 6]], [m.k, C.green, m.other, []]].forEach(([k, colour, ft, dash]) => {
+        const P = pos(fr, k), PX = sx(P[1]), PY = sy(P[0]);
+        ctx.strokeStyle = colour; ctx.lineWidth = 2.5; ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(PX, PY); ctx.lineTo(LX, LY); ctx.stroke(); ctx.setLineDash([]);
+      });
+      drawn.measure = true;
+    }
     for (let k = 0; k < 10; k++) {
-      const [x, y] = pos(fr, k), det = d.detected[fr][k], p = d.players[k];
-      const X = sx(y), Y = sy(x);
+      const [x, y] = pos(fr, k), det = d.detected[fr][k], p = d.players[k], ro = role(d, k);
+      const X = sx(y), Y = sy(x), rr = p.side === "defense" ? r : r * 0.85;
       ctx.globalAlpha = det ? 1 : pale;
+      if (ro) { ctx.shadowColor = ro[0]; ctx.shadowBlur = 14; }
       if (p.side === "defense") {
-        ctx.fillStyle = css("--def"); ctx.beginPath(); ctx.arc(X, Y, r, 0, 2 * Math.PI); ctx.fill();
-        ctx.fillStyle = css("--panel"); ctx.font = `700 ${Math.round(r * 1.25)}px Barlow, system-ui, sans-serif`;
+        ctx.fillStyle = ro ? ro[0] : C.fg; ctx.beginPath(); ctx.arc(X, Y, rr, 0, 2 * Math.PI); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = C.bg; ctx.font = `700 ${Math.round(rr * 1.25)}px ${DISPLAY}`;
         ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(k - 4), X, Y + 1);
       } else {
-        ctx.fillStyle = css("--off"); ctx.beginPath(); ctx.arc(X, Y, r * 0.85, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = C.floor; ctx.strokeStyle = ro ? ro[0] : C.muted; ctx.lineWidth = ro ? 4 : 2.5;
+        ctx.beginPath(); ctx.arc(X, Y, rr, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0;
       }
       ctx.globalAlpha = 1;
-      if (k === d.helper_index) { ring(X, Y, r + 5, css("--helper"), 4); tag(k, "helper", css("--helper"), r + 5); }
-      if (d.second !== "none" && k === d.second) { ring(X, Y, r + 5, css("--second"), 4); tag(k, "second helper", css("--second"), r + 5); }
-      if (k === d.man_left_index) { ring(X, Y, r * 0.85 + 6, css("--left"), 4); tag(k, "man left", css("--left"), r * 0.85 + 6); }
-      if (p.handler) { ring(X, Y, r * 0.85 + 2.5, css("--fg"), 2.5); tag(k, "driver", css("--fg"), r * 0.85 + 2.5); }
+      dots.push({ x: X - rr - 3, y: Y - rr - 3, w: 2 * rr + 6, h: 2 * rr + 6 });
+      if (ro) tags.push({ X, Y, r: rr + 3, text: ro[1], colour: ro[0] });
     }
     const b = d.ball_xy[fr];
-    if (b) { ctx.fillStyle = css("--ball"); ctx.beginPath(); ctx.arc(sx(b[1]), sy(b[0]), Math.max(4, 0.6 * scale), 0, 2 * Math.PI); ctx.fill(); }
-    const rr = r + 6;
-    placeTags(tags, d.players_xy[fr].map(([x, y]) => ({ x: sx(y) - rr, y: sy(x) - rr, w: 2 * rr, h: 2 * rr })));
+    if (b) { ctx.fillStyle = C.white; ctx.strokeStyle = C.bg; ctx.lineWidth = 1.5; ctx.beginPath();
+      ctx.arc(sx(b[1]), sy(b[0]), Math.max(4, 0.55 * scale), 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+    if (drawn.measure) {  // the two distances, as words the tags must avoid
+      const L = pos(fr, d.man_left_index), LX = sx(L[1]), LY = sy(L[0]);
+      [[d.helper_index, C.orange, m.helper], [m.k, C.green, m.other]].forEach(([k, colour, ft]) => {
+        const P = pos(fr, k);
+        tags.push({ X: (sx(P[1]) + LX) / 2, Y: (sy(P[0]) + LY) / 2, r: 2, text: fmt(ft) + " ft", colour });
+      });
+    }
+    drawn.tags = placeTags(tags, dots); drawn.dots = dots;
     const t = tOf(fr);
     let ph = t < 0 ? "before the drive" : "drive";
     if (d.pass_index !== null && fr >= d.pass_index) ph = "after the pass";
@@ -369,9 +437,9 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   }
 
   function verdict(d) {
-    const second = d.second === "none" ? "nobody helps the helper"
-      : d.second === d.handler_def_index ? "the driver's own defender takes the man left"
-      : "another defender (no. " + (d.second - 4) + ") takes the man left";
+    const second = d.second === "none" ? "nobody takes his man"
+      : d.second === d.handler_def_index ? "the beaten defender takes his man"
+      : "a third defender (no. " + (d.second - 4) + ") takes his man";
     return `${TYPE_NAME[d.type]} · ${second} · ${d.back ? "the helper goes back" : "the helper does not go back"}` +
       (d.doubtful ? " (the coach marked it doubtful)" : "");
   }
@@ -386,9 +454,14 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   }
 
   function renderUI() {
-    const d = drive(), list = shown(), at = list.indexOf(cur);
+    const d = drive(), list = shown(), at = list.indexOf(cur), m = measureOf(d);
     $("driveId").textContent = "Drive " + d.id;
     $("verdict").textContent = verdict(d);
+    const me = $("measure"); me.textContent = "";
+    if (m) {
+      const b = (t) => { const e = document.createElement("b"); e.textContent = t; return e; };
+      me.append("Where the clip ends, the helper is ", b(fmt(m.helper) + " ft"), " from his man; the nearest other defender, ", b(fmt(m.other) + " ft"), ".");
+    }
     $("pos").textContent = `${at + 1} of ${list.length}`;
     $("prev").disabled = at <= 0; $("next").disabled = at < 0 || at === list.length - 1;
     document.querySelectorAll(".chip").forEach((c) => {
@@ -398,11 +471,12 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
     });
     document.querySelectorAll("#filters button").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.f === filter));
-      const test = FILTERS.find((x) => x[0] === b.dataset.f);
-      b.textContent = `${test[1]} (${data.filter((x) => x.round === round && test[2](x)).length})`;
+      const test = FILTERS.find((x) => x[0] === b.dataset.f), n = data.filter((x) => x.round === round && test[2](x)).length;
+      b.textContent = `${test[1]} (${n})`;
+      if (test[0] === "alone") { const s = document.createElement("span"); s.textContent = "The last man stepped out and nobody took his man."; b.appendChild(s); }
     });
     document.querySelectorAll("#rounds button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.round) === round)));
-    document.querySelectorAll(".finding").forEach((p) => { p.hidden = Number(p.dataset.round) !== round; });
+    $("measureBtn").setAttribute("aria-pressed", String(measureOn));
   }
 
   function goto(k) {
@@ -414,8 +488,8 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
     renderUI();
   }
   function setRound(n) { round = n; filter = "all"; setFilter("all"); }
-  let film = false;
   function setFilm(on) { film = !!on; document.documentElement.classList.toggle("film", film); resize(); }
+  function setMeasure(on) { measureOn = !!on; renderUI(); draw(); }
 
   function play(on) {
     playing = on;
@@ -435,6 +509,7 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   $("scrub").addEventListener("input", (e) => { play(false); f = Number(e.target.value); draw(); });
   $("play").addEventListener("click", () => play(!playing));
+  $("measureBtn").addEventListener("click", () => setMeasure(!measureOn));
   document.querySelectorAll(".speed button").forEach((bt) => bt.addEventListener("click", () => {
     speed = Number(bt.dataset.speed);
     document.querySelectorAll(".speed button").forEach((o) => o.setAttribute("aria-pressed", String(o === bt)));
@@ -446,9 +521,11 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   if (window.ResizeObserver) new ResizeObserver(() => {
     if (canvas.clientWidth !== cssW) resize();
   }).observe(canvas);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!playing) draw(); });
 
-  FILTERS.forEach(([name, text, test]) => {
+  FILTERS.forEach(([name]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.f = name;
+    if (name === "alone") b.className = "watch";
     b.addEventListener("click", () => setFilter(name)); $("filters").appendChild(b);
   });
   document.querySelectorAll("#rounds button").forEach((b) => b.addEventListener("click", () => setRound(Number(b.dataset.round))));
@@ -458,7 +535,7 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
     $("chips").appendChild(c);
   });
 
-  // For a film recorder: select and seek draw synchronously.
+  // For a film recorder and for tests: select and seek draw synchronously; state() says what was drawn.
   window.viewer = {
     select(id) {
       const k = data.findIndex((d) => d.id === id); if (k < 0) return false;
@@ -469,6 +546,12 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
     play(on) { play(!!on); },
     ids() { return data.map((d) => d.id); },
     film(on) { setFilm(on); },
+    measure(on) { setMeasure(on); },
+    state() {
+      const d = drive();
+      return { id: d.id, frame: Math.round(f), frames: d.n_frames, round, filter, playing, measure: drawn.measure,
+        tags: drawn.tags, dots: drawn.dots, overlaps: drawn.tags.filter((t) => drawn.dots.some((o) => hit(t, o))).length };
+    },
   };
 
   if (/[?&]film=1\b/.test(location.search)) document.documentElement.classList.add("film"), film = true;

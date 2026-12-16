@@ -43,3 +43,12 @@ def test_gaps_cover_every_drive_with_a_man_left():
     assert (len(g3), sum(m for _, m, _ in g3)) == (37, 13)
     assert (len(g4), sum(m for _, m, _ in g4)) == (31, 13)
     assert dict((i, round(g, 1)) for i, _, g in g4)["M25"] == 1.8
+
+
+def test_a_face_that_cannot_be_fetched_falls_back_with_a_warning(tmp_path, monkeypatch, capsys):
+    import second_help_figures as m
+
+    monkeypatch.setattr(m, "FONTS", {"head": ("http://127.0.0.1:9/ChakraPetch-Bold.ttf", "0" * 64)})
+    got = m.faces(tmp_path)
+    assert got["head"].get_family() == ["DejaVu Sans"]
+    assert "warning: ChakraPetch-Bold.ttf not available" in capsys.readouterr().out

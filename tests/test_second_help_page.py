@@ -71,3 +71,10 @@ def test_counts_must_equal_the_score_csv(monkeypatch):
     monkeypatch.setattr(second_help_page, "csv_counts", lambda name: (9, 13, 4, 17))
     with pytest.raises(SystemExit):
         build()
+
+
+def test_one_dark_theme_in_the_videos_colours_and_the_drives_to_watch():
+    page = build()
+    assert "prefers-color-scheme" not in page and "data-theme" not in page
+    for token in ("#0B0F0D", "#32FE6B", "#FF8A3D", "Chakra+Petch", "The drives to watch"):
+        assert token in page
