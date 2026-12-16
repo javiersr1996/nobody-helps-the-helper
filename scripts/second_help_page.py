@@ -1,15 +1,22 @@
 # ruff: noqa: E501  (the HTML/JS template below keeps its lines long)
-"""Builds reports/who_helps_the_helper.html: a read-only viewer of the 38 drives with the coach's labels.
+"""Builds reports/who_helps_the_helper.html: a read-only viewer of the drives with the coach's labels.
 
-Merges label_sample3.json (page data), label_coach3.json (his labels; the private note is dropped) and
-label_sample3_key.json (the driver's own defender, the man left) into one self-contained HTML file.
+Round 3 (38 drives, ids L..): label_sample3.json (page data), label_coach3.json (his labels; the private
+note is dropped) and label_sample3_key.json (the driver's own defender, the man left). Round 4 (ids M..):
+the drives `label_round4.helped_rows` scores (he names a helper who is not the driver's own defender),
+from label_sample4.json, label_coach4.json and label_sample4_key.json. One self-contained HTML file; the
+header counts are computed from the labels and must equal the two score CSVs, or the build fails.
+`?film=1` (or `window.viewer.film(true)`) lays the court out large for the film recorder.
 Run: uv run python scripts/second_help_page.py
 """
 
 from __future__ import annotations
 
+import csv
 import json
 from pathlib import Path
+
+from label_round4 import helped_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
@@ -23,7 +30,8 @@ def _load(name: str) -> dict:
 
 
 def merge() -> list[dict]:
-    """One dict per drive: the page fields plus the coach's label and the two key fields. No note, no source ids."""
+    """One dict per drive, round 3 then round 4: the page fields, the coach's label, the helper, the man
+    left and the driver's own defender. No note, no source ids."""
     sample, coach, key = _load("label_sample3.json"), _load("label_coach3.json"), _load("label_sample3_key.json")
     keyed = {k["id"]: k for k in key["drives"]}
     out = []
@@ -33,8 +41,25 @@ def merge() -> list[dict]:
         row.update({f: lab[f] for f in LABEL_FIELDS})
         row["man_left_index"] = k["man_left_index"]
         row["handler_def_index"] = k["handler_def_index"]
+        row["round"] = 3
+        out.append(row)
+    sample, coach, key = _load("label_sample4.json"), _load("label_coach4.json"), _load("label_sample4_key.json")
+    page = {d["id"]: d for d in sample["drives"]}
+    for r in helped_rows(key, coach["labels"]):
+        lab = coach["labels"][r["id"]]
+        row = {a: b for a, b in page[r["id"]].items() if a not in ("note", "drive_id", "game")}
+        row.update({f: lab[f] for f in LABEL_FIELDS})
+        row.update(helper_index=r["helper"], man_left_index=r["left"], handler_def_index=r["hdef"], round=4)
         out.append(row)
     return out
+
+
+def csv_counts(name: str) -> tuple[int, int, int, int]:
+    """(helped after last, last, helped after corta, corta) as the round's score CSV has them."""
+    with (REPORTS / name).open(encoding="utf-8", newline="") as f:
+        row = next(r for r in csv.DictReader(f)
+                   if (r["test"], r["sample"]) == ("second_after_last_vs_corta", "with_doubtful"))
+    return int(row["k1"]), int(row["n1"]), int(row["k2"]), int(row["n2"])
 
 
 def counts(drives: list[dict]) -> dict[str, int]:
@@ -53,18 +78,18 @@ def counts(drives: list[dict]) -> dict[str, int]:
 
 def build() -> str:
     drives = merge()
-    c = counts(drives)
-    assert (c["last_helped"], c["last"], c["short_helped"], c["short"]) == (11, 15, 2, 18), c
-    payload = json.dumps(drives, separators=(",", ":")).replace("</", "<\\/")
+    tokens = {"__DATA__": json.dumps(drives, separators=(",", ":")).replace("</", "<\\/"), "__REPO__": REPO_URL}
+    for rnd in (3, 4):
+        c = counts([d for d in drives if d["round"] == rnd])
+        got = (c["last_helped"], c["last"], c["short_helped"], c["short"])
+        want = csv_counts(f"label_round{rnd}_scores.csv")
+        if got != want:
+            raise SystemExit(f"round {rnd}: the labels give {got}, label_round{rnd}_scores.csv says {want}")
+        tokens.update({f"__LAST_HELPED{rnd}__": c["last_helped"], f"__LAST{rnd}__": c["last"],
+                       f"__SHORT_HELPED{rnd}__": c["short_helped"], f"__SHORT{rnd}__": c["short"],
+                       f"__N{rnd}__": c["all"]})
     page = TEMPLATE
-    for token, val in {
-        "__DATA__": payload,
-        "__LAST_HELPED__": c["last_helped"],
-        "__LAST__": c["last"],
-        "__SHORT_HELPED__": c["short_helped"],
-        "__SHORT__": c["short"],
-        "__REPO__": REPO_URL,
-    }.items():
+    for token, val in tokens.items():
         page = page.replace(token, str(val))
     return page
 
@@ -74,8 +99,8 @@ TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Who helps the helper? 38 drives from Liga ACB, labelled by a coach</title>
-<meta name="description" content="Somebody helps the helper after the last man's help in __LAST_HELPED__ of __LAST__ drives, after a short help in __SHORT_HELPED__ of __SHORT__. A read-only viewer of 38 drives from SkillCorner's open tracking of Liga ACB, with one coach's blind labels.">
+<title>Who helps the helper? Drives from Liga ACB, labelled by a coach</title>
+<meta name="description" content="Somebody helps the helper after the last man's help in __LAST_HELPED3__ of __LAST3__ drives, after a short help in __SHORT_HELPED3__ of __SHORT3__; on __N4__ drives the coach had never seen, in __LAST_HELPED4__ of __LAST4__ and __SHORT_HELPED4__ of __SHORT4__. A read-only viewer of drives from SkillCorner's open tracking of Liga ACB, with one coach's blind labels.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root {
@@ -129,6 +154,19 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
 .chip { padding: 0; font: 500 .9rem var(--mono); }
 .chip.cur { background: var(--accent); color: var(--panel); border-color: var(--accent); }
 .err { border-color: var(--off); }
+[hidden] { display: none !important; }
+/* Film mode: the court as tall as the window, the label beside it in large type, nothing else. */
+:root.film main { max-width: none; padding-block: 24px; }
+:root.film header, :root.film .key, :root.film .ctl, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how { display: none; }
+:root.film .layout { grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; }
+:root.film canvas#court { width: calc((100vh - 48px) / 1.055); max-width: 62vw; }
+:root.film .card { padding: 28px 32px; }
+:root.film .drive-id { font-size: 1.7rem; margin-bottom: 10px; }
+:root.film h2 { font-size: 1.7rem; color: var(--muted); margin-bottom: 14px; }
+:root.film .verdict { font-size: 2.5rem; line-height: 1.25; }
+:root.film .side { gap: 28px; }
+:root.film .stage { position: relative; }
+:root.film .phase { position: absolute; left: calc(100% + 40px); bottom: 0; white-space: nowrap; font-size: 1.9rem; color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
 </style>
 </head>
@@ -136,7 +174,8 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
 <main>
   <header>
     <h1>Who helps the helper?</h1>
-    <p class="finding">After the last man's help, somebody helps the helper in <b>__LAST_HELPED__ of __LAST__</b> drives; after a short help, in <b>__SHORT_HELPED__ of __SHORT__</b>. <a href="__REPO__">Code and method on GitHub</a>.</p>
+    <p class="finding" data-round="3">Round 3, the discovery. After the last man's help, somebody helps the helper in <b>__LAST_HELPED3__ of __LAST3__</b> drives; after a short help, in <b>__SHORT_HELPED3__ of __SHORT3__</b>. <a href="__REPO__">Code and method on GitHub</a>.</p>
+    <p class="finding" data-round="4" hidden>Round 4, the replication on drives the coach had never seen. After the last man's help, somebody helps the helper in <b>__LAST_HELPED4__ of __LAST4__</b> drives; after a short help, in <b>__SHORT_HELPED4__ of __SHORT4__</b>. <a href="__REPO__">Code and method on GitHub</a>.</p>
   </header>
 
   <div class="layout">
@@ -144,11 +183,11 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
       <canvas id="court" role="img" aria-label="Top view of the drive: the basket at the top, offense in red, defense in blue with numbers 1 to 5"></canvas>
       <p class="key">Red: offense. Blue with a number: defense. Orange dot: ball. Rings: helper, second helper, man left, driver.</p>
       <div class="phase" id="phase" aria-live="off"></div>
-      <div>
+      <div class="ctl">
         <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Moment of the drive">
         <div class="track" id="track"></div>
       </div>
-      <div class="row">
+      <div class="row ctl">
         <button id="play" type="button">Play</button>
         <div class="row speed" role="group" aria-label="Speed">
           <button type="button" data-speed="0.25">0.25x</button>
@@ -164,17 +203,21 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
         <h2 id="coachH">The coach's label</h2>
         <p class="verdict" id="verdict"></p>
       </section>
+      <div class="filters" id="rounds" role="group" aria-label="Round of labels">
+        <button type="button" data-round="3">Round 3: the discovery (__N3__ drives)</button>
+        <button type="button" data-round="4">Round 4: the replication (__N4__ never-seen drives)</button>
+      </div>
       <div class="filters" id="filters" role="group" aria-label="Filter the drives by type of help"></div>
-      <div class="row">
+      <div class="row nav">
         <button type="button" id="prev">Previous</button>
         <button type="button" id="next">Next</button>
         <span class="phase" id="pos"></span>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Go to a drive"></div>
-      <section class="card">
+      <section class="card how">
         <h2>How to read it</h2>
         <p>Positions come from SkillCorner's open tracking, 25 frames per second. A pale player is a position the camera did not detect: the provider estimated it. The clip runs from 0.5 s before the drive to the first shot, or to 2 s after the first pass.</p>
-        <p>The labels are from one coach, who watched each drive blind to any rule, with his expectation fixed in git before he labelled. He named the first helper; then the type of help, the second helper (the defender who covers the man the helper left, or nobody), and whether the helper goes back to his man.</p>
+        <p>The labels are from one coach, who watched each drive blind to any rule, with his expectation fixed in git before he labelled. He named the first helper; then the type of help, the second helper (the defender who covers the man the helper left, or nobody), and whether the helper goes back to his man. Round 4 asks the same on drives he had never seen; it shows the ones where he named a helper other than the driver's own defender.</p>
       </section>
     </div>
   </div>
@@ -188,15 +231,16 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   const W = 49.21, X0 = -45.93, VX0 = -47.8, X1 = 4.0, RIM_X = -40.76;
   const TYPE_NAME = { corta: "Short help", last: "Last man's help", otra: "Other help" };
   const FILTERS = [["all", "All", () => true], ["last", "Last man's help", (d) => d.type === "last"],
+    ["alone", "Last man's help, nobody takes his man", (d) => d.type === "last" && d.second === "none"],
     ["corta", "Short help", (d) => d.type === "corta"], ["otra", "Other", (d) => d.type === "otra"]];
   const data = JSON.parse($("payload").textContent);
-  let filter = "all", cur = 0, f = 0, playing = false, speed = 0.5, last = 0;
+  let round = 3, filter = "all", cur = 0, f = 0, playing = false, speed = 0.5, last = 0;
   let scale = 7, pad = 10, cssW = 360, cssH = 360;
 
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const fmt = (t) => t.toFixed(1);
   const drive = () => data[cur];
-  const inFilter = (d) => FILTERS.find((x) => x[0] === filter)[2](d);
+  const inFilter = (d) => d.round === round && FILTERS.find((x) => x[0] === filter)[2](d);
   const shown = () => data.map((d, k) => k).filter((k) => inFilter(data[k]));
   const tOf = (fr) => (fr - drive().drive_start_index) / drive().fps;
 
@@ -251,7 +295,7 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
 
   // Short words next to the rings, placed so they stay on the court and avoid each other.
   function placeTags(tags, obstacles) {
-    const fs = Math.round(Math.max(13, Math.min(17, scale * 1.4)));
+    const fs = Math.round(Math.max(13, Math.min(film ? 26 : 17, scale * 1.4)));
     ctx.font = `700 ${fs}px Barlow, system-ui, sans-serif`; ctx.textBaseline = "middle";
     const placed = obstacles.slice();
     const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -352,7 +396,13 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
       c.hidden = !inFilter(data[k]); c.classList.toggle("cur", k === cur);
       c.setAttribute("aria-current", k === cur ? "true" : "false");
     });
-    document.querySelectorAll("#filters button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === filter)));
+    document.querySelectorAll("#filters button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.f === filter));
+      const test = FILTERS.find((x) => x[0] === b.dataset.f);
+      b.textContent = `${test[1]} (${data.filter((x) => x.round === round && test[2](x)).length})`;
+    });
+    document.querySelectorAll("#rounds button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.round) === round)));
+    document.querySelectorAll(".finding").forEach((p) => { p.hidden = Number(p.dataset.round) !== round; });
   }
 
   function goto(k) {
@@ -363,6 +413,9 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
     if (!inFilter(drive())) { cur = shown()[0]; f = 0; buildTrack(); draw(); play(!reduced); }
     renderUI();
   }
+  function setRound(n) { round = n; filter = "all"; setFilter("all"); }
+  let film = false;
+  function setFilm(on) { film = !!on; document.documentElement.classList.toggle("film", film); resize(); }
 
   function play(on) {
     playing = on;
@@ -396,9 +449,9 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
 
   FILTERS.forEach(([name, text, test]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.f = name;
-    b.textContent = `${text} (${data.filter(test).length})`;
     b.addEventListener("click", () => setFilter(name)); $("filters").appendChild(b);
   });
+  document.querySelectorAll("#rounds button").forEach((b) => b.addEventListener("click", () => setRound(Number(b.dataset.round))));
   data.forEach((d, k) => {
     const c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.dataset.k = String(k);
     c.textContent = d.id.slice(1); c.setAttribute("aria-label", "Drive " + d.id); c.addEventListener("click", () => goto(k));
@@ -409,14 +462,16 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   window.viewer = {
     select(id) {
       const k = data.findIndex((d) => d.id === id); if (k < 0) return false;
-      play(false); if (!inFilter(data[k])) filter = "all";
+      play(false); round = data[k].round; if (!inFilter(data[k])) filter = "all";
       cur = k; f = 0; buildTrack(); renderUI(); draw(); return true;
     },
     seek(frame) { play(false); f = Math.max(0, Math.min(drive().n_frames - 1, frame)); draw(); },
     play(on) { play(!!on); },
     ids() { return data.map((d) => d.id); },
+    film(on) { setFilm(on); },
   };
 
+  if (/[?&]film=1\b/.test(location.search)) document.documentElement.classList.add("film"), film = true;
   resize(); buildTrack(); renderUI(); play(!reduced);
 })();
 </script>
