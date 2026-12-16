@@ -257,13 +257,23 @@ def test_a_drive_under_review_is_never_the_one_picked_by_rule(monkeypatch, tmp_p
     assert pick_drives(merge()) == picks
 
 
-def test_the_three_hard_drives_come_from_the_coachs_round_2_notes():
+def test_the_three_hard_drives_are_the_coachs_example_and_two_from_his_notes():
+    import json
+
     hard = pick_hard()
-    assert {k: d["id"] for k, d in hard.items()} == {"coverage": "K11", "switch": "K14", "fake": "K08"}
+    show = json.loads((ROOT / "reports" / "showcase.json").read_text(encoding="utf-8"))["hard_example"]
+    assert {k: d["id"] for k, d in hard.items()} == {"coverage": show["id"], "switch": "K14", "fake": "K08"}
     assert hard["coverage"]["helper_index"] is None and hard["switch"]["helper_index"] is None
     assert hard["fake"]["helper_index"] == 9  # the helper he named there: ringed in orange
+    # the provider's two screens of the chosen clip, inside the clip he labelled, in order
+    marks = hard["coverage"]["marks"]
+    assert [kind for _, kind in marks] == ["pick", "off_ball_screen"]
+    assert all(0 <= at < hard["coverage"]["n_frames"] for at, _ in marks) and marks[0][0] < marks[1][0]
+    s = panels.strings(README, len(merge()))["hard"]
+    assert s["coverage_sub"] and s["coverage_sub"] in show["title"] and not s["coverage_sub"].startswith("it is")
     shown = " ".join(panels.flat(panels.strings(README, len(merge()))))
     assert "bloqueo" not in shown and "finta" not in shown  # his notes never reach the screen
+
 
 
 def test_the_film_shows_the_clip_the_coach_labelled_not_the_whole_chance():

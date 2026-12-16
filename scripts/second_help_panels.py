@@ -189,12 +189,12 @@ def strings(readme: str, n_drives: int) -> dict[str, object]:
     if len(expect) != 2:
         raise ValueError(f"the README's expectation has {len(expect)} sentences, not 2")
     r3, r4, both = round_outcomes(3), round_outcomes(4), cr.after_last()
+    show = json.loads((ROOT / "reports" / "showcase.json").read_text(encoding="utf-8"))
     s4 = cr.csv(cr.R4)
     row = lambda test, sample="with_doubtful": cr.r(s4, test, sample)  # noqa: E731
     auc3 = float(cr.r(cr.csv(cr.R3), "after_score_cover_gap_auc")["k1"])
     third, only = row("third_defender"), row("after_score_position_only")
     of = lambda k, n: f"{int(k)} of {int(n)}"  # noqa: E731
-    show = json.loads((ROOT / "reports" / "showcase.json").read_text(encoding="utf-8"))
     return {
         "outcomes": {3: r3, 4: r4},
         "showcase": {"ids": {d["id"] for d in show["drives"]}, "say": show["meta"]["say"],
@@ -205,6 +205,8 @@ def strings(readme: str, n_drives: int) -> dict[str, object]:
         "question": ["When a defender steps out to stop a drive,", "who covers the man he leaves?"],
         "hard": {"kicker": "A help looks like", "coverage": ["a ball-screen", "coverage"], "switch": ["a switch"],
                  "fake": ["one fake step"], "fake_kicker": "A short help can be",
+                 "coverage_sub": re.sub(r"^it is ", "", show["hard_example"]["title"].split(": ", 1)[1]),
+                 "marks": {"pick": "ball screen", "off_ball_screen": "off-ball screen"},
                  "fake_sub": ["The data has a dot per player,", "not a body."]},
         "rule": ["No rule I wrote", "clearly beat", "\u201cnobody ever helps\u201d."],
         "eye": ["So the ground truth here", "is my eye."],
@@ -592,6 +594,19 @@ class Painter:
         self.paint_court(img, COURT_LEFT, drive, f, roles, key=key)
         a = ease(t, 0, 0.3)
         y = self.side(d, s["fake_kicker"] if key == "fake" else s["kicker"], [(line, ORANGE) for line in s[key]], a)
+        if key == "coverage":
+            lines = self.fit(s["coverage_sub"], 40)
+            if len(lines) <= 2:
+                for k, line in enumerate(lines):
+                    self.text(d, (SIDE_X, y + 30 + 54 * k), line, "label", 40, MUTED, ease(t, 0.5, 0.5))
+            ox, oy = COURT_LEFT
+            for at, kind in drive.get("marks", ()):  # the provider's screens, named as they happen
+                since = (f - at) / drive["fps"]
+                if since >= 0:
+                    n = [k for _, k in drive["marks"]].index(kind)
+                    a2 = ease(since, 0, 0.25)
+                    d.rectangle((ox + 28, oy + CH - 150 + 60 * n, ox + 34, oy + CH - 106 + 60 * n), fill=mix(ORANGE, a2, FLOOR))
+                    self.text(d, (ox + 48, oy + CH - 152 + 60 * n), s["marks"][kind], "heading", 40, ORANGE, a2, ground=FLOOR)
         if key == "fake":
             for k, line in enumerate(s["fake_sub"]):
                 self.text(d, (SIDE_X, y + 40 + 60 * k), line, "label", 44, TEXT if k == 0 else MUTED, ease(t, 1.6 + 0.3 * k, 0.5))

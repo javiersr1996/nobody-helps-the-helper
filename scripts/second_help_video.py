@@ -26,10 +26,12 @@ rotates, the short help where the helper goes back, and the last man's help wher
 his man. The labelling shot uses the first round-4 drive in label order that is not doubtful,
 not one of those four and not under "reviews" in reports/label_coach4_review.json. Every count
 on screen still comes from all the labelled drives.
-Section 1 shows why a help is hard to see with three round-2 drives picked from the coach's own
-notes in reports/label_coach2.json (`pick_hard`, first match in id order; the notes stay off
-screen): a ball-screen coverage (he named no helper and the note is "defensas de bloqueo
-directo"), a switch (no helper, the note says "defensa de cambios") and a fake step (he named a
+Section 1 shows why a help is hard to see with three drives (`pick_hard`): a ball-screen
+coverage, the drive the coach chose for it (the "hard_example" of reports/showcase.json, as he
+labelled it in round 3), with the provider's ball screen and off-ball screen of that clip named
+on the court when they happen (reports/viewer_clips.json); and two round-2 drives picked from
+his own notes in reports/label_coach2.json, first match in id order, the notes off screen: a
+switch (he named no helper and the note says "defensa de cambios") and a fake step (he named a
 helper, ringed in orange, and the note says "hace finta", the whole word).
 Nothing is filmed from the HTML viewer and no PNG is pasted: the court is drawn from the same
 positions the viewer holds (`second_help_page.merge`), interpolated between tracking frames.
@@ -181,22 +183,34 @@ def reviewed() -> set[str]:
 
 #: What makes a help hard to see, from the coach's own round-2 notes: (key, he named a helper,
 #: what his note says). The first match in id order; the notes are never shown.
-HARD = (("coverage", False, r"^defensas? de bloqueo directo$"), ("switch", False, r"defensa de cambios"),
-        ("fake", True, r"hace finta\b"))
+HARD = (("switch", False, r"defensa de cambios"), ("fake", True, r"hace finta\b"))
+MARKS = ("pick", "off_ball_screen")  # the provider's events marked on the coverage clip
 
 
 def pick_hard() -> dict[str, dict]:
-    """The three round-2 drives of HARD, each in the painter's drive format (no second helper,
-    no man left; the helper only where he named one)."""
+    """The three drives of section 1, each in the painter's drive format (no second helper, no
+    man left; the helper only on the fake step). "coverage" is the drive the coach chose
+    (SHOWCASE, key "hard_example"), as he labelled it in round 3, with the provider's screens
+    of that clip as `marks` (frame in the clip, kind) when reports/viewer_clips.json has them;
+    the other two are HARD's, from round 2."""
+    bare = {"second": "none", "helper_index": None, "man_left_index": None, "handler_def_index": None}
+    did = json.loads(SHOWCASE.read_text(encoding="utf-8"))["hard_example"]["id"]
+    page3 = {d["id"]: d for d in json.loads((REPORTS / "label_sample3.json").read_text(encoding="utf-8"))["drives"]}
+    marks, clips = [], REPORTS / "viewer_clips.json"
+    if clips.exists():
+        long = next(c for c in json.loads(clips.read_text(encoding="utf-8"))["clips"] if c["id"] == did)
+        first, last = long["label_window"]
+        if last + 1 - first != page3[did]["n_frames"]:
+            raise ValueError(f"{did}: the viewer's labelled window is not the clip he labelled")
+        marks = [(e["frame"] - first, e["kind"]) for e in long["events"]
+                 if e["kind"] in MARKS and first <= e["frame"] <= last]
+    out = {"coverage": {**page3[did], **bare, "marks": marks}}
     labels = json.loads((REPORTS / "label_coach2.json").read_text(encoding="utf-8"))["labels"]
     page = {d["id"]: d for d in json.loads((REPORTS / "label_sample2.json").read_text(encoding="utf-8"))["drives"]}
-    out = {}
     for key, named, pattern in HARD:
         did = next(i for i in sorted(page) if (labels[i]["helper"] != "none") == named
                    and re.search(pattern, labels[i].get("note", "").strip()))
-        helper = int(labels[did]["helper"]) if named else None
-        out[key] = {**page[did], "second": "none", "helper_index": helper, "man_left_index": None,
-                    "handler_def_index": None}
+        out[key] = {**page[did], **bare, "helper_index": int(labels[did]["helper"]) if named else None}
     return out
 
 
