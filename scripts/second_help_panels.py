@@ -17,6 +17,7 @@ through `check_readme` and `second_help_figures`; nothing is typed here.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
 import sys
@@ -34,7 +35,9 @@ TEXT, MUTED, FAINT = "#DDE5DF", "#AAB7AF", "#7D8C83"
 AXES = "#5F6E65"
 GREEN, ORANGE = "#32FE6B", "#FF8A3D"
 FLOOR, PAINT = "#0F1913", "#14221A"  # the court a shade off the ground, the key a shade more
-DIM_ORANGE = "#9C5A2E"  # a third defender: the second accent, held back
+#: The four outcomes for the man left, in bar order, in the README figure's and the viewer's
+#: colours: whoever takes him is green, the helper going back himself is the helper's orange.
+OUTCOME = {"beaten": GREEN, "third": "#1C8C42", "back": ORANGE, "nobody": "#2B352F"}
 
 # The faces, as the football film fetches them: pinned commits, checked by sha256, never committed.
 GOOGLE_FONTS = "https://raw.githubusercontent.com/google/fonts/e7db6ca603fd4862010383ff17ffd6cc4ffac1c0"
@@ -49,20 +52,23 @@ FONTS = {
 }
 
 THEME = ("Who helps", "the helper?")  # the left margin, as "Defensive Positioning" in football
-CAPTION_SIZE, CAPTION_WIDTH, CAPTION_BOTTOM, CAPTION_LEADING = 44, 1600, 1044, 56
-CAPTION_TOP = 930  # nothing but the caption is drawn below this line
+CAPTION_SIZE, CAPTION_WIDTH, CAPTION_BOTTOM, CAPTION_LEADING = 48, 1600, 1050, 60
+CAPTION_TOP = 920  # nothing but the caption is drawn below this line
 
 # The court, in the page's feet: x along the court (the attacked rim at RIM_X), +y the attack's left.
 COURT_W, BASELINE_X, RIM_X = 49.21, -45.93, -40.76
-VIEW_X = (-47.6, -10.6)  # the baseline to a step past the arc: where a drive is defended
-VIEW_Y = (-25.3, 25.3)
-SCALE = 20.0  # px per ft
-CW, CH = round((VIEW_Y[1] - VIEW_Y[0]) * SCALE), round((VIEW_X[1] - VIEW_X[0]) * SCALE)
+CW, CH = 1080, 790  # the court's panel: more than half the frame's width
+FULL_FT = 50.6  # the whole half court's width with a step outside each sideline
+FULL_VIEW = (-47.6, FULL_FT / 2, CW / FULL_FT)  # (x on the top edge, y on the left edge, px per ft)
+MIN_FT, PAD_FT = 30.0, 5.0  # a zoomed view is never narrower; room kept around the role players
+EDGE_X, EDGE_Y = (-47.9, 2.0), 25.6  # a view stays between these when it can
 SS = 2  # the court's moving layer is drawn at twice its size and reduced: round dots, smooth lines
-COURT_LEFT = (200, 120)
-COURT_MID = ((W - CW) // 2, 120)
-SIDE_X = COURT_LEFT[0] + CW + 60
-DOT_R = 0.85 * SCALE
+COURT_LEFT = (60, 112)
+COURT_MID = ((W - CW) // 2, 112)
+SIDE_X = COURT_LEFT[0] + CW + 50
+SIDE_W = W - SIDE_X - 36
+KICKER = 44  # px: a side panel's kicker, as the football film's small lines
+DOT_FT, DOT_MAX = 0.85, 24.0  # a player's dot: its radius in ft, and in px at most
 TRAIL_S = 1.0
 SPEED, SLOW, SLOW_FRAMES, HOLD_S = 0.5, 0.25, 12, 1.4  # a drive's clock: see `drive_clock`
 ROLE_NAMES = {"helper": "helper", "left": "his man, left", "second": "second helper", "driver": "driver"}
@@ -188,8 +194,12 @@ def strings(readme: str, n_drives: int) -> dict[str, object]:
     auc3 = float(cr.r(cr.csv(cr.R3), "after_score_cover_gap_auc")["k1"])
     third, only = row("third_defender"), row("after_score_position_only")
     of = lambda k, n: f"{int(k)} of {int(n)}"  # noqa: E731
+    show = json.loads((ROOT / "reports" / "showcase.json").read_text(encoding="utf-8"))
     return {
         "outcomes": {3: r3, 4: r4},
+        "showcase": {"ids": {d["id"] for d in show["drives"]}, "say": show["meta"]["say"],
+                     "titles": {d["case"].split("_")[1]: re.split(r"[;:,] (?:and )?", d["title"], maxsplit=1)
+                                for d in show["drives"]}},
         "title": ["PySport x SkillCorner Analytics Cup 2.0", "Who helps the helper?",
                   "A coach's labels on SkillCorner's open tracking of ten Liga ACB games"],
         "question": ["When a defender steps out to stop a drive,", "who covers the man he leaves?"],
@@ -284,8 +294,11 @@ class Painter:
     def __init__(self, strs: dict, drives: dict[str, dict], picks: dict[str, str], fonts: dict[str, Path]):
         self.s, self.drives, self.picks, self.paths = strs, drives, picks, fonts
         self._faces: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
-        self._courts: dict[float, Image.Image] = {}
+        self._courts: dict[tuple, Image.Image] = {}
         self.sides: dict[tuple[str, str], int | None] = {}
+        self.views: dict[str, tuple[float, float, float]] = {}
+        self.outside: list[str] = []  # frames where a role player left the court's panel
+        self.court_share: float | None = None  # of the last frame: the court's share of its width
         self.overlaps: list[str] = []
         self.label_boxes: list[tuple] = []  # of the last court painted: (role, box)
         self.dot_boxes: list[tuple] = []
@@ -325,17 +338,37 @@ class Painter:
 
     # ---- the court
 
-    def court(self, dim: float) -> Image.Image:
-        """The half court's lines, basket on top, at opacity `dim` over the ground."""
-        if dim not in self._courts:
-            s = SCALE * SS
+    def view(self, drive: dict) -> tuple[float, float, float]:
+        """Where the court is looked at for this drive: (the x on the panel's top edge, the y on
+        its left edge, px per ft). The window holds every role player on every frame with PAD_FT
+        around, is at least MIN_FT wide and stays on the half court when it can."""
+        if drive["id"] not in self.views:
+            handler = next(p["index"] for p in drive["players"] if p["handler"])
+            second = None if drive["second"] == "none" else int(drive["second"])
+            slots = [s for s in (handler, drive["helper_index"], drive["man_left_index"], second) if s is not None]
+            xs = [f[s][0] for f in drive["players_xy"] for s in slots]
+            ys = [f[s][1] for f in drive["players_xy"] for s in slots]
+            wide = max(MIN_FT, max(ys) - min(ys) + 2 * PAD_FT, (max(xs) - min(xs) + 2 * PAD_FT) * CW / CH)
+            deep = wide * CH / CW
+            y_mid = (max(ys) + min(ys)) / 2
+            y_mid = 0.0 if wide >= 2 * EDGE_Y else max(-EDGE_Y + wide / 2, min(EDGE_Y - wide / 2, y_mid))
+            x_top = max(EDGE_X[0], min(EDGE_X[1] - deep, (max(xs) + min(xs)) / 2 - deep / 2))
+            x_top = min(x_top, min(xs) - 2.0)
+            self.views[drive["id"]] = (x_top, y_mid + wide / 2, CW / wide)
+        return self.views[drive["id"]]
+
+    def court(self, dim: float, view: tuple[float, float, float]) -> Image.Image:
+        """The court's lines, basket on top, in `view`, at opacity `dim` over the ground."""
+        if (dim, view) not in self._courts:
+            x_top, y_left, scale = view
+            s = scale * SS
             img = Image.new("RGB", (CW * SS, CH * SS), mix(FLOOR, dim))
             d = ImageDraw.Draw(img)
-            px = lambda x, y: ((VIEW_Y[1] - y) * s, (x - VIEW_X[0]) * s)  # noqa: E731
+            px = lambda x, y: ((y_left - y) * s, (x - x_top) * s)  # noqa: E731
             line, lw = mix(AXES, dim), 3 * SS // 2
             half, key_half, key_len = COURT_W / 2, 8.04, 19.03
             d.rectangle((*px(BASELINE_X, key_half), *px(BASELINE_X + key_len, -key_half)), fill=mix(PAINT, dim), outline=line, width=lw)
-            d.rectangle((*px(BASELINE_X, half), *px(0.0, -half)), outline=line, width=lw)  # runs off the view
+            d.rectangle((*px(BASELINE_X, half), *px(0.0, -half)), outline=line, width=lw)
 
             def arc(cx, cy, r, a0, a1, n=96):
                 pts = [px(cx + r * math.cos(a0 + (a1 - a0) * k / n), cy + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
@@ -352,16 +385,19 @@ class Painter:
             arc(RIM_X, 0, 4.1, -math.pi / 2, math.pi / 2, 48)
             d.line([px(BASELINE_X + 3.94, 2.95), px(BASELINE_X + 3.94, -2.95)], fill=mix(MUTED, dim), width=3 * SS)
             arc(RIM_X, 0, 0.75, 0, 2 * math.pi, 32)
-            self._courts[dim] = img.resize((CW, CH), Image.LANCZOS)
-        return self._courts[dim]
+            self._courts[(dim, view)] = img.resize((CW, CH), Image.LANCZOS)
+        return self._courts[(dim, view)]
 
     def paint_court(self, img: Image.Image, origin: tuple[int, int], drive: dict, f: float, roles: dict[str, float],
-                    dim: float = 1.0, measure: float = 0.0, names: bool = True, key: str = "") -> None:
+                    dim: float = 1.0, measure: float = 0.0, names: bool = True, key: str = "", full: bool = False) -> None:
         """The drive at (fractional) frame `f` on `img`: trails, ten dots and the ball; `roles`
-        gives each role shown its opacity; `measure` in 0..1 draws the two distances on."""
+        gives each role shown its opacity; `measure` in 0..1 draws the two distances on. Zoomed
+        on the role players (`view`) unless `full`."""
         ox, oy = origin
-        img.paste(self.court(dim), origin)
-        s = SCALE * SS
+        view = FULL_VIEW if full else self.view(drive)
+        x_top, y_left, scale = view
+        img.paste(self.court(dim, view), origin)
+        s = scale * SS
         layer = Image.new("RGBA", (CW * SS, CH * SS), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
         frames, last = drive["players_xy"], drive["n_frames"] - 1
@@ -372,13 +408,14 @@ class Painter:
             k = min(last - 1, int(at)) if last else 0
             u = at - k
             (x0, y0), (x1, y1) = frames[k][slot], frames[min(last, k + 1)][slot]
-            return (VIEW_Y[1] - (y0 + (y1 - y0) * u)) * s, ((x0 + (x1 - x0) * u) - VIEW_X[0]) * s
+            return (y_left - (y0 + (y1 - y0) * u)) * s, ((x0 + (x1 - x0) * u) - x_top) * s
 
         handler = next(p["index"] for p in drive["players"] if p["handler"])
         second = None if drive["second"] == "none" else int(drive["second"])
         who = {"helper": drive["helper_index"], "left": drive["man_left_index"], "second": second, "driver": handler}
         role_of = {slot: name for name, slot in who.items() if slot is not None and roles.get(name, 0) > 0}
-        r = DOT_R * SS
+        dot = min(DOT_FT * scale, DOT_MAX)
+        r = dot * SS
         back = TRAIL_S * drive["fps"]
         for slot in range(10):
             name = role_of.get(slot)
@@ -387,7 +424,7 @@ class Painter:
             pts = [pos(slot, f - back * (1 - k / n)) for k in range(n + 1)]
             for k in range(n):
                 a = (k + 1) / n * (0.85 if name else 0.4) * dim
-                d.line([pts[k], pts[k + 1]], fill=(*rgb(col), round(255 * a)), width=round((5 if name else 3) * SS))
+                d.line([pts[k], pts[k + 1]], fill=(*rgb(col), round(255 * a)), width=round((6 if name else 3) * SS))
         self.dot_boxes, centres = [], {}
         k0 = min(last, round(f))
         for slot in range(10):
@@ -396,14 +433,12 @@ class Painter:
             name = role_of.get(slot)
             seen = drive["detected"][k0][slot]
             a = dim * (1.0 if seen else 0.45)
-            defender = slot >= 5
             if name in ("helper", "second"):
                 w = roles[name]
                 for mult, ga in ((2.6, 22), (2.0, 38), (1.5, 60)):
                     d.ellipse((x - r * mult, y - r * mult, x + r * mult, y + r * mult), fill=(*rgb(ROLE_COLOUR[name]), round(ga * w * dim)))
-                fill = mix(ROLE_COLOUR[name], w, MUTED)
-                d.ellipse((x - r, y - r, x + r, y + r), fill=(*fill, round(255 * dim)))
-            elif defender:
+                d.ellipse((x - r, y - r, x + r, y + r), fill=(*mix(ROLE_COLOUR[name], w, MUTED), round(255 * dim)))
+            elif slot >= 5:
                 d.ellipse((x - r, y - r, x + r, y + r), fill=(*rgb(MUTED), round(255 * a)))
             else:
                 d.ellipse((x - r, y - r, x + r, y + r), fill=(*rgb(FLOOR), round(255 * dim)), outline=(*rgb(MUTED), round(255 * a)), width=round(3 * SS))
@@ -411,9 +446,11 @@ class Painter:
                 rr, w = r * 1.55, roles[name]
                 d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=(*rgb(ROLE_COLOUR[name]), round(255 * w * dim)), width=round(4 * SS))
             self.dot_boxes.append((ox + (x - r) / SS, oy + (y - r) / SS, ox + (x + r) / SS, oy + (y + r) / SS))
+            if name and not (r <= x <= CW * SS - r and r <= y <= CH * SS - r):
+                self.outside.append(f"{key}: the {name} is out of the court's frame at frame {f:.1f}")
         ball = drive["ball_xy"][k0]
         if ball:
-            bx, by = (VIEW_Y[1] - ball[1]) * s, (ball[0] - VIEW_X[0]) * s
+            bx, by = (y_left - ball[1]) * s, (ball[0] - x_top) * s
             br = r * 0.42
             d.ellipse((bx - br, by - br, bx + br, by + br), fill=(255, 255, 255, round(255 * dim)))
         if measure > 0 and who["left"] is not None:
@@ -429,26 +466,31 @@ class Painter:
                     n = max(2, round(math.hypot(x1 - x0, y1 - y0) / (14 * SS)))
                     for k in range(0, n, 2):
                         d.line([(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n),
-                                (x0 + (x1 - x0) * (k + 1) / n, y0 + (y1 - y0) * (k + 1) / n)], fill=(*rgb(col), 255), width=4 * SS)
+                                (x0 + (x1 - x0) * (k + 1) / n, y0 + (y1 - y0) * (k + 1) / n)], fill=(*rgb(col), 255), width=5 * SS)
                 else:
-                    d.line([(x0, y0), (x1, y1)], fill=(*rgb(col), 255), width=4 * SS)
+                    d.line([(x0, y0), (x1, y1)], fill=(*rgb(col), 255), width=5 * SS)
         small = layer.resize((CW, CH), Image.LANCZOS)
         img.paste(small, origin, small)
         self.label_boxes = []
         if not names:
             return
+        self.court_share = CW / W
         dr = ImageDraw.Draw(img)
-        face = self.face("heading", 26)
+        if drive["id"] in self.s["showcase"]["ids"]:
+            self.text(dr, (ox + CW, oy - 40), self.s["showcase"]["say"], "label", 28, FAINT, anchor="ra")
+        face = self.face("heading", 30)
         bounds = (ox + 4, oy + 4, ox + CW - 4, oy + CH - 4)
         taken = [(b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3) for b in self.dot_boxes]
         for name in ("helper", "second", "left", "driver"):
             slot = who[name]
             if slot is None or roles.get(name, 0) <= 0 or (name == "second" and slot == who["helper"]):
                 continue
-            label = ROLE_NAMES[name] if not (name == "second" and slot == drive["handler_def_index"]) else "beaten defender"
+            label = ROLE_NAMES[name]
+            if name == "second":
+                label = "beaten defender" if slot == drive["handler_def_index"] else "third defender"
             lft, t, rgt, b = face.getbbox(label)
             at = (ox + centres[slot][0] / SS, oy + centres[slot][1] / SS)
-            side, box = place_label((rgt - lft + 8, b - t + 8), at, DOT_R * (1.55 if name in ("left", "driver") else 1.0), taken, bounds, self.sides.get((key, name)))
+            side, box = place_label((rgt - lft + 8, b - t + 8), at, dot * (1.55 if name in ("left", "driver") else 1.0), taken, bounds, self.sides.get((key, name)))
             if side is None:
                 self.overlaps.append(f"{key}: no clear side for {label!r} at frame {f:.1f}")
             self.sides[(key, name)] = side
@@ -463,15 +505,32 @@ class Painter:
 
     # ---- the panels
 
-    def side(self, d: ImageDraw.ImageDraw, kicker: str, lines: list[tuple[str, str]], a: float, y: int = 250) -> int:
+    def fit(self, text: str, size: int, width: int = SIDE_W) -> list[str]:
+        """`text` in as few lines of `width` px as hold it, in the heading face at `size`."""
+        face, lines = self.face("heading", size), [""]
+        for word in text.split():
+            trial = (lines[-1] + " " + word).strip()
+            if face.getlength(trial) <= width or not lines[-1]:
+                lines[-1] = trial
+            else:
+                lines.append(word)
+        return lines
+
+    def side(self, d: ImageDraw.ImageDraw, kicker: str, lines: list[tuple[str, str]], a: float, y: int = 190) -> int:
         """A side panel beside the court: the rule, a kicker and big lines (text, colour); the y after."""
         self.rule(d, SIDE_X, y, a)
-        self.text(d, (SIDE_X, y + 24), kicker, "label", 36, MUTED, a)
-        y += 84
+        self.text(d, (SIDE_X, y + 24), kicker, "label", KICKER, MUTED, a)
+        y += 96
         for line, colour in lines:
-            self.text(d, (SIDE_X, y), line, "heading", 56, colour, a)
-            y += 72
+            for part in self.fit(line, 58):
+                self.text(d, (SIDE_X, y), part, "heading", 58, colour, a)
+                y += 74
         return y
+
+    def case(self, d: ImageDraw.ImageDraw, which: str, a: float, colour: str) -> int:
+        """The side panel of a drive the coach chose: its title, the first half as the kicker."""
+        first, rest = self.s["showcase"]["titles"][which]
+        return self.side(d, first, [(rest, colour)], a)
 
     def card(self, img: Image.Image, lines: list[tuple[str, str]], shown: int, t_in: list[float], top: int | None = None) -> None:
         """Centred lines as the football film's cards: (style, text); line k comes in with t_in[k]."""
@@ -488,33 +547,42 @@ class Painter:
     def drive_of(self, role: str) -> dict:
         return self.drives[self.picks[role]]
 
-    def ambient(self, img: Image.Image, role: str, t: float) -> None:
+    def clock(self, role: str, t: float) -> tuple[dict, float]:
         drive = self.drive_of(role)
-        self.paint_court(img, COURT_MID, drive, drive_clock(t, drive["n_frames"], drive["fps"]), {}, dim=0.22, names=False)
+        return drive, drive_clock(t, drive["n_frames"], drive["fps"])
+
+    def ambient(self, img: Image.Image, role: str, t: float) -> None:
+        drive, f = self.clock(role, t)
+        self.paint_court(img, COURT_MID, drive, f, {}, dim=0.22, names=False, full=True)
 
     def frame(self, what: str, st: dict[str, float], length: float) -> Image.Image:
         group, stage = what.split(":")
         t = max(st.values())  # the group's clock
-        now = st[stage]
         img = self.base()
-        self.label_boxes, self.dot_boxes = [], []
-        getattr(self, f"g_{group}")(img, ImageDraw.Draw(img), stage, st, t, now, length)
+        self.label_boxes, self.dot_boxes, self.court_share = [], [], None
+        getattr(self, f"g_{group}")(img, ImageDraw.Draw(img), stage, st, t, st[stage], length)
         return img
 
     def g_open(self, img, d, stage, st, t, now, length):
-        self.ambient(img, "last_helped", t)
+        self.ambient(img, "beaten", t)
         if stage == "q":
             a = ease(now, 0.2, 0.6)
             self.rule(d, W / 2 - 30, 330, a)
             self.text(d, (W / 2, 370), self.s["question"][0], "label", 56, TEXT, a, anchor="ma")
-            self.text(d, (W / 2, 450), self.s["question"][1], "heading", 92, TEXT, ease(now, 0.9, 0.6), anchor="ma")
+            self.text(d, (W / 2, 450), self.s["question"][1], "heading", 96, TEXT, ease(now, 0.9, 0.6), anchor="ma")
         else:
             kicker, title, sub = self.s["title"]
             a = ease(now, 0, 0.5)
             self.rule(d, W / 2 - 30, 330, a)
-            self.text(d, (W / 2, 362), kicker, "label", 40, MUTED, a, anchor="ma")
-            self.text(d, (W / 2, 420), title, "heading", 124, GREEN, a, anchor="ma")
-            self.text(d, (W / 2, 590), sub, "label", 40, TEXT, ease(now, 0.5, 0.5), anchor="ma")
+            self.text(d, (W / 2, 362), kicker, "label", 44, MUTED, a, anchor="ma")
+            self.text(d, (W / 2, 424), title, "heading", 132, GREEN, a, anchor="ma")
+            self.text(d, (W / 2, 604), sub, "label", 44, TEXT, ease(now, 0.5, 0.5), anchor="ma")
+
+    def g_intro(self, img, d, stage, st, t, now, length):
+        drive, f = self.clock("beaten", t)
+        roles = {"driver": 1.0, "helper": ease(t, 0.5, 0.5), "left": ease(t, 1.1, 0.5), "second": ease(t, 1.7, 0.5)}
+        self.paint_court(img, COURT_LEFT, drive, f, roles, key="intro")
+        self.case(d, "beaten", ease(t, 0, 0.45), GREEN)
 
     def hard(self, img, d, key: str, t: float) -> None:
         """One round-2 drive from its start, with what it looks like in big type."""
@@ -526,7 +594,7 @@ class Painter:
         y = self.side(d, s["fake_kicker"] if key == "fake" else s["kicker"], [(line, ORANGE) for line in s[key]], a)
         if key == "fake":
             for k, line in enumerate(s["fake_sub"]):
-                self.text(d, (SIDE_X, y + 40 + 56 * k), line, "label", 40, TEXT if k == 0 else MUTED, ease(t, 2.4 + 0.3 * k, 0.5))
+                self.text(d, (SIDE_X, y + 40 + 60 * k), line, "label", 44, TEXT if k == 0 else MUTED, ease(t, 1.6 + 0.3 * k, 0.5))
 
     def g_hard1(self, img, d, stage, st, t, now, length):
         self.hard(img, d, "coverage", t)
@@ -538,12 +606,10 @@ class Painter:
         self.hard(img, d, "fake", t)
 
     def g_court1(self, img, d, stage, st, t, now, length):
-        drive = self.drive_of("last_helped")
+        drive, f = self.clock("beaten", t)
         eye = st.get("eye")
-        roles = {"driver": 1.0}
-        if eye is not None:
-            roles["helper"] = ease(eye, 0.2, 0.6)
-        self.paint_court(img, COURT_LEFT, drive, drive_clock(t, drive["n_frames"], drive["fps"]), roles, key="court1")
+        roles = {"driver": 1.0} | ({} if eye is None else {"helper": ease(eye, 0.2, 0.6)})
+        self.paint_court(img, COURT_LEFT, drive, f, roles, key="court1")
         a = ease(now, 0, 0.45)
         if stage == "rule":
             k, one, two = self.s["rule"]
@@ -554,61 +620,61 @@ class Painter:
 
     def g_expect(self, img, d, stage, st, t, now, length):
         head, one, two = self.s["expect"]
-        self.rule(d, 240, 300, ease(st["0"], 0, 0.4))
-        self.text(d, (240, 326), head, "label", 44, MUTED, ease(st["0"], 0, 0.4))
-        for k, (line, colour) in enumerate(((one, TEXT), (two, TEXT))):
+        self.rule(d, 240, 290, ease(st["0"], 0, 0.4))
+        self.text(d, (240, 316), head, "label", 48, MUTED, ease(st["0"], 0, 0.4))
+        for k, line in enumerate((one, two)):
             when = st.get(str(k + 1))
             if when is None:
                 continue
-            a = ease(when, 0, 0.5)
+            a, colour = ease(when, 0, 0.5), ORANGE if k == 0 else GREEN  # he goes back; somebody takes his man
             first, rest = line.split(", so ")
-            y = 430 + 210 * k
-            d.rectangle((240, y + 10, 246, y + 150), fill=mix(GREEN if k == 0 else ORANGE, a))
-            self.text(d, (276, y), first + ",", "heading", 68, colour, a)
-            self.text(d, (276, y + 84), "so " + rest, "heading", 68, GREEN if k == 0 else ORANGE, ease(when, 0.5, 0.5))
+            y = 430 + 220 * k
+            d.rectangle((240, y + 10, 246, y + 160), fill=mix(colour, a))
+            self.text(d, (276, y), first + ",", "heading", 72, TEXT, a)
+            self.text(d, (276, y + 90), "so " + rest, "heading", 72, colour, ease(when, 0.5, 0.5))
 
     def g_label(self, img, d, stage, st, t, now, length):
-        drive = self.drive_of("labelled")
+        drive, f = self.clock("labelled", t)
         head, *questions = self.s["label"]
         step = max(0.6, (length - 1.0) / 4)
         shown = [ease(now, 0.4 + step * k, 0.4) for k in range(4)]
         answers = ["the orange one", "short help" if drive["type"] == "corta" else "the last man's",
                    "nobody" if drive["second"] == "none" else "the green one", "yes" if drive["back"] else "no"]
         roles = {"driver": 1.0, "helper": shown[0], "left": shown[2], "second": shown[2]}
-        self.paint_court(img, COURT_LEFT, drive, drive_clock(t, drive["n_frames"], drive["fps"]), roles, key="label")
-        self.rule(d, SIDE_X, 190, ease(now, 0, 0.4))
-        self.text(d, (SIDE_X, 214), head, "label", 36, MUTED, ease(now, 0, 0.4))
+        self.paint_court(img, COURT_LEFT, drive, f, roles, key="label")
+        self.rule(d, SIDE_X, 150, ease(now, 0, 0.4))
+        self.text(d, (SIDE_X, 174), head, "label", KICKER, MUTED, ease(now, 0, 0.4))
         for k, (q, ans) in enumerate(zip(questions, answers, strict=True)):
-            y, a = 300 + 150 * k, shown[k]
+            y, a = 270 + 150 * k, shown[k]
             if a <= 0.01:
                 continue
-            d.rounded_rectangle((SIDE_X, y, SIDE_X + 600, y + 120), radius=14, fill=mix(PAINT, a), outline=mix(AXES, a), width=2)
-            self.text(d, (SIDE_X + 26, y + 16), f"{q}?", "label", 32, MUTED, a, ground=PAINT)
-            self.text(d, (SIDE_X + 26, y + 56), ans, "heading", 46, ORANGE if k == 0 else GREEN, ease(now, 0.4 + step * k + 0.3, 0.3), ground=PAINT)
+            d.rounded_rectangle((SIDE_X, y, SIDE_X + 640, y + 126), radius=14, fill=mix(PAINT, a), outline=mix(AXES, a), width=2)
+            self.text(d, (SIDE_X + 26, y + 14), f"{q}?", "label", 34, MUTED, a, ground=PAINT)
+            self.text(d, (SIDE_X + 26, y + 58), ans, "heading", 50, ORANGE if k in (0, 3) else GREEN, ease(now, 0.4 + step * k + 0.3, 0.3), ground=PAINT)
 
     def g_seen(self, img, d, stage, st, t, now, length):
         kicker, a_num, a_lab, b_num, b_lab, stamp = self.s["seen"]
         r3 = self.s["outcomes"][3]
         self.rule(d, W / 2 - 30, 190, ease(now, 0, 0.4))
-        self.text(d, (W / 2, 218), kicker, "label", 48, MUTED, ease(now, 0, 0.4), anchor="ma")
-        for k, (num, lab, kind, when) in enumerate(((a_num, a_lab, "last", 0.22), (b_num, b_lab, "corta", 0.40))):
+        self.text(d, (W / 2, 218), kicker, "label", 52, MUTED, ease(now, 0, 0.4), anchor="ma")
+        for k, (num, lab, kind, when) in enumerate(((a_num, a_lab, "last", 0.15), (b_num, b_lab, "corta", 0.3))):
             cx, a = 560 + 800 * k, ease(now, when * length, 0.5)
-            self.text(d, (cx, 350), num, "heading", 150, MUTED, a, anchor="ma")
-            self.text(d, (cx, 540), lab, "label", 40, FAINT, a, anchor="ma")
+            self.text(d, (cx, 350), num, "heading", 160, MUTED, a, anchor="ma")
+            self.text(d, (cx, 550), lab, "label", 44, FAINT, a, anchor="ma")
             share = r3[kind]["second"] / r3[kind]["n"]
-            d.rectangle((cx - 260, 620, cx + 260, 636), fill=mix(AXES, a * 0.6))
-            d.rectangle((cx - 260, 620, cx - 260 + 520 * share * ease(now, when * length, 0.9), 636), fill=mix(MUTED, a))
-        a = ease(now, 0.62 * length, 0.4)
+            d.rectangle((cx - 260, 630, cx + 260, 646), fill=mix(AXES, a * 0.6))
+            d.rectangle((cx - 260, 630, cx - 260 + 520 * share * ease(now, when * length, 0.9), 646), fill=mix(MUTED, a))
+        a = ease(now, 0.5 * length, 0.4)
         d.rectangle((W / 2 - 520, 742, W / 2 + 520, 746), fill=mix(ORANGE, a))
-        self.text(d, (W / 2, 770), stamp, "heading", 48, ORANGE, a, anchor="ma")
+        self.text(d, (W / 2, 770), stamp, "heading", 56, ORANGE, a, anchor="ma")
 
     def g_again(self, img, d, stage, st, t, now, length):
         num, lab, lead = self.s["again"]
         a = ease(now, 0, 0.4)
         self.rule(d, 300, 300, a)
-        self.text(d, (300, 326), lead, "label", 48, MUTED, a)
+        self.text(d, (300, 326), lead, "label", 52, MUTED, a)
         self.text(d, (300, 380), num, "heading", 300, GREEN, a)
-        self.text(d, (300, 720), lab, "heading", 68, TEXT, ease(now, 0.4, 0.4))
+        self.text(d, (300, 720), lab, "heading", 72, TEXT, ease(now, 0.4, 0.4))
         n, cols = int(num), 10
         for k in range(n):
             x, y = 1020 + (k % cols) * 70, 330 + (k // cols) * 74
@@ -619,93 +685,102 @@ class Painter:
 
     def bar(self, d, x, y, w, h, counts: dict, grow: float, lit: set[str], dimmed: float) -> None:
         """One stacked bar of the four outcomes; `grow` in 0..4 fills them one after another."""
-        cols = {"beaten": ORANGE, "third": DIM_ORANGE, "back": GREEN, "nobody": AXES}
         d.rectangle((x, y, x + w, y + h), fill=mix(AXES, 0.22))
         at = x
-        for k, key in enumerate(("beaten", "third", "back", "nobody")):
+        for k, key in enumerate(OUTCOME):
             full = w * counts[key] / counts["n"]
             part = full * max(0.0, min(1.0, grow - k))
             if part >= 4:
                 a = 1.0 if key in lit else dimmed
-                d.rectangle((at, y, at + part - 3, y + h), fill=mix(cols[key], a))
+                d.rectangle((at, y, at + part - 3, y + h), fill=mix(OUTCOME[key], a))
                 if part >= full - 0.5 and counts[key]:
-                    self.text(d, (at + full / 2, y + h / 2), str(counts[key]), "heading", 44, BG if key != "nobody" else TEXT, a, anchor="mm", ground=cols[key])
+                    self.text(d, (at + full / 2, y + h / 2), str(counts[key]), "heading", 48, BG if key in ("beaten", "back") else TEXT, a, anchor="mm", ground=OUTCOME[key])
             at += full
 
     def g_bars(self, img, d, stage, st, t, now, length):
         s, r4 = self.s["bars"], self.s["outcomes"][4]
-        mode = "who" if "who" in st else "back" if "back" in st else "second"
+        mode = "who" if "who" in st else "second"
         mode_t = st.get(mode, t)
-        title = {"second": s["title"], "back": s["back_title"], "who": s["who_title"]}[mode]
         self.rule(d, 200, 96, ease(t, 0, 0.4))
-        self.text(d, (200, 120), s["kicker"], "label", 40, MUTED, ease(t, 0, 0.4))
-        self.text(d, (200, 176), title, "heading", 76, TEXT, ease(mode_t if mode != "second" else t, 0.1, 0.5))
+        self.text(d, (200, 120), s["kicker"], "label", KICKER, MUTED, ease(t, 0, 0.4))
+        self.text(d, (200, 180), s["who_title"] if mode == "who" else s["title"], "heading", 80, TEXT, ease(mode_t if mode == "who" else t, 0.1, 0.5))
         if mode == "second":
-            self.text(d, (200, 276), s["p"], "label", 32, FAINT, ease(t, 0.6, 0.5))
-        lit = {"second": {"beaten", "third", "back", "nobody"}, "back": {"back"}, "who": {"beaten"}}[mode]
+            self.text(d, (200, 284), s["p"], "label", 34, FAINT, ease(t, 0.6, 0.5))
+        lit = set(OUTCOME) if mode == "second" else {"beaten"}
         dimmed = 1.0 if mode == "second" else 1.0 - 0.72 * ease(mode_t, 0, 0.5)
         grows = [st.get("1"), st.get("2")]
         for k, kind in enumerate(("last", "corta")):
-            y = 390 + 230 * k
+            y = 400 + 230 * k
             grow = 0.0 if grows[k] is None else 4 * ease(grows[k], 0, 1.3)
-            self.text(d, (200, y - 54), f"{s['rows'][k]} · {r4[kind]['n']} drives", "label", 36, MUTED, ease(t, 0.3, 0.5))
-            self.bar(d, 200, y, 1000, 96, r4[kind], grow, lit, dimmed)
+            self.text(d, (200, y - 58), f"{s['rows'][k]} · {r4[kind]['n']} drives", "label", 40, MUTED, ease(t, 0.3, 0.5))
+            self.bar(d, 200, y, 1000, 100, r4[kind], grow, lit, dimmed)
             if grows[k] is None:
                 continue
             if mode == "second":
-                self.text(d, (1270, y - 44), s["second"][k], "heading", 128, ORANGE if k == 0 else TEXT, ease(grows[k], 0.5, 0.4))
-                self.text(d, (1274, y + 100), s["second_sub"], "label", 30, FAINT, ease(grows[k], 0.7, 0.4))
-            elif mode == "back":
-                when = 0.2 if k == 1 else 0.55 * length  # "10 of 17" first, "never" when it is said
-                self.text(d, (1270, y - 44), s["back"][k], "heading", 128, GREEN if k == 1 else MUTED, ease(mode_t, when, 0.4))
-                self.text(d, (1274, y + 100), s["back_sub"], "label", 30, FAINT, ease(mode_t, when + 0.3, 0.4))
+                self.text(d, (1270, y - 46), s["second"][k], "heading", 136, GREEN if k == 0 else ORANGE, ease(grows[k], 0.5, 0.4))
+                self.text(d, (1274, y + 106), s["second_sub"], "label", 32, FAINT, ease(grows[k], 0.7, 0.4))
             elif k == 0:
-                self.text(d, (1270, y - 44), s["who"], "heading", 128, ORANGE, ease(mode_t, 0.3, 0.4))
-                self.text(d, (1274, y + 100), s["who_sub"][0], "heading", 40, ORANGE, ease(mode_t, 0.5, 0.4))
-                self.text(d, (1274, y + 152), s["who_sub"][1], "label", 26, FAINT, ease(mode_t, 0.6, 0.4))
-        cols = (ORANGE, DIM_ORANGE, GREEN, AXES)
+                self.text(d, (1270, y - 46), s["who"], "heading", 136, GREEN, ease(mode_t, 0.3, 0.4))
+                self.text(d, (1274, y + 106), s["who_sub"][0], "heading", 44, GREEN, ease(mode_t, 0.5, 0.4))
+                self.text(d, (1274, y + 162), s["who_sub"][1], "label", 28, FAINT, ease(mode_t, 0.6, 0.4))
         x = 200
-        for k, (label, col) in enumerate(zip(s["legend"], cols, strict=True)):
+        for k, (label, key) in enumerate(zip(s["legend"], OUTCOME, strict=True)):
             a = ease(t, 0.5 + 0.1 * k, 0.4)
-            d.rectangle((x, 792, x + 26, 818), fill=mix(col, a))
-            self.text(d, (x + 38, 788), label, "label", 30, MUTED, a)
-            x += 38 + self.face("label", 30).getlength(label) + 44
-        self.text(d, (200, 856), s["before"], "label", 32, FAINT, ease(st.get("2", -1), 1.0, 0.5))
+            d.rectangle((x, 800, x + 28, 828), fill=mix(OUTCOME[key], a))
+            self.text(d, (x + 40, 796), label, "label", 32, MUTED, a)
+            x += 40 + self.face("label", 32).getlength(label) + 44
+        self.text(d, (200, 862), s["before"], "label", 34, FAINT, ease(st.get("2", -1), 1.0, 0.5))
+
+    def g_who(self, img, d, stage, st, t, now, length):
+        self.g_bars(img, d, "who", {"0": t + 30, "1": t + 30, "2": t + 30, "who": t}, t + 30, now, length)
+
+    def g_back(self, img, d, stage, st, t, now, length):
+        drive, f = self.clock("back", t)
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0}, key="back")
+        s = self.s["bars"]
+        y = self.case(d, "back", ease(t, 0, 0.45), ORANGE)
+        a = ease(t, 0.25 * length, 0.5)
+        self.text(d, (SIDE_X, y + 10), s["back"][1], "heading", 150, ORANGE, a)
+        self.text(d, (SIDE_X, y + 196), s["back_sub"], "label", 36, MUTED, a)
+        b = ease(t, 0.62 * length, 0.5)
+        self.text(d, (SIDE_X, y + 280), f"{s['back'][0]} {s['rows'][0]}", "label", 40, FAINT, b)
 
     def g_fig(self, img, d, stage, st, t, now, length):
-        drive = self.drive_of("figure")
-        last = drive["n_frames"] - 1
-        f = drive_clock(t, drive["n_frames"], drive["fps"])
-        m = st.get("measure")
-        if m is not None:
-            f0 = drive_clock(t - m, drive["n_frames"], drive["fps"])
-            f = f0 + (last - f0) * ease(m, 0, 0.8)
-        roles = {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}
-        self.paint_court(img, COURT_LEFT, drive, f, roles, measure=0.0 if m is None else ease(m, 0.8, 0.9), key="fig")
-        if m is None:
-            k, one, two, third, verdict = self.s["fig"]
-            y = self.side(d, k, [(one, GREEN), (two, TEXT)], ease(t, 0, 0.45))
-            when = st.get("third")
-            if when is not None:
-                a = ease(when, 0, 0.45)
-                d.rectangle((SIDE_X, y + 46, SIDE_X + 6, y + 150), fill=mix(DIM_ORANGE, a))
-                self.text(d, (SIDE_X + 26, y + 40), third, "label", 34, MUTED, a)
-                self.text(d, (SIDE_X + 26, y + 92), verdict, "heading", 46, ORANGE, ease(when, 0.3, 0.45))
-            return
+        drive, f = self.clock("beaten", t)
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, key="fig")
+        k, one, two, _, _ = self.s["fig"]
+        self.side(d, k, [(one, GREEN), (two, TEXT)], ease(t, 0, 0.45))
+
+    def g_third(self, img, d, stage, st, t, now, length):
+        drive, f = self.clock("third", t)
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, key="third")
+        y = self.case(d, "third", ease(t, 0, 0.45), TEXT)
+        _, _, _, third, verdict = self.s["fig"]
+        a = ease(t, 0.35 * length, 0.45)
+        d.rectangle((SIDE_X, y + 36, SIDE_X + 6, y + 170), fill=mix(OUTCOME["third"], a))
+        for j, part in enumerate(self.fit(third, 40)):
+            self.text(d, (SIDE_X + 26, y + 30 + 50 * j), part, "label", 40, MUTED, a)
+        self.text(d, (SIDE_X + 26, y + 120), verdict, "heading", 50, TEXT, ease(t, 0.35 * length + 0.3, 0.45))
+
+    def g_meas(self, img, d, stage, st, t, now, length):
         from label_round3 import _dist, nearest_other
 
+        drive = self.drive_of("beaten")
+        last = drive["n_frames"] - 1
+        f = last - 14 * (1 - ease(t, 0, 0.9))  # the last half second, then the clip's end, held
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0, "second": 1.0}, measure=ease(t, 0.9, 0.9), key="fig")
         k, one, two, helper, other, nearer = self.s["measure"]
-        y = self.side(d, k, [(one, TEXT), (two, GREEN)], ease(m, 0, 0.45))
+        y = self.side(d, k, [(one, TEXT), (two, GREEN)], ease(t, 0, 0.45))
         end = drive["players_xy"][-1]
         left = drive["man_left_index"]
         dists = [_dist(end[drive["helper_index"]], end[left]), _dist(end[nearest_other(drive, drive["helper_index"], left)], end[left])]
-        scale = 500 / max(dists)
+        scale = 520 / max(dists)
         for j, (label, col, dist) in enumerate(((helper, ORANGE, dists[0]), (other, GREEN, dists[1]))):
-            yy, a = y + 50 + 130 * j, ease(m, 0.9 + 0.4 * j, 0.4)
-            self.text(d, (SIDE_X, yy), label, "label", 34, col, a)
-            d.rectangle((SIDE_X, yy + 52, SIDE_X + dist * scale * ease(m, 0.9 + 0.4 * j, 0.9), yy + 78), fill=mix(col, a))
+            yy, a = y + 40 + 140 * j, ease(t, 1.0 + 0.4 * j, 0.4)
+            self.text(d, (SIDE_X, yy), label, "label", 40, col, a)
+            d.rectangle((SIDE_X, yy + 60, SIDE_X + dist * scale * ease(t, 1.0 + 0.4 * j, 0.9), yy + 90), fill=mix(col, a))
             if dist == min(dists):
-                self.text(d, (SIDE_X + dist * scale + 22, yy + 40), nearer, "heading", 40, col, ease(m, 2.2, 0.4))
+                self.text(d, (SIDE_X + dist * scale + 22, yy + 46), nearer, "heading", 44, col, ease(t, 2.3, 0.4))
 
     def gaps(self) -> list[tuple[bool, float]]:
         if self._gaps is None:
@@ -718,17 +793,17 @@ class Painter:
         s = self.s["strip"]
         a = ease(t, 0, 0.45)
         self.rule(d, 200, 96, a)
-        self.text(d, (200, 120), s["kicker"], "label", 40, MUTED, a)
-        self.text(d, (200, 176), s["title"][0], "heading", 62, TEXT, a)
-        self.text(d, (200, 252), s["title"][1], "heading", 62, TEXT, a)
+        self.text(d, (200, 120), s["kicker"], "label", KICKER, MUTED, a)
+        self.text(d, (200, 180), s["title"][0], "heading", 66, TEXT, a)
+        self.text(d, (200, 260), s["title"][1], "heading", 66, TEXT, a)
         x0, x1, mid = 200, 1240, 720
         per_ft = (x1 - x0) / 48
-        d.line([(mid, 400), (mid, 800)], fill=mix(AXES, a), width=3)
-        self.text(d, (mid - 20, 812), s["axis"][0], "label", 30, FAINT, a, anchor="ra")
-        self.text(d, (mid + 20, 812), s["axis"][1], "label", 30, GREEN, a, anchor="la")
-        lanes = {True: 500, False: 690}
+        d.line([(mid, 410), (mid, 800)], fill=mix(AXES, a), width=3)
+        self.text(d, (mid - 20, 812), s["axis"][0], "label", 32, FAINT, a, anchor="ra")
+        self.text(d, (mid + 20, 812), s["axis"][1], "label", 32, GREEN, a, anchor="la")
+        lanes = {True: 510, False: 700}
         for marked, lab in zip((True, False), s["lanes"], strict=True):
-            self.text(d, (x0, lanes[marked] - 92), lab, "label", 32, GREEN if marked else MUTED, a)
+            self.text(d, (x0, lanes[marked] - 96), lab, "label", 36, GREEN if marked else MUTED, a)
         counts = {True: 0, False: 0}
         for k, (marked, gap) in enumerate(self.gaps()):
             j = counts[marked]
@@ -737,41 +812,39 @@ class Painter:
             if fall <= 0.01:
                 continue
             x = mid + max(-24.0, min(24.0, gap)) * per_ft
-            y = lanes[marked] + 30 * ((j % 3) - 1) - 80 * (1 - fall)
-            col = GREEN if marked else MUTED
+            y = lanes[marked] + 32 * ((j % 3) - 1) - 80 * (1 - fall)
             if marked:
-                d.ellipse((x - 26, y - 26, x + 26, y + 26), fill=mix(GREEN, 0.18 * fall))
-                d.ellipse((x - 15, y - 15, x + 15, y + 15), fill=mix(col, fall))
+                d.ellipse((x - 28, y - 28, x + 28, y + 28), fill=mix(GREEN, 0.18 * fall))
+                d.ellipse((x - 16, y - 16, x + 16, y + 16), fill=mix(GREEN, fall))
             else:
-                d.ellipse((x - 15, y - 15, x + 15, y + 15), fill=mix(BG, 1), outline=mix(col, fall), width=4)
+                d.ellipse((x - 16, y - 16, x + 16, y + 16), fill=mix(BG, 1), outline=mix(MUTED, fall), width=4)
         b = ease(t, 2.0, 0.5)
         self.rule(d, 1380, 400, b)
-        self.text(d, (1380, 424), s["auc_sub"][0], "label", 40, MUTED, b)
-        self.text(d, (1380, 470), s["auc"], "heading", 210, GREEN, b)
-        self.text(d, (1380, 716), s["auc_sub"][1], "label", 32, FAINT, ease(t, 2.4, 0.5))
-        self.text(d, (1380, 760), s["auc_sub"][2], "label", 32, FAINT, ease(t, 2.6, 0.5))
+        self.text(d, (1380, 424), s["auc_sub"][0], "label", KICKER, MUTED, b)
+        self.text(d, (1380, 474), s["auc"], "heading", 220, GREEN, b)
+        self.text(d, (1380, 730), s["auc_sub"][1], "label", 34, FAINT, ease(t, 2.4, 0.5))
+        self.text(d, (1380, 776), s["auc_sub"][2], "label", 34, FAINT, ease(t, 2.6, 0.5))
         when = st.get("alone")
         if when is not None:
             c = ease(when, 0, 0.5)
-            d.rectangle((200, 868, 206, 916), fill=mix(ORANGE, c))
-            self.text(d, (226, 868), s["alone"], "heading", 40, ORANGE, c)
+            d.rectangle((200, 866, 206, 918), fill=mix(ORANGE, c))
+            self.text(d, (226, 866), s["alone"], "heading", 44, ORANGE, c)
 
     def g_alone(self, img, d, stage, st, t, now, length):
-        drive = self.drive_of("alone")
-        roles = {"driver": 1.0, "helper": 1.0, "left": 1.0}
-        self.paint_court(img, COURT_LEFT, drive, drive_clock(t, drive["n_frames"], drive["fps"]), roles, key="alone")
+        drive, f = self.clock("nobody", t)
+        self.paint_court(img, COURT_LEFT, drive, f, {"driver": 1.0, "helper": 1.0, "left": 1.0}, key="alone")
         kicker, num, of, one, two = self.s["alone"]
         a = ease(t, 0, 0.45)
-        self.rule(d, SIDE_X, 220, a)
-        self.text(d, (SIDE_X, 244), kicker, "label", 36, MUTED, a)
+        self.rule(d, SIDE_X, 170, a)
+        self.text(d, (SIDE_X, 194), kicker, "label", KICKER, MUTED, a)
         b = ease(t, 0.25 * length, 0.5)
-        self.text(d, (SIDE_X - 8, 280), num, "heading", 300, ORANGE, b)
-        self.text(d, (SIDE_X + self.face("heading", 300).getlength(num) + 20, 470), of, "heading", 72, TEXT, b)
-        self.text(d, (SIDE_X, 640), one, "label", 44, TEXT, ease(t, 0.25 * length + 0.4, 0.5))
-        self.text(d, (SIDE_X, 700), two, "heading", 52, ORANGE, ease(t, 0.25 * length + 0.7, 0.5))
+        self.text(d, (SIDE_X - 8, 240), num, "heading", 320, ORANGE, b)
+        self.text(d, (SIDE_X + self.face("heading", 320).getlength(num) + 20, 440), of, "heading", 76, TEXT, b)
+        self.text(d, (SIDE_X, 620), one, "label", 48, TEXT, ease(t, 0.25 * length + 0.4, 0.5))
+        self.text(d, (SIDE_X, 684), two, "heading", 54, ORANGE, ease(t, 0.25 * length + 0.7, 0.5))
 
     def g_card(self, img, d, stage, st, t, now, length):
-        self.ambient(img, "alone", t)
+        self.ambient(img, "nobody", t)
         if stage.startswith("open"):
             lines = self.s["open"]
             shown = {"open1": 4, "open2": 7, "open3": 9}[stage]
@@ -779,4 +852,4 @@ class Painter:
             self.card(img, lines, shown, starts, top=250)
         else:
             lines = self.s[stage]
-            self.card(img, lines, len(lines), [now + 0.0 - 0.12 * k for k in range(len(lines))])
+            self.card(img, lines, len(lines), [now - 0.12 * k for k in range(len(lines))])

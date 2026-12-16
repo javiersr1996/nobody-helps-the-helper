@@ -18,16 +18,14 @@ long as its take, plus LEAD before and GAP after (and TAIL on the last); the who
 What each section shows is SHOTS: "group:stage" comes in on its words, timed by their place among
 the section's words (a take is read at an even pace). A new group is a cut; a new stage of the
 same group adds to what is on screen. Each sentence is burned in as a caption while it is said.
-The drives are picked by rule from the coach's round-4 labels, in label order, never a doubtful
-one and never one he has had second thoughts about since (the ids under "reviews" in
-reports/label_coach4_review.json), in `pick_drives`:
-  last_helped: the first last man's help where somebody takes his man, other than `figure`;
-  labelled: the first drive;
-  short_back: the first short help where the helper goes back, other than `labelled` (not shown
-    since the native redraw: the bars say it);
-  figure: the README figure 2's drive (`second_help_figures.pick_drive`: the first last man's
-    help whose second helper is the driver's own defender);
-  alone: the first last man's help where nobody takes his man (the viewer's "alone" filter).
+The example drives are the four the coach chose as the clearest of each case
+(reports/showcase.json, read in `pick_drives`; its "say" line stands small over the court
+wherever one is shown): the last man's help where the beaten defender takes his man (the cold
+open, section 1, and section 3 with the measure on its last frame), where a third defender
+rotates, the short help where the helper goes back, and the last man's help where nobody takes
+his man. The labelling shot uses the first round-4 drive in label order that is not doubtful,
+not one of those four and not under "reviews" in reports/label_coach4_review.json. Every count
+on screen still comes from all the labelled drives.
 Section 1 shows why a help is hard to see with three round-2 drives picked from the coach's own
 notes in reports/label_coach2.json (`pick_hard`, first match in id order; the notes stay off
 screen): a ball-screen coverage (he named no helper and the note is "defensas de bloqueo
@@ -38,8 +36,10 @@ positions the viewer holds (`second_help_page.merge`), interpolated between trac
 
 Checks that can fail. Before painting: every number and every "N of M" spoken or written on
 screen is in the README (`check_against_readme` over the words and `second_help_panels.strings`);
-every caption fits two lines. While painting: no role name touches a player's dot on any frame
-of any court shot (`label_hits`). `--check` reads the BUILT MP4 back: its length (at most 180 s,
+every caption fits two lines. While painting, on every frame of every court shot: no role name
+touches a player's dot (`label_hits`), the court takes at least COURT_MIN of the frame's width
+and every role player shown is inside it (the view zooms on them: `Painter.view`). The measure
+on the freeze is two bars, not feet: those two distances are not numbers of the README. `--check` reads the BUILT MP4 back: its length (at most 180 s,
 every planned frame), each section's take found in its audio within 0.15 s of where the plan
 puts it, each cut on its planned frame (a new group: far more pixels change across it than
 after; a new stage: its picture has arrived within STAGE_F frames), and nothing above the
@@ -67,7 +67,8 @@ from second_help_page import merge  # noqa: E402
 REPORTS = ROOT / "reports"
 SCRIPT = ROOT / "tasks" / "video_script_3min.md"
 README = ROOT / "README.md"
-REVIEW = REPORTS / "label_coach4_review.json"  # drives the coach looked at again: never filmed
+REVIEW = REPORTS / "label_coach4_review.json"  # drives the coach has doubts about: never picked by rule
+SHOWCASE = REPORTS / "showcase.json"  # the four drives the coach chose as the clearest examples
 BUILD = ROOT / "build" / "video"  # the fonts land here; build/ is not versioned
 MP4_NAME, SILENT_NAME = "who_helps_the_helper.mp4", "who_helps_the_helper_silent.mp4"
 LOG_NAME, SHEET_NAME = "second_help_film_log.json", "second_help_sheet.jpg"
@@ -82,19 +83,20 @@ CAPTION_FADE = 0.2  # s a caption takes to come in
 
 #: What each section shows: (the words it comes in on, None for the section's start; "group:stage").
 SHOTS = {
-    1: [(None, "open:q"), ("Coaches call it", "open:title"), ("A help looks like", "hard1:0"),
-        ("or a switch", "hard2:0"), ("A short help can be", "hard3:0"),
+    1: [(None, "open:q"), ("Coaches call it", "open:title"), ("I am a basketball coach", "intro:0"),
+        ("A help looks like", "hard1:0"), ("or a switch", "hard2:0"), ("one fake step", "hard3:0"),
         ("No rule I wrote", "court1:rule"), ("so the ground truth", "court1:eye")],
     2: [(None, "expect:0"), ("A short help shows", "expect:1"), ("The last man's help leaves", "expect:2"),
         ("Then I labelled", "label:0"), ("It showed on 38 drives", "seen:0"), ("So I did it again", "again:0")],
     3: [(None, "bars:0"), ("After the last man's help somebody", "bars:1"), ("after a short help in", "bars:2"),
-        ("After a short help the helper went back", "bars:back"), ("Who helps the helper", "bars:who"),
-        ("he takes the man left", "fig:play"), ("A third defender", "fig:third"), ("Then tracking", "fig:measure"),
+        ("After a short help the helper went back", "back:0"), ("Who helps the helper", "who:0"),
+        ("he takes the man left", "fig:play"), ("A third defender", "third:0"), ("Then tracking", "meas:0"),
         ("It separates", "strip:0"), ("But it needs", "strip:alone")],
     4: [(None, "alone:0"), ("the second help is an event", "card:provider"), ("One labeller", "card:limits"),
         ("everything is open", "card:open1"), ("A kit draws", "card:open2"), ("And 140 labelled", "card:open3"),
         ("Label your drives", "card:close")],
 }
+COURT_MIN = 0.55  # the court's share of the frame's width in every court shot, at least
 
 
 # ---------------------------------------------------------------- the script
@@ -199,22 +201,21 @@ def pick_hard() -> dict[str, dict]:
 
 
 def pick_drives(drives: list[dict]) -> dict[str, str]:
-    """The viewer's drives, by the rules in the module's docstring."""
-    from second_help_figures import pick_drive, round_rows
-
-    out = reviewed()
-    figure = pick_drive([r for r in round_rows(4)[0] if r["id"] not in out])["id"]
-    r4 = sorted((d for d in drives if d["round"] == 4 and not d["doubtful"] and d["id"] not in out),
-                key=lambda d: d["id"])
-    first = lambda test, *others: next(d["id"] for d in r4 if d["id"] not in others and test(d))  # noqa: E731
-    labelled = r4[0]["id"]
-    return {
-        "last_helped": first(lambda d: d["type"] == "last" and d["second"] != "none", figure),
-        "labelled": labelled,
-        "short_back": first(lambda d: d["type"] == "corta" and d["back"], labelled),
-        "figure": figure,
-        "alone": first(lambda d: d["type"] == "last" and d["second"] == "none"),
-    }
+    """The film's example drives: the four the coach chose (SHOWCASE, by case) and, for the
+    labelling shot, the first round-4 drive in label order that is not doubtful, not under
+    review and not one of those four."""
+    show = json.loads(SHOWCASE.read_text(encoding="utf-8"))["drives"]
+    picks = {d["case"].split("_")[1]: d["id"] for d in show}
+    if sorted(picks) != ["back", "beaten", "nobody", "third"]:
+        raise ValueError(f"{SHOWCASE.name} gives the cases {sorted(picks)}")
+    by = {d["id"]: d for d in drives}
+    missing = [i for i in picks.values() if i not in by]
+    if missing:
+        raise ValueError(f"the viewer's data has no drive {missing}")
+    out = reviewed() | set(picks.values())
+    picks["labelled"] = next(d["id"] for d in sorted(drives, key=lambda d: d["id"])
+                             if d["round"] == 4 and not d["doubtful"] and d["id"] not in out)
+    return picks
 
 
 def pace_durations(sections: list[Section], wps: float) -> list[float]:
@@ -283,9 +284,19 @@ def label_hits(painter: panels.Painter) -> list[str]:
             if any(panels.boxes_meet(box, dot) for dot in painter.dot_boxes)]
 
 
+def labelled_clip(drive: dict) -> dict:
+    """The drive cut to the clip the coach labelled (the viewer may hold the whole chance around
+    it, with that clip's first and last frame in `win`): the film shows what he saw."""
+    if "win" not in drive:
+        return drive
+    a, b = drive["win"]
+    cut = {k: drive[k][a: b + 1] for k in ("players_xy", "ball_xy", "detected")}
+    return {**drive, **cut, "n_frames": b + 1 - a, "drive_start_index": drive["drive_start_index"] - a}
+
+
 def painter_for(readme: str, drives: list[dict], picks: dict[str, str]) -> panels.Painter:
     hard = pick_hard()
-    by = {d["id"]: d for d in drives} | {f"hard:{k}": d for k, d in hard.items()}
+    by = {d["id"]: labelled_clip(d) for d in drives} | {f"hard:{k}": d for k, d in hard.items()}
     return panels.Painter(panels.strings(readme, len(drives)), by, picks | {k: f"hard:{k}" for k in hard},
                           panels.fetch_fonts(BUILD))
 
@@ -316,6 +327,10 @@ def capture(p: dict, caps: list[dict], painter: panels.Painter, silent: Path) ->
         if hits or painter.overlaps:
             enc.stdin.close()
             raise SystemExit(f"frame {g} ({shot['what']}): a role's name touches a dot: {hits or painter.overlaps[:3]}")
+        if painter.outside or (painter.court_share is not None and painter.court_share < COURT_MIN):
+            enc.stdin.close()
+            raise SystemExit(f"frame {g} ({shot['what']}): the court takes {painter.court_share:.1%} of the frame's "
+                             f"width (at least {COURT_MIN:.0%}); out of it: {painter.outside[:3]}")
         if g == shot["start"]:
             cuts.append({**shot, "hard": stage_times(p["shots"], g)[2]})
             print(f"  {shot['what']:<16} frames {shot['start']}-{shot['end'] - 1} ({(shot['end'] - shot['start']) / FPS:.2f} s), section {shot['section']}")

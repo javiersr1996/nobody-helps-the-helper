@@ -21,6 +21,7 @@ from second_help_video import (  # noqa: E402
     STILL_S,
     TAIL,
     check_against_readme,
+    labelled_clip,
     pace_durations,
     parse_script,
     pick_drives,
@@ -82,7 +83,13 @@ def test_the_strings_come_from_the_readme_and_the_scores():
         "The last man's help leaves the basket, so somebody rotates."]
     assert all(sentence in README for sentence in s["expect"][1:])
     assert s["bars"]["second"] == ["8 of 13", "4 of 17"] and s["bars"]["back"] == ["0 of 13", "10 of 17"]
-    assert s["bars"]["who"] == "11 of 19" and s["alone"][1:3] == ["9", "times in 28"]
+    assert list(panels.OUTCOME) == ["beaten", "third", "back", "nobody"]
+    assert panels.OUTCOME["beaten"] == panels.GREEN and panels.OUTCOME["back"] == panels.ORANGE  # the figure's colours
+    import check_readme as cr
+
+    both = cr.after_last()  # both rounds' last-man helps: the counts move if a label is corrected
+    assert s["bars"]["who"] == f"{both['beaten']} of {both['second']}" and f"{both['beaten']} of the {both['second']}" in README
+    assert s["alone"][1:3] == [str(both["n"] - both["second"]), f"times in {both['n']}"]
     assert s["strip"]["auc"] == "0.97" and "8 of 12 against 8 of 19" in s["strip"]["alone"]
     assert any(f"Watch the {len(merge())} drives" in text for _, text in s["close"])
     with pytest.raises(ValueError, match="71"):  # a count the README does not say is refused
@@ -103,21 +110,28 @@ def test_the_plan_lasts_what_the_takes_last_and_shots_follow_the_words():
         assert a["end"] == b["start"] and a["start"] < a["end"]
     assert p["shots"][-1]["end"] == p["frames"]
     # "Then tracking" is a little past half-way through section 3's words
-    measure = next(s for s in p["shots"] if s["what"] == "fig:measure")
+    measure = next(s for s in p["shots"] if s["what"] == "meas:0")
     s3 = p["sections"][2]
     assert 0.5 < (measure["start"] - s3["start"]) / s3["frames"] < 0.72
 
 
 def test_a_stage_adds_to_its_group_and_a_new_group_is_a_cut():
     p = plan(parse_script(SCRIPT), DURS)
-    back = next(s for s in p["shots"] if s["what"] == "bars:back")
-    shot, st, opened = stage_times(p["shots"], back["start"] + FPS)
-    assert shot is back and not opened
-    assert list(st) == ["0", "1", "2", "back"] and st["back"] == 1.0
-    assert st["0"] > st["1"] > st["2"] > st["back"]
-    fig = next(s for s in p["shots"] if s["what"] == "fig:play")
-    _, st, opened = stage_times(p["shots"], fig["start"])
-    assert opened and st == {"play": 0.0}
+    two = next(s for s in p["shots"] if s["what"] == "bars:2")
+    shot, st, opened = stage_times(p["shots"], two["start"] + FPS)
+    assert shot is two and not opened
+    assert list(st) == ["0", "1", "2"] and st["2"] == 1.0 and st["0"] > st["1"] > st["2"]
+    back = next(s for s in p["shots"] if s["what"] == "back:0")
+    _, st, opened = stage_times(p["shots"], back["start"])
+    assert opened and st == {"0": 0.0}
+
+
+def test_the_title_card_is_short_and_a_switch_is_long_enough():
+    secs = parse_script(SCRIPT)
+    p = plan(secs, pace_durations(secs, 2.2))
+    lasts = {s["what"]: (s["end"] - s["start"]) / FPS for s in p["shots"]}
+    assert lasts["open:title"] <= 5.0
+    assert lasts["hard2:0"] >= 2.5
 
 
 def test_the_draft_fits_three_minutes_at_javiers_pace():
@@ -138,18 +152,48 @@ def test_a_shot_whose_words_are_gone_is_refused():
         plan(secs, DURS)
 
 
-def test_drives_are_picked_by_rule_from_round_4():
+def test_the_example_drives_are_the_four_the_coach_chose():
+    import json
+
     picks = pick_drives(merge())
     by = {d["id"]: d for d in merge()}
-    assert picks["figure"] == "M25"  # the README figure 2's drive
-    assert len(set(picks.values())) == len(picks)
-    assert all(by[i]["round"] == 4 and not by[i]["doubtful"] for i in picks.values())
-    helped = by[picks["last_helped"]]
-    assert helped["type"] == "last" and helped["second"] != "none"
-    alone = by[picks["alone"]]
-    assert alone["type"] == "last" and alone["second"] == "none"
-    firsts = sorted(i for i, d in by.items() if d["round"] == 4 and not d["doubtful"])
-    assert picks["labelled"] == firsts[0]
+    show = json.loads((ROOT / "reports" / "showcase.json").read_text(encoding="utf-8"))
+    assert {k: picks[k] for k in ("beaten", "third", "back", "nobody")} == {
+        d["case"].split("_")[1]: d["id"] for d in show["drives"]}
+    # each is what its case says, by the committed labels
+    beaten, third, back, nobody = (by[picks[k]] for k in ("beaten", "third", "back", "nobody"))
+    assert beaten["type"] == "last" and beaten["second"] == beaten["handler_def_index"]
+    assert third["type"] == "last" and third["second"] not in ("none", third["handler_def_index"])
+    assert back["type"] == "corta" and back["back"] and back["second"] == "none"
+    assert nobody["type"] == "last" and nobody["second"] == "none"
+    # the labelling shot: by rule, round 4, not doubtful, not one of the four
+    lab = by[picks["labelled"]]
+    assert lab["round"] == 4 and not lab["doubtful"] and picks["labelled"] not in list(picks.values())[:4]
+    s = panels.strings(README, len(merge()))["showcase"]
+    assert s["say"] == show["meta"]["say"] and s["ids"] == {d["id"] for d in show["drives"]}
+    assert s["titles"]["beaten"] == ["The last man steps out", "the beaten defender takes his man"]
+    assert s["titles"]["back"][0] == "A short help"
+
+
+def test_the_court_view_holds_every_role_player_and_zooms_when_it_can():
+    drives = merge()
+    picks = pick_drives(drives)
+    painter = panels.Painter(panels.strings(README, len(drives)), {d["id"]: labelled_clip(d) for d in drives}, picks, {})
+    assert panels.CW / panels.W >= 0.55
+    for key in ("beaten", "third", "back", "nobody", "labelled"):
+        drive = painter.drive_of(key)
+        x_top, y_left, scale = painter.view(drive)
+        handler = next(p["index"] for p in drive["players"] if p["handler"])
+        second = None if drive["second"] == "none" else int(drive["second"])
+        for frame in drive["players_xy"]:
+            for slot in (handler, drive["helper_index"], drive["man_left_index"], second):
+                if slot is None:
+                    continue
+                px, py = (y_left - frame[slot][1]) * scale, (frame[slot][0] - x_top) * scale
+                assert 20 <= px <= panels.CW - 20 and 20 <= py <= panels.CH - 20, (key, slot)
+        assert scale >= panels.FULL_VIEW[2] * 0.6  # never much wider than the whole half court
+    scales = [painter.view(painter.drive_of(k))[2] for k in ("beaten", "third", "back", "nobody", "labelled")]
+    assert max(scales) > panels.FULL_VIEW[2]  # a play in one half of the half court is zoomed on
 
 
 def test_the_drive_clock_runs_slows_holds_and_starts_again():
@@ -197,21 +241,19 @@ def test_a_still_stretch_is_found_and_a_moving_one_is_not():
     assert still_runs([30] * 9) == [(0, 9)]  # still to the end
 
 
-def test_a_drive_the_coach_looked_at_again_is_never_picked(monkeypatch, tmp_path):
+def test_a_drive_under_review_is_never_the_one_picked_by_rule(monkeypatch, tmp_path):
     import json
 
     import second_help_video as video
 
     picks = pick_drives(merge())
-    assert not set(picks.values()) & reviewed()  # the committed file: only its "reviews" key skips
-    # every pick moves on when its drive is reviewed: review them all, none is picked again
+    assert picks["labelled"] not in reviewed()  # the committed file: only its "reviews" key skips
     fake = tmp_path / "review.json"
-    fake.write_text(json.dumps({"reviews": {i: {} for i in picks.values()}}), encoding="utf-8")
+    fake.write_text(json.dumps({"reviews": {picks["labelled"]: {}}}), encoding="utf-8")
     monkeypatch.setattr(video, "REVIEW", fake)
-    again = pick_drives(merge())
-    assert not set(again.values()) & set(picks.values())
+    assert pick_drives(merge())["labelled"] != picks["labelled"]
     # a corrected label is usable again: only "reviews" keeps a drive out
-    fake.write_text(json.dumps({"reviews": {}, "corrected": {i: {} for i in picks.values()}}), encoding="utf-8")
+    fake.write_text(json.dumps({"reviews": {}, "corrected": {picks["labelled"]: {}}}), encoding="utf-8")
     assert pick_drives(merge()) == picks
 
 
@@ -222,3 +264,15 @@ def test_the_three_hard_drives_come_from_the_coachs_round_2_notes():
     assert hard["fake"]["helper_index"] == 9  # the helper he named there: ringed in orange
     shown = " ".join(panels.flat(panels.strings(README, len(merge()))))
     assert "bloqueo" not in shown and "finta" not in shown  # his notes never reach the screen
+
+
+def test_the_film_shows_the_clip_the_coach_labelled_not_the_whole_chance():
+    import json
+
+    page = {d["id"]: d for d in json.loads((ROOT / "reports" / "label_sample4.json").read_text(encoding="utf-8"))["drives"]}
+    for d in merge():
+        if d["id"] in ("M45", "M05", "M04"):
+            clip = labelled_clip(d)
+            assert clip["n_frames"] == page[d["id"]]["n_frames"] == len(clip["players_xy"])
+            assert clip["players_xy"] == page[d["id"]]["players_xy"]
+            assert clip["drive_start_index"] == page[d["id"]]["drive_start_index"]
