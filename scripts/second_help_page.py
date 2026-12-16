@@ -273,6 +273,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
 .how p { color: var(--muted); font-size: 15px; padding: 0 16px 10px; }
 @media (min-width: 1100px) { .how[open] { columns: 3; column-gap: 12px; } .how summary { column-span: all; } }
 .chips { padding: 0 10px 10px; }
+.foot { color: var(--muted); font-size: 14px; margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--rule); }
 .evhead { display: flex; gap: 6px 18px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
 .status { display: grid; gap: 2px; }
 #evidence { scroll-margin-top: 6px; }
@@ -308,7 +309,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
 }
 /* Film mode: the court as tall as the window, the label beside it in large type, nothing else. */
 :root.film main { max-width: none; padding-block: 24px; }
-:root.film header, :root.film .show, :root.film .finding, :root.film #evidence > .eyebrow, :root.film h2.sec, :root.film .key, :root.film .ctl, :root.film .now, :root.film .events, :root.film .scored, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how { display: none; }
+:root.film header, :root.film .show, :root.film .finding, :root.film #evidence > .eyebrow, :root.film h2.sec, :root.film .key, :root.film .ctl, :root.film .now, :root.film .events, :root.film .scored, :root.film .filters, :root.film .nav, :root.film .chips, :root.film .how, :root.film .foot { display: none; }
 :root.film .layout { grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; }
 :root.film canvas#court { width: calc((100vh - 48px) / 1.055); max-width: 62vw; }
 :root.film .card { padding: 30px 34px; gap: 16px; border: 0; background: none; }
@@ -403,6 +404,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       </div>
     </div>
   </section>
+  <footer class="foot">Positions and events: SkillCorner open data (<a href="https://github.com/SkillCorner/opendata-basketball">opendata-basketball</a>), MIT License, copyright (c) 2026 SkillCorner. Labels, code and this page: MIT License, <a href="__REPO__">on GitHub</a>.</footer>
 </main>
 
 <script id="payload" type="application/json">__DATA__</script>
@@ -726,8 +728,8 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     const title = document.createElement("span"); title.className = "title"; title.textContent = c.title;
     const canvas = document.createElement("canvas"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "The drive, from above");
     const line = document.createElement("span"); line.className = "line";
-    line.textContent = d.chain ? `Drive ${c.id} \u00b7 the coach, on a second look: ${d.helps.map((h, i) => `${i + 1}. ${helpLine(h)}`).join("; ")}`
-      : `Drive ${c.id} \u00b7 the coach's label: ${verdict(d)}`;
+    // the label that was scored, also where he looked again: the second look is in the viewer below
+    line.textContent = `Drive ${c.id} \u00b7 the coach's label: ${verdict(d)}` + (d.chain ? " \u00b7 he looked again after the scores: see it below" : "");
     el.append(title, canvas, line); $("cases").appendChild(el);
     el.addEventListener("click", () => { select(c.id); $("evidence").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); play(!reduced); });
     return { id: c.id, d, el, S: null, canvas, f: reduced ? d.win[1] : d.win[0], hold: 0, visible: false, ticks: 0, drawn: null };
