@@ -1,28 +1,45 @@
-"""The bar values come from the scores CSV and the drive is picked by rule."""
+"""The figures' counts come from the scores CSVs and the drive is picked by rule."""
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from second_help_figures import bar_groups, pick_drive  # noqa: E402
+from second_help_figures import gaps, outcomes, pick_drive, round_outcomes, round_rows  # noqa: E402
 
 REPORTS = ROOT / "reports"
 
 
-def test_bars_read_the_csv():
-    groups = bar_groups(pd.read_csv(REPORTS / "label_round3_scores.csv"))
-    counts = [[(k, n) for _, k, n, _ in bars] for _, bars in groups]
-    assert counts == [[(11, 15), (2, 18)], [(8, 18), (0, 15)]]
+def test_outcomes_read_the_csvs_and_add_up():
+    r3, r4 = round_outcomes(3), round_outcomes(4)
+    assert r3["last"] == {"n": 15, "second": 11, "beaten": 6, "third": 5, "back": 0, "nobody": 4}
+    assert r3["corta"] == {"n": 18, "second": 2, "beaten": 1, "third": 1, "back": 8, "nobody": 8}
+    assert r4["last"] == {"n": 13, "second": 8, "beaten": 5, "third": 3, "back": 0, "nobody": 5}
+    assert r4["corta"] == {"n": 17, "second": 4, "beaten": 1, "third": 3, "back": 10, "nobody": 3}
+    assert r4["p"] == pytest.approx(0.0415, abs=1e-4)
 
 
-def test_selected_drive_is_l17():
-    labels = json.loads((REPORTS / "label_coach3.json").read_text("utf-8"))["labels"]
-    key = {x["id"]: x for x in json.loads(
-        (REPORTS / "label_sample3_key.json").read_text("utf-8"))["drives"]}
-    assert pick_drive(labels, key) == "L17"
+def test_outcomes_refuse_counts_that_do_not_add_up():
+    scores = pd.read_csv(REPORTS / "label_round4_scores.csv")
+    scores.loc[scores["test"] == "after_score_beaten_defender", "k1"] = 6
+    with pytest.raises(AssertionError):
+        outcomes(scores, "third_defender")
+
+
+def test_the_drive_is_picked_by_the_rule():
+    rows, _ = round_rows(4)
+    row = pick_drive(rows)
+    assert row["id"] == "M25"
+    assert row["type"] == "last" and not row["doubtful"] and row["second"] == row["hdef"]
+
+
+def test_gaps_cover_every_drive_with_a_man_left():
+    g3, g4 = gaps(3), gaps(4)
+    assert (len(g3), sum(m for _, m, _ in g3)) == (37, 13)
+    assert (len(g4), sum(m for _, m, _ in g4)) == (31, 13)
+    assert dict((i, round(g, 1)) for i, _, g in g4)["M25"] == 1.8
