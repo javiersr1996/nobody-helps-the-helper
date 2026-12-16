@@ -21,6 +21,23 @@
    "his_words": "es claramente el defensor 5 el que hace una ayuda corta de salir y volver con su hombre, el defensor 4 más bien rota de posición",
    "scores_would_move": "no: the primary, the helper going back and the four position measures give the same counts and p with helper 5 (checked 2026-12-16)",
    "applied": "2026-12-16, at his word: \"cambia esa etiqueta porque me equivoqué en el defensor y es muy buena ayuda corta\""
+  },
+  "M38": {
+   "labelled": {
+    "helper_no": 4,
+    "type": "last",
+    "second_no": 1,
+    "back": false
+   },
+   "now": {
+    "helper_no": 4,
+    "type": "last",
+    "second_no": 3,
+    "back": false
+   },
+   "his_words": "hay a la vez ayuda corta de 1 y 4 hace last, 3 coge al defensor de 4",
+   "applied": "2026-12-16, at his word",
+   "scores_would_move": "the primary and the four position measures keep their counts; the second helper is now the beaten defender, so the split after the last man's help goes from 5 beaten and 3 third to 6 and 2"
   }
  }
 }

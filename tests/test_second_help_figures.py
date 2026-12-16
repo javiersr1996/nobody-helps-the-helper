@@ -19,14 +19,14 @@ def test_outcomes_read_the_csvs_and_add_up():
     r3, r4 = round_outcomes(3), round_outcomes(4)
     assert r3["last"] == {"n": 15, "second": 11, "beaten": 6, "third": 5, "back": 0, "nobody": 4}
     assert r3["corta"] == {"n": 18, "second": 2, "beaten": 1, "third": 1, "back": 8, "nobody": 8}
-    assert r4["last"] == {"n": 13, "second": 8, "beaten": 5, "third": 3, "back": 0, "nobody": 5}
+    assert r4["last"] == {"n": 13, "second": 8, "beaten": 6, "third": 2, "back": 0, "nobody": 5}
     assert r4["corta"] == {"n": 17, "second": 4, "beaten": 1, "third": 3, "back": 10, "nobody": 3}
     assert r4["p"] == pytest.approx(0.0415, abs=1e-4)
 
 
 def test_outcomes_refuse_counts_that_do_not_add_up():
     scores = pd.read_csv(REPORTS / "label_round4_scores.csv")
-    scores.loc[scores["test"] == "after_score_beaten_defender", "k1"] = 6
+    scores.loc[scores["test"] == "after_score_beaten_defender", "k1"] = 9
     with pytest.raises(AssertionError):
         outcomes(scores, "third_defender")
 

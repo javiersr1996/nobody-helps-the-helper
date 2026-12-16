@@ -7,14 +7,14 @@ position_type,with_doubtful,8,12,5,19,0.032361238735470976,"secondary, fixed bef
 back_after_corta_vs_last,with_doubtful,10,17,0,13,0.0006472953999190881,"secondary, fixed before the labels"
 back_by_position,with_doubtful,11,17,4,13,0.06970988190115468,"secondary, fixed before the labels"
 cover_gap_auc,with_doubtful,0.97,13,,18,4.999750012499375e-05,"secondary, fixed before the labels"
-third_defender,with_doubtful,3,13,3,17,0.5310344827586206,reported
-second_is_handler_matchup,with_doubtful,6,13,,,,reported
+third_defender,with_doubtful,2,13,3,17,0.7394636015325671,reported
+second_is_handler_matchup,with_doubtful,7,13,,,,reported
 his_last_agrees_with_position,with_doubtful,30,31,,,,reported
 man_left_on_ball_side_corta_vs_last,with_doubtful,9,17,4,13,,reported
 second_after_last_vs_corta_rounds_3_4,with_doubtful,19,28,6,35,5.0267496436307086e-05,reported
-after_score_beaten_defender,with_doubtful,5,13,1,17,,"after the score, not fixed before (2026-12-16)"
+after_score_beaten_defender,with_doubtful,6,13,1,17,,"after the score, not fixed before (2026-12-16)"
 after_score_nobody_and_not_back,with_doubtful,5,13,3,17,,"after the score, not fixed before (2026-12-16)"
 after_score_second_and_back,with_doubtful,0,13,0,17,,"after the score, not fixed before (2026-12-16)"
 after_score_gap_sign_agrees,with_doubtful,26,31,,,,"after the score, not fixed before (2026-12-16)"
-after_score_nearest_other_is_his_second,with_doubtful,12,13,,,,"after the score, not fixed before (2026-12-16)"
+after_score_nearest_other_is_his_second,with_doubtful,13,13,,,,"after the score, not fixed before (2026-12-16)"
 after_score_position_only,with_doubtful,8,12,8,19,0.1678064193709597,"after the score, not fixed before (2026-12-16)"
