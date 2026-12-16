@@ -3,11 +3,11 @@
 [Watch the 69 drives](https://javiersr1996.github.io/nobody-helps-the-helper/) · [Label them yourself](https://javiersr1996.github.io/nobody-helps-the-helper/label/) · PySport x SkillCorner Analytics Cup 2.0, basketball
 <!-- VIDEO: the YouTube link goes first in the line above once it is uploaded. -->
 
-When a defender steps out to stop a drive, he leaves his own man. Who covers that man? Coaches call it helping the helper. I am a basketball coach. On SkillCorner's open tracking of ten Liga ACB games I wrote down what I expected, labelled the drives on a page that shows positions only, and then did it again on 60 drives I had never seen.
+When a defender steps out to stop a drive, he leaves his own man. Who covers that man? Coaches call it helping the helper, and teach it. I am a basketball coach. On SkillCorner's open tracking of ten Liga ACB games I wrote down what I expected, labelled the drives on a page that shows positions only, and then did it again on 60 drives I had never seen.
 
 **What I expected, in git before the labels.** A short help shows and goes back, so nobody needs to help the helper. The last man's help leaves the basket, so somebody rotates.
 
-**What I found.** On the new drives, after the last man's help somebody took his man in **8 of 13**; after a short help, in **4 of 17**: it replicates, narrowly (one-sided Fisher exact test p 0.042, fixed before the labels; 0.054 without the one label I marked doubtful). On the drives I had already seen it was **11 of 15** against **2 of 18**. After a short help the helper went back to his man in 10 of 17 drives; after the last man's, in 0 of 13.
+**What I found.** On the new drives, after the last man's help somebody took his man in **8 of 13**; after a short help, in **4 of 17**: it replicates, narrowly (one-sided Fisher exact test p 0.042, fixed before the labels; 0.054 without the one doubtful label). On the drives I had already seen it was **11 of 15** against **2 of 18**. After a short help the helper went back to his man in 10 of 17 drives; after the last man's, in 0 of 13.
 
 **Who is that somebody?** Most often the beaten defender, the driver's own man, who takes the man left while the helper takes the ball: 12 of the 19 second helps after a last man's help, over both rounds. A third defender rotated in the other 7.
 
@@ -54,7 +54,7 @@ Tracking does not replace the eye yet: given only my helper, the sign of that di
 
 ## Open source: ask it of your own team
 
-Every number, with no dataset:
+Every number, no dataset:
 
 ```bash
 uv sync --extra dev
