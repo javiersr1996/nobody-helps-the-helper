@@ -233,7 +233,7 @@ SOURCES: tuple[Source, ...] = (
            lambda x: f"{of(x['k1'], x['n1'])} drives; otherwise in {of(x['k2'], x['n2'])}",
            False),
     Source("5 of 19 (p ", R4, pair("position_type"), lambda x: f"{float(x['p']):.3f}", False),
-    Source("my \"last man\" on ", R4, pair("his_last_agrees_with_position"),
+    Source("my label agrees on ", R4, pair("his_last_agrees_with_position"),
            lambda x: f"{of(x['k1'], x['n1'])} helps", False),
     Source("did not pass: ", R4, pair("back_by_position"),
            lambda x: f"{versus(x)}, p {float(x['p']):.3f}", False),
