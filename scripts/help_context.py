@@ -68,11 +68,9 @@ def context(ds: Dataset, rows: list[dict]) -> pd.DataFrame:
         start, lo = int(d.startFrame), int(d.startFrame) - int(SCREEN_S * FPS)
         hi = int(d.endFrame) if pd.notna(d.endFrame) else start
 
-        def near(table: str, col: str = "frame") -> pd.DataFrame:
-            t = ev[table]
-            return t[(t["chanceId"] == d.chanceId) & (t[col] >= lo) & (t[col] <= hi)]
-
-        picks, obs, hand = near("picks"), near("off_ball_screens"), near("handoffs")
+        picks, obs, hand = (
+            ev[t][(ev[t]["chanceId"] == d.chanceId) & ev[t]["frame"].between(lo, hi)]
+            for t in ("picks", "off_ball_screens", "handoffs"))
         shots = ev["shots"][(ev["shots"]["chanceId"] == d.chanceId)
                             & (ev["shots"]["startFrame"] >= start)]
         fouls = ev["fouls"][(ev["fouls"]["chanceId"] == d.chanceId)
