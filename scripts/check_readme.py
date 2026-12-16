@@ -40,6 +40,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hard_cases import facts as hard_facts  # noqa: E402
 from label_round3 import AFTER_PASS, ALPHA, CAP, FPS, POST  # noqa: E402
 from label_round4 import N_DRIVES, READING  # noqa: E402
 from label_sample import PRE_FRAMES  # noqa: E402
@@ -150,11 +151,6 @@ def minutes_round4() -> int:
     return round((stamps[-1] - stamps[0]).total_seconds() / 60)
 
 
-def too_soon() -> int:
-    """Round-4 notes that say the clip was cut ("se corta") before he could see."""
-    return sum("se corta" in v["note"] for v in json_of("label_coach4.json")["labels"].values())
-
-
 def fixed_before(d: pd.DataFrame) -> pd.DataFrame:
     return d[d["reading"] == READING]
 
@@ -204,6 +200,7 @@ SOURCES: tuple[Source, ...] = (
            lambda n: f"{n} drives I labelled twice", False),
     Source("the same answer ", R2, lambda d: int(row(d, sample="repeats")["exact"]),
            lambda k: f"{k} times", False),
+    Source("body pose, and ", CODE, lambda _: hard_facts()["estimated"], plain, False),
     # How it was labelled.
     Source("A clip runs from ", CODE, lambda _: PRE_FRAMES, secs, False),
     Source("the first shot or ", CODE, lambda _: AFTER_PASS, secs, False),
@@ -247,8 +244,6 @@ SOURCES: tuple[Source, ...] = (
     Source("alone rotated in ", R4, pair("third_defender"),
            lambda x: f"{of(x['k1'], x['n1'])} last-man helps and {of(x['k2'], x['n2'])} short",
            False),
-    Source("The clip stops ", CODE, lambda _: AFTER_PASS, lambda f: secs(f, 0), False),
-    Source("after the first pass; ", CODE, lambda _: too_soon(), lambda n: WORDS[n], False),
     # Open source.
     Source("my ", CODE, lambda _: (N_DRIVES, minutes_round4()),
            lambda v: f"{v[0]} took {v[1]} minutes", False),

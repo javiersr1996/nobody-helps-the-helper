@@ -13,9 +13,9 @@ When a defender steps out to stop a drive, he leaves his own man. Who covers tha
 
 **What a staff does with it.** The drives to watch are the exceptions: 9 times in 28 the last man stepped out and nobody took his man.
 
-## Why a coach's eye, not a rule
+## Why this is hard
 
-The open data has positions and events, but no help. My best rule for the first helper, frozen in git (`7907bfc`), matched me on 20 of 40 fresh drives; "nobody ever helps" matched me on 17 (sign test p 0.315). And on 10 drives I labelled twice without knowing, I gave the same answer 6 times: the first help here is my eye, with that noise.
+The open data has positions and events, but no help. My best rule for the first helper, frozen in git (`7907bfc`), matched me on 20 of 40 fresh drives; "nobody ever helps" matched me on 17 (sign test p 0.315). And on 10 drives I labelled twice without knowing, I gave the same answer 6 times. From dots alone, screen coverages and switches look like helps, a stunt cannot be told apart without body pose, and 2.8 % of positions are the provider's estimates: [what makes it hard](docs/HARD.md).
 
 ## How it was labelled
 
@@ -49,7 +49,6 @@ Tracking does not replace the eye yet: given only my helper, the sign of that di
 - One labeller, who knew his expectation. The next test is a coach who does not.
 - Small samples: 31 helps in round 4, 38 in round 3, and the replication does not survive dropping one doubtful label.
 - What replicates is mostly the beaten defender's switch: a third defender alone rotated in 3 of 13 last-man helps and 3 of 17 short ones.
-- The clip stops 2 s after the first pass; twice my notes say that was too soon to see.
 - The man left is the provider's matchup at the drive's start.
 - After the scores: the split by second helper, the paragraph on the eye, and one helper corrected (M05, `reports/label_coach4_review.json`), which changes no count above.
 
@@ -70,7 +69,7 @@ python -m http.server -d my_labels
 uv run python scripts/label_kit.py score --out my_labels
 ```
 
-- **A benchmark for help detectors:** 140 drives with a coach's first-help label and 69 with the second help, with the baselines to beat (`reports/label_coach*.json`).
+- **A benchmark for help detectors:** 140 drives with a coach's first-help label and 69 with the second help (`reports/label_coach*.json`).
 - **`scbasket`**, a tested package: frame cache, matchups and these measures.
 
 MIT (`LICENSE.md`), like SkillCorner's [opendata-basketball](https://github.com/SkillCorner/opendata-basketball).
