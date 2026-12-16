@@ -135,7 +135,7 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   const sy = (x) => pad + (x - VX0) * scale;
 
   function resize() {
-    cssW = canvas.parentElement.clientWidth;
+    cssW = canvas.clientWidth;
     scale = (cssW - 2 * pad) / W;
     cssH = Math.round(2 * pad + (X1 - VX0) * scale);
     const dpr = window.devicePixelRatio || 1;
@@ -318,6 +318,10 @@ h2 { font-size: 1.15rem; margin: 0 0 6px; }
   $("prev").addEventListener("click", () => { const l = shown(), at = l.indexOf(cur); if (at > 0) goto(l[at - 1]); });
   $("next").addEventListener("click", () => { const l = shown(), at = l.indexOf(cur); if (at >= 0 && at < l.length - 1) goto(l[at + 1]); });
   window.addEventListener("resize", resize);
+  // A scrollbar that appears after the first draw narrows the court: redraw.
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    if (canvas.clientWidth !== cssW) resize();
+  }).observe(canvas);
 
   FILTERS.forEach(([name, text, test]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.f = name;
