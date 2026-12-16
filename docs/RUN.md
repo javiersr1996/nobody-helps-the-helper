@@ -1,8 +1,57 @@
 # Run it
 
-Both blocks came from the README; the claim's three scripts joined the full pipeline on
-2026-11-02. The build stamps the page and the docx with the current git HEAD, so after a run
-three tracked files show as modified; that is expected.
+## The entry's claim: who helps the helper?
+
+### Reproduce it in one command (no dataset, no network, seconds)
+
+```bash
+uv sync --extra dev
+uv run python scripts/reproduce.py
+```
+
+It rescores rounds 3 and 4 from the coach's committed labels, compares every row with
+`reports/label_round3_scores.csv` and `reports/label_round4_scores.csv`, prints the claim and
+checks every number in the README against its CSV. It writes nothing and exits non-zero if
+anything differs. `uv run pytest -q` runs the tests.
+
+### Label your own team's drives (three commands)
+
+```bash
+uv run python scripts/label_kit.py sample --out my_labels --n 40 --seed 1   # needs the dataset
+python -m http.server -d my_labels     # open http://localhost:8000, label, download label_coach.json into my_labels/
+uv run python scripts/label_kit.py score --out my_labels
+```
+
+`sample` reads tracking and events in the layout of SkillCorner's opendata-basketball
+(`--root`, default `data/raw/opendata-basketball`; fetch the open games with
+`uv run python scripts/fetch_data.py`, about 730 MB, needs git-lfs). The page
+(`scripts/label_kit_page.html`) shows positions only, keeps the labels in the browser and
+exports them as a file. `score` prints the rows of round 4's score for your labels:
+the second-help share after the last man's help against after a short help, whether the helper
+goes back, and the position-only measures. To try the page without the dataset, the published
+site serves it on round 4's 60 drives at `/label/`.
+
+### Rounds 3 and 4, step by step
+
+`sample` needs the dataset (the clips and the tracking measure); `score` and the figures read
+only committed files. Each round's sample and tests were fixed in git before its first label.
+
+```bash
+uv run python scripts/label_round3.py sample    # the 38 drives, their clips and the rotation key
+uv run python scripts/label_round3.py score     # round 3, from reports/label_coach3.json
+uv run python scripts/label_round4.py sample    # 60 drives the coach had never seen
+uv run python scripts/label_round4.py score     # round 4, from reports/label_coach4.json
+uv run --extra figures python scripts/second_help_figures.py   # the README's two figures
+uv run python scripts/second_help_page.py       # the public viewer, reports/who_helps_the_helper.html
+uv run python scripts/check_readme.py
+```
+
+## Earlier work (not the entry's claim)
+
+Kept so that the record can be rerun: the measures on the old rule-based helper (October and
+November 2026) and the first-helper rule that the coach's labels did not confirm (rounds 1
+and 2). The builds below stamp the old page and the docx with the current git HEAD, so after a
+run tracked files show as modified; that is expected.
 
 ### From the committed CSVs (no dataset needed)
 
@@ -33,7 +82,7 @@ uv run --extra figures python scripts/help_scenes.py   # the page's two drives (
 uv run --extra figures python scripts/help_figures.py --new   # the README's two figures
 ```
 
-### The helper measure against the coach's labels (needs the dataset)
+### The first-helper rule against the coach's labels, rounds 1 and 2 (needs the dataset)
 
 The rule is `scbasket.helper` (`coach_helper_table`). The labels, the samples and the keys are
 committed under `reports/`, so every score below is recomputed, not re-labelled.
@@ -47,19 +96,7 @@ uv run python scripts/label_round2.py sample    # round 2: the same 40 new drive
 uv run python scripts/label_round2.py score     # once reports/label_coach2.json exists
 ```
 
-### The second help, round 3: the README's claim since 2026-12-14
-
-`sample` needs the dataset (the clips and the tracking measure); `score` and the figures read
-only committed files.
-
-```bash
-uv run python scripts/label_round3.py sample    # the 38 drives, their clips and the rotation key
-uv run python scripts/label_round3.py score     # the claim, from reports/label_coach3.json
-uv run --extra figures python scripts/second_help_figures.py   # the README's two figures
-uv run python scripts/check_readme.py
-```
-
-### The video (no dataset; Playwright's Chromium, ffmpeg and a GPU)
+### The old video (no dataset; Playwright's Chromium, ffmpeg and a GPU)
 
 ```bash
 uv run --extra page playwright install chromium

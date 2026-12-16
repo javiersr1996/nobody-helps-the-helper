@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who helps the helper? Label your drives</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A coach's whiteboard. Wide screens: the court on the left, the label on the right; narrow: one column. */
+:root {
+  --bg: #eef0f2; --panel: #ffffff; --fg: #1a1f27; --muted: #5d6673; --line: #d5d9df;
+  --floor: #e7d8bd; --court: #ffffff; --paint: #d9c3a0;
+  --off: #c8462a; --def: #1f3a6b; --ball: #f08c00; --sel: #1e8a4c; --help: #7b3fc4; --pale: 0.35;
+  --sans: "Barlow", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151a; --panel: #1b2027; --fg: #e8ebef; --muted: #9ba4b0; --line: #2d343e;
+  --floor: #3a3226; --court: #d8d2c4; --paint: #4a3e2d;
+  --off: #ef7a5a; --def: #8fb0ea; --ball: #ffb347; --sel: #5fd08f; --help: #c39af2; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151a; --panel: #1b2027; --fg: #e8ebef; --muted: #9ba4b0; --line: #2d343e;
+  --floor: #3a3226; --court: #d8d2c4; --paint: #4a3e2d;
+  --off: #ef7a5a; --def: #8fb0ea; --ball: #ffb347; --sel: #5fd08f; --help: #c39af2; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.45 var(--sans); }
+main { max-width: 560px; margin: 0 auto; padding-block: 12px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 12px; }
+h1 { font-size: 1.35rem; margin: 0; line-height: 1.2; text-wrap: balance; }
+.intro { margin: 0; color: var(--muted); font-size: .95rem; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.drive-id { font: 600 1.1rem var(--mono); }
+.progress { font: .85rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+canvas#court { width: 100%; display: block; border-radius: 6px; background: var(--floor); touch-action: manipulation; }
+.phase { font: 500 .85rem var(--mono); color: var(--muted); min-height: 1.3em; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button { font: 600 1rem var(--sans); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; min-height: 44px; padding: 0 14px; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--sel); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--sel); box-shadow: inset 0 0 0 2px var(--sel); }
+button.def { min-width: 48px; color: var(--def); font-family: var(--mono); }
+button.def[aria-pressed="true"] { background: var(--sel); color: var(--panel); border-color: var(--sel); }
+.speed button { min-width: 56px; font-family: var(--mono); font-weight: 500; }
+input[type=range] { width: 100%; accent-color: var(--def); min-height: 32px; }
+.track { position: relative; height: 18px; }
+.mark { position: absolute; top: 0; transform: translateX(-50%); font: .72rem var(--mono); color: var(--muted); white-space: nowrap; }
+.mark::before { content: ""; display: block; width: 2px; height: 6px; margin: 0 auto 1px; background: var(--muted); }
+fieldset { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: 0; padding: 12px; display: grid; gap: 10px; }
+legend { font-weight: 700; padding: 0 6px; }
+textarea { width: 100%; box-sizing: border-box; font: 1rem var(--sans); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px; min-height: 2.6em; resize: vertical; }
+.saved { font: .85rem var(--mono); color: var(--muted); min-height: 1.2em; }
+.saved.ok { color: var(--sel); }
+.warn { background: var(--panel); border: 1px solid var(--off); border-radius: 8px; padding: 10px 12px; font-size: .92rem; }
+.chips { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.chip { min-height: 34px; padding: 0; font: 500 .8rem var(--mono); border-radius: 6px; }
+.chip.done { background: var(--sel); color: var(--panel); border-color: var(--sel); }
+.chip.cur { box-shadow: inset 0 0 0 2px var(--def); }
+.legend { font-size: .85rem; color: var(--muted); margin: 0; }
+.legend b.o { color: var(--off); } .legend b.d { color: var(--def); } .legend b.b { color: var(--ball); } .legend b.h { color: var(--help); }
+.step { font-weight: 600; margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+<style>
+.steps { display: grid; gap: 10px; }
+.steps[hidden] { display: none; }
+button.def.helper[aria-pressed="true"] { background: var(--help); border-color: var(--help); color: var(--panel); }
+.hint { margin: 0; font-size: .85rem; color: var(--muted); }
+/* Narrow: one column in the old order (title first). Wide: the drive on the left, fixed while the
+   right side scrolls; the label next to it, and the title, chips and export beside or below it. */
+.stage, .side, .form, .info { display: contents; }
+header { order: -1; }
+.extra { display: grid; gap: 10px; }
+@media (min-width: 900px) {
+  main { --cw: clamp(320px, calc((100vh - 290px) / 1.053), 640px);
+    max-width: 1440px; padding-block: 12px; grid-template-columns: var(--cw) minmax(0, 1fr);
+    column-gap: 20px; align-items: start; }
+  .stage { display: grid; gap: 8px; position: sticky; top: 12px; }
+  .side { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+  .form, .info { display: grid; gap: 10px; }
+  header { order: 0; }
+  fieldset { gap: 6px; padding: 10px 12px; }
+  .steps { gap: 6px; }
+  .step { margin-top: 4px; }
+  button { min-height: 38px; padding: 0 12px; }
+  button.def { min-width: 42px; }
+  .chip { min-height: 30px; padding: 0; }
+  .stage .legend { font-size: .8rem; }
+  /* Dudosa beside the note: one row less. */
+  .extra { grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 4px; }
+  .extra .doubt { grid-row: 1 / span 2; align-self: end; }
+  .extra textarea { min-height: 40px; }
+}
+</style>
+
+<main>
+  <section class="stage" aria-label="Drive">
+  <div class="top">
+    <span class="drive-id" id="driveId"></span>
+    <span class="progress" id="progress"></span>
+  </div>
+
+  <canvas id="court" aria-label="Top view of the drive: defenders numbered 1 to 5"></canvas>
+  <p class="legend"><b class="o">Red</b>: offense · <b class="d">blue with a number</b>: defense · <b class="h">purple ring</b>: the helper · green ring: who helps the helper · <b class="b">orange dot</b>: ball · pale: a player not detected at that instant (estimated position).</p>
+  <div class="phase" id="phase"></div>
+
+  <div>
+    <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Moment of the drive">
+    <div class="track" id="track"></div>
+  </div>
+  <div class="row">
+    <button id="play" type="button">Play</button>
+    <div class="row speed" role="group" aria-label="Speed">
+      <button type="button" data-speed="0.25">0.25x</button>
+      <button type="button" data-speed="0.5" aria-pressed="true">0.5x</button>
+      <button type="button" data-speed="1">1x</button>
+    </div>
+  </div>
+  </section>
+
+  <div class="side">
+  <div class="form">
+  <div id="warn" class="warn" hidden></div>
+
+  <fieldset>
+    <legend>Your label</legend>
+    <p class="step">1. Who helps</p>
+    <div class="row" id="helperButtons" role="group" aria-label="The defender who helps"></div>
+    <p class="hint">On the court, the first tap marks the helper and the next one who helps the helper; to change the helper, use the numbers.</p>
+    <div class="steps" id="steps" hidden>
+      <p class="step">2. The help is</p>
+      <div class="row" id="typeButtons" role="group" aria-label="Kind of help">
+        <button type="button" data-type="corta" aria-pressed="false">Short</button>
+        <button type="button" data-type="last" aria-pressed="false">Last man</button>
+        <button type="button" data-type="otra" aria-pressed="false">Other</button>
+      </div>
+      <p class="hint">Short: the defender one pass away from the ball, usually on the strong side. Last man: the one guarding the basket.</p>
+      <p class="step">3. Who helps the helper</p>
+      <div class="row" id="secondButtons" role="group" aria-label="The defender who covers the man the helper left"></div>
+      <p class="step">4. Does the helper go back to his man?</p>
+      <div class="row" id="backButtons" role="group" aria-label="Goes back to his man">
+        <button type="button" data-back="yes" aria-pressed="false">Yes, goes back</button>
+        <button type="button" data-back="no" aria-pressed="false">Does not</button>
+      </div>
+    </div>
+    <div class="extra">
+    <div class="row doubt">
+      <button type="button" id="doubt" aria-pressed="false">Doubtful</button>
+    </div>
+    <label for="note" class="legend">Note (optional): why, or what his man does</label>
+    <textarea id="note"></textarea>
+    </div>
+    <div class="saved" id="saved"></div>
+  </fieldset>
+
+  <div class="row">
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="next">Next</button>
+  </div>
+  </div>
+
+  <div class="info">
+  <header>
+    <h1>Who helps the helper?</h1>
+    <p class="intro" id="intro">For each drive: first who helps, or "Nobody helps". If somebody helps: what kind of help it is, who helps the helper (or "Nobody"), and whether the helper goes back to his man. Both can happen at once: somebody covers his man and he goes back. Helping is stepping out to stop a drive, by the last man or by a defender one pass away (a short help); defending a screen is not help, and sinking in drop or flat coverage on a pick is not a second help. The clip runs until the first shot, or 2 s after the first pass. Labels are saved in this browser only: download them when you finish.</p>
+  </header>
+  <div class="chips" id="chips" aria-label="Go to a drive"></div>
+  <div class="row">
+    <button type="button" id="copy">Copy labels (JSON)</button>
+    <button type="button" id="download">Download label_coach.json</button>
+  </div>
+  <div class="saved" id="exported"></div>
+  </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("court"), ctx = canvas.getContext("2d");
+  const W = 49.21, X0 = -45.93, VX0 = -47.8, X1 = 4.0, RIM_X = -40.76;
+  // One set of labels per place the page is served from: two samples never mix.
+  const LS_KEY = "label_kit:" + location.pathname, SAMPLE = "label_sample.json";
+  // The stored tokens stay corta / last / otra: scripts/label_kit.py scores them.
+  const NAMES = { corta: "short", last: "last man's", otra: "other" };
+  const isDef = (v) => Number.isInteger(v) && v >= 5 && v <= 9;
+  function missing(l) {
+    if (!l || (l.helper !== "none" && !isDef(l.helper))) return "Missing: who helps, or \"Nobody helps\".";
+    if (l.helper === "none") return "";
+    if (!l.type) return "Missing: the kind of help.";
+    if (l.second !== "none" && !isDef(l.second)) return "Missing: who helps the helper, or \"Nobody\".";
+    if (typeof l.back !== "boolean") return "Missing: whether he goes back to his man.";
+    return "";
+  }
+  const complete = (l) => !!l && missing(l) === "";
+  function bodyOf(l) {
+    const none = l.helper === "none";
+    return { helper: l.helper, helper_no: none ? null : l.helper - 4,
+      type: none ? null : l.type, second: none ? null : l.second,
+      second_no: none || l.second === "none" ? null : l.second - 4,
+      back: none ? null : l.back, doubtful: !!l.doubtful, note: l.note || "",
+      updated_at: l.updated_at || new Date().toISOString() };
+  }
+  function summary(b) {
+    if (b.helper === "none") return "nobody helps" + (b.doubtful ? " (doubtful)" : "");
+    return `no. ${b.helper_no} helps, ${NAMES[b.type]} help; ` +
+      (b.second === "none" ? "nobody helps the helper" : "no. " + b.second_no + " helps the helper") +
+      `; he ${b.back ? "goes back" : "does not go back"} to his man${b.doubtful ? " (doubtful)" : ""}`;
+  }
+  let data = null, labels = {}, cur = 0, f = 0, playing = false, speed = 0.5, last = 0;
+  let scale = 7, pad = 10, cssW = 360, cssH = 360;
+
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const fmt = (t) => t.toFixed(1);
+  const drive = () => data.drives[cur];
+  const tOf = (fr) => (fr - drive().drive_start_index) / drive().fps;
+
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) { return {}; } }
+  function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(labels)); } catch (e) {} }
+
+  // Court coordinates (ft): x along the court, attacked rim at x = RIM_X; +y is the attack's left.
+  // Screen: basket at the top, the attack's left on the screen's left.
+  const sx = (y) => pad + (W / 2 - y) * scale;
+  const sy = (x) => pad + (x - VX0) * scale;
+
+  function resize() {
+    cssW = canvas.clientWidth;
+    scale = (cssW - 2 * pad) / W;
+    cssH = Math.round(2 * pad + (X1 - VX0) * scale);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+    canvas.style.height = cssH + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function poly(pts, close) {
+    ctx.beginPath();
+    pts.forEach(([x, y], k) => (k ? ctx.lineTo(sx(y), sy(x)) : ctx.moveTo(sx(y), sy(x))));
+    if (close) ctx.closePath();
+  }
+  function arcPts(cx, cy, r, a0, a1, n = 48) {
+    const out = [];
+    for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return out;
+  }
+
+  function drawCourt() {
+    ctx.fillStyle = css("--floor"); ctx.fillRect(0, 0, cssW, cssH);
+    const half = W / 2, keyHalf = 8.04, keyLen = 19.03;
+    ctx.fillStyle = css("--paint");
+    poly([[X0, keyHalf], [X0 + keyLen, keyHalf], [X0 + keyLen, -keyHalf], [X0, -keyHalf]], true); ctx.fill();
+    ctx.strokeStyle = css("--court"); ctx.lineWidth = 1.6;
+    poly([[X0, half], [0, half], [0, -half], [X0, -half]], true); ctx.stroke();
+    poly([[X0, keyHalf], [X0 + keyLen, keyHalf], [X0 + keyLen, -keyHalf], [X0, -keyHalf]], false); ctx.stroke();
+    poly(arcPts(X0 + keyLen, 0, 5.91, 0, 2 * Math.PI), true); ctx.stroke();
+    poly(arcPts(0, 0, 5.91, Math.PI / 2, 3 * Math.PI / 2), false); ctx.stroke();
+    const R3 = 22.15, side3 = 21.65, a3 = Math.asin(side3 / R3);
+    poly([[X0, side3], [RIM_X + Math.sqrt(R3 * R3 - side3 * side3), side3]], false); ctx.stroke();
+    poly([[X0, -side3], [RIM_X + Math.sqrt(R3 * R3 - side3 * side3), -side3]], false); ctx.stroke();
+    poly(arcPts(RIM_X, 0, R3, -a3, a3), false); ctx.stroke();
+    poly(arcPts(RIM_X, 0, 4.1, -Math.PI / 2, Math.PI / 2), false); ctx.stroke();
+    ctx.lineWidth = 2.4; poly([[X0 + 3.94, 2.95], [X0 + 3.94, -2.95]], false); ctx.stroke();
+    ctx.strokeStyle = css("--ball"); ctx.lineWidth = 2;
+    poly(arcPts(RIM_X, 0, 0.75, 0, 2 * Math.PI, 20), true); ctx.stroke();
+  }
+
+  function pos(fr, k) { return drive().players_xy[fr][k]; }
+
+  function ring(X, Y, r, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(X, Y, r + 5, 0, 2 * Math.PI); ctx.stroke();
+  }
+
+  function draw() {
+    if (!data) return;
+    const d = drive(), fr = Math.min(d.n_frames - 1, Math.round(f));
+    drawCourt();
+    const r = Math.max(7, 1.25 * scale), pale = parseFloat(css("--pale")) || 0.35;
+    const lab = labels[d.id] || {};
+    // Trails: the last 0.8 s of each player.
+    const back = Math.round(0.8 * d.fps);
+    for (let k = 0; k < 10; k++) {
+      const pts = [];
+      for (let g = Math.max(0, fr - back); g <= fr; g++) pts.push(pos(g, k));
+      ctx.globalAlpha = 0.35; ctx.strokeStyle = k < 5 ? css("--off") : css("--def"); ctx.lineWidth = 2;
+      poly(pts, false); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    for (let k = 0; k < 10; k++) {
+      const [x, y] = pos(fr, k), det = d.detected[fr][k], p = d.players[k];
+      const X = sx(y), Y = sy(x);
+      if (p.side === "defense") {
+        if (lab.helper === k) ring(X, Y, r, css("--help"));
+        if (lab.second === k) ring(X, Y, r, css("--sel"));
+        ctx.globalAlpha = det ? 1 : pale;
+        ctx.fillStyle = css("--def"); ctx.beginPath(); ctx.arc(X, Y, r, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = css("--panel"); ctx.font = `700 ${Math.round(r * 1.25)}px Barlow, system-ui, sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(k - 4), X, Y + 1);
+      } else {
+        ctx.globalAlpha = det ? 1 : pale;
+        ctx.fillStyle = css("--off"); ctx.beginPath(); ctx.arc(X, Y, r * 0.85, 0, 2 * Math.PI); ctx.fill();
+        if (p.handler) { ctx.strokeStyle = css("--fg"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, r * 0.85 + 2.5, 0, 2 * Math.PI); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+    const b = d.ball_xy[fr];
+    if (b) { ctx.fillStyle = css("--ball"); ctx.beginPath(); ctx.arc(sx(b[1]), sy(b[0]), Math.max(4, 0.6 * scale), 0, 2 * Math.PI); ctx.fill(); }
+    const t = tOf(fr);
+    let ph = t < 0 ? "before the drive" : "drive";
+    if (d.pass_index !== null && fr >= d.pass_index) ph = "after the pass";
+    if (d.shot_index !== null && fr >= d.shot_index) ph = "shot";
+    $("phase").textContent = `${t < 0 ? "−" : ""}${fmt(Math.abs(t))} s · ${ph}`;
+    $("scrub").value = String(fr);
+  }
+
+  function buildTrack() {
+    const d = drive(), n = d.n_frames - 1, tr = $("track");
+    tr.textContent = "";
+    const add = (fr, txt) => { if (fr === null || fr === undefined) return; const m = document.createElement("span");
+      m.className = "mark"; m.style.left = (100 * fr / n) + "%"; m.textContent = txt; tr.appendChild(m); };
+    add(d.drive_start_index, "start");
+    add(d.pass_index, "pass");
+    add(d.shot_index, "shot");
+    $("scrub").max = String(n);
+  }
+
+  function renderLabelUI() {
+    const d = drive(), lab = labels[d.id] || {};
+    $("driveId").textContent = d.id;
+    document.querySelectorAll("button.def.helper").forEach((bt) =>
+      bt.setAttribute("aria-pressed", String(lab.helper === Number(bt.dataset.k))));
+    $("helperNone").setAttribute("aria-pressed", String(lab.helper === "none"));
+    $("steps").hidden = !isDef(lab.helper);
+    document.querySelectorAll("button.def.second").forEach((bt) => {
+      const k = Number(bt.dataset.k);
+      bt.setAttribute("aria-pressed", String(lab.second === k));
+      bt.disabled = k === lab.helper;
+      bt.setAttribute("aria-label", k === lab.helper ? `Defender ${k - 4}: the helper` : `Defender ${k - 4}`);
+    });
+    $("secondNone").setAttribute("aria-pressed", String(lab.second === "none"));
+    document.querySelectorAll("#typeButtons button").forEach((bt) => bt.setAttribute("aria-pressed", String(lab.type === bt.dataset.type)));
+    document.querySelectorAll("#backButtons button").forEach((bt) =>
+      bt.setAttribute("aria-pressed", String(lab.back === (bt.dataset.back === "yes"))));
+    $("doubt").setAttribute("aria-pressed", String(!!lab.doubtful));
+    $("note").value = lab.note || "";
+    const done = data.drives.filter((dd) => complete(labels[dd.id])).length;
+    $("progress").textContent = `${done} of ${data.drives.length} labelled`;
+    document.querySelectorAll(".chip").forEach((c, k) => {
+      c.classList.toggle("done", complete(labels[data.drives[k].id])); c.classList.toggle("cur", k === cur);
+    });
+    $("prev").disabled = cur === 0; $("next").disabled = cur === data.drives.length - 1;
+  }
+
+  function setSaved(msg, ok) { $("saved").textContent = msg; $("saved").className = ok ? "saved ok" : "saved"; }
+
+  function store(patch) {
+    const d = drive(), prev = labels[d.id] || {};
+    const lab = Object.assign({}, prev, patch, { updated_at: new Date().toISOString() });
+    if (isDef(lab.helper) && lab.second === lab.helper) delete lab.second;
+    labels[d.id] = lab; saveLocal(); renderLabelUI(); draw();
+    const miss = missing(lab);
+    if (miss) { setSaved(miss, false); return; }
+    setSaved("Saved in this browser: " + summary(bodyOf(lab)) + ".", true);
+  }
+
+  function tapDefender(k) {
+    const lab = labels[drive().id] || {};
+    if (!isDef(lab.helper)) store({ helper: k });
+    else if (k !== lab.helper) store({ second: k });
+  }
+
+  function goto(k) {
+    cur = Math.max(0, Math.min(data.drives.length - 1, k)); f = 0; buildTrack(); renderLabelUI();
+    setSaved("", false); play(true);
+  }
+
+  function play(on) {
+    playing = on;
+    if (on && f >= drive().n_frames - 1) f = 0;
+    $("play").textContent = playing ? "Pause" : "Play";
+    last = performance.now();
+    if (playing) requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (!playing) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    f += dt * drive().fps * speed;
+    if (f >= drive().n_frames - 1) { f = drive().n_frames - 1; draw(); play(false); return; }
+    draw(); requestAnimationFrame(tick);
+  }
+
+  // The file scripts/label_kit.py scores (the format of reports/label_coach4.json).
+  function exported() {
+    const out = { meta: {
+      source: "label_kit_page.html, exported " + new Date().toISOString(),
+      helper: "page player index 5-9 of the defender who helps (helper_no = index-4), or none",
+      type: "the help: corta, last or otra (null when nobody helps)",
+      second: "page player index 5-9 of the defender who covers the man the helper left (second_no = index-4), or none",
+      back: "the helper goes back to his man" }, labels: {} };
+    data.drives.forEach((d) => { const l = labels[d.id]; if (complete(l)) out.labels[d.id] = bodyOf(l); });
+    return JSON.stringify(out, null, 1);
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([exported()], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = "label_coach.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function copy() {
+    const done = (msg) => { $("exported").textContent = msg; };
+    try {
+      navigator.clipboard.writeText(exported())
+        .then(() => done("Copied: paste them into label_coach.json."), () => done("This browser does not allow copying here."));
+    } catch (e) { done("This browser does not allow copying here."); }
+  }
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (!data) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left, py = ev.clientY - rect.top, fr = Math.round(f);
+    let best = -1, bestD = Infinity;
+    for (let k = 5; k < 10; k++) {
+      const [x, y] = pos(fr, k), dd = Math.hypot(sx(y) - px, sy(x) - py);
+      if (dd < bestD) { bestD = dd; best = k; }
+    }
+    if (best >= 0 && bestD <= Math.max(26, 2.2 * scale)) tapDefender(best);
+  });
+
+  $("scrub").addEventListener("input", (e) => { play(false); f = Number(e.target.value); draw(); });
+  $("play").addEventListener("click", () => play(!playing));
+  document.querySelectorAll(".speed button").forEach((bt) => bt.addEventListener("click", () => {
+    speed = Number(bt.dataset.speed);
+    document.querySelectorAll(".speed button").forEach((o) => o.setAttribute("aria-pressed", String(o === bt)));
+  }));
+  document.querySelectorAll("#typeButtons button").forEach((bt) => bt.addEventListener("click", () => store({ type: bt.dataset.type })));
+  document.querySelectorAll("#backButtons button").forEach((bt) => bt.addEventListener("click", () => store({ back: bt.dataset.back === "yes" })));
+  $("doubt").addEventListener("click", () => store({ doubtful: !(labels[drive().id] || {}).doubtful }));
+  $("note").addEventListener("change", (e) => store({ note: e.target.value.slice(0, 500) }));
+  $("prev").addEventListener("click", () => goto(cur - 1));
+  $("next").addEventListener("click", () => goto(cur + 1));
+  $("download").addEventListener("click", download);
+  $("copy").addEventListener("click", copy);
+  window.addEventListener("resize", resize);
+  // A scrollbar that appears after the first draw narrows the court: redraw, or taps miss.
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    if (data && canvas.clientWidth !== cssW) resize();
+  }).observe(canvas);
+
+  function showWarn(msg) { $("warn").textContent = msg; $("warn").hidden = false; }
+
+  function defRow(parent, cls, onPick, noneId, noneText, onNone) {
+    for (let k = 5; k < 10; k++) {
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "def " + cls; bt.dataset.k = String(k);
+      bt.textContent = String(k - 4); bt.setAttribute("aria-label", "Defender " + (k - 4));
+      bt.addEventListener("click", () => onPick(k)); parent.appendChild(bt);
+    }
+    const none = document.createElement("button"); none.type = "button"; none.id = noneId; none.textContent = noneText;
+    none.addEventListener("click", onNone); parent.appendChild(none);
+  }
+
+  async function start() {
+    labels = loadLocal();
+    try {
+      const res = await fetch(SAMPLE);
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+    } catch (e) { showWarn("Could not load label_sample.json. Serve this folder over http (python -m http.server) and reload."); return; }
+    defRow($("helperButtons"), "helper", (k) => store({ helper: k }), "helperNone", "Nobody helps", () => store({ helper: "none" }));
+    defRow($("secondButtons"), "second", (k) => store({ second: k }), "secondNone", "Nobody", () => store({ second: "none" }));
+    const chips = $("chips");
+    data.drives.forEach((d, k) => { const c = document.createElement("button"); c.type = "button"; c.className = "chip";
+      c.textContent = d.id.slice(1); c.setAttribute("aria-label", "Drive " + d.id); c.addEventListener("click", () => goto(k)); chips.appendChild(c); });
+    const firstOpen = data.drives.findIndex((d) => !complete(labels[d.id]));
+    cur = firstOpen < 0 ? 0 : firstOpen;
+    resize(); buildTrack(); renderLabelUI(); play(true);
+  }
+  // For a script or a test: the same text the two export buttons give.
+  window.labelKit = { exported };
+  start();
+})();
+</script>

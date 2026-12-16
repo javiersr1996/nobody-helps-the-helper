@@ -20,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: mkdir _site && cp reports/who_helps_the_helper.html _site/index.html
+      # /label/: the labelling kit's page on round 4's 60 drives, to try it without the dataset.
+      - run: mkdir _site/label && cp scripts/label_kit_page.html _site/label/index.html && cp reports/label_sample4.json _site/label/label_sample.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
