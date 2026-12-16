@@ -1,31 +1,40 @@
 # ruff: noqa: E501  (the CSS and JS strings below keep their lines long)
-"""The film of "Who helps the helper?": the public viewer filmed frame by frame, the README's two
-figures and two cards, cut to one voice take per section of the script.
+"""The film of "Who helps the helper?": the public viewer filmed frame by frame in its film mode,
+the README's two figures and a few cards, cut to one voice take per section of the script.
 
 Usage (the `page` and `figures` extras and the Playwright Chromium)::
 
     uv run --extra page --extra figures python scripts/second_help_video.py --voice DIR
-        [--draft v2] [--script PATH] [--out DIR] [--plan-only]
+        [--draft v3] [--script PATH] [--out DIR] [--plan-only]
+    uv run --extra figures python scripts/second_help_video.py --plan-only --pace 2.2
     uv run --extra figures python scripts/second_help_video.py --check [--out DIR]
 
 The spoken words are the four `**N. Title (m:ss-m:ss)**` sections under `## DRAFT <draft>` in
 `tasks/video_script_3min.md` (a later draft drops in with `--draft`). The voice is one file a
 section in `--voice`, named `seccion1` to `seccion4` (.m4a, .mp3 or .wav). Each section lasts as
 long as its take, plus LEAD before and GAP after (and TAIL on the last); the whole cut must last
-180 s or less, or nothing is filmed.
+180 s or less, or nothing is filmed. `--pace` plans without takes, at so many words a second.
 
 What each section shows is SHOTS: a shot comes in on its words, timed by their place among the
 section's words (a take is read at an even pace). The drives are picked by rule from the coach's
-labels (`pick_drives`), never by hand. The viewer (`reports/who_helps_the_helper.html`) is filmed
-at 960x540 CSS px and device scale 2, driven from the console (`window.viewer.select` and
-`seek`, never wall-clock playback); each frame asserts the drive and the frame the page shows.
-Its controls are hidden and its label card set larger by CSS injected at capture time; the page
-is not touched. The figures and the cards are HTML in the same fonts, screenshot once.
+round-4 labels, in label order, never a doubtful one (`pick_drives`):
+  last_helped: the first last man's help where somebody takes his man, other than `figure`;
+  labelled: the first drive;
+  short_back: the first short help where the helper goes back, other than `labelled`;
+  figure: the README figure 2's drive (`second_help_figures.pick_drive`: the first last man's
+    help whose second helper is the driver's own defender);
+  alone: the first last man's help where nobody takes his man (the viewer's "alone" filter).
+The viewer (`reports/who_helps_the_helper.html?film=1`) is filmed at 1920x1080, driven from the
+console (`window.viewer.select` and `seek`, never wall-clock playback); each shot asserts that
+the film mode is on and the court is at least COURT_MIN of the frame's width, and each frame the
+drive and the frame the page shows. The page is not touched; the capture adds the section's
+caption. The figures and the cards are HTML in the same fonts, screenshot once; the expectation
+card is the README's own paragraph and the closing card counts the viewer's drives.
 
 Checks that can fail: every number and every "N of M" spoken or written on a card is in the
 README; `--check` reads the BUILT MP4 back: its length (at most 180 s, every planned frame), each
 section's take found in its audio within 0.15 s of where the plan puts it, and each cut on its
-planned frame. It writes a contact sheet, one frame every 10 s.
+planned frame. It writes a contact sheet, one frame every 8 s.
 """
 
 from __future__ import annotations
@@ -53,26 +62,33 @@ SCRIPT = ROOT / "tasks" / "video_script_3min.md"
 README = ROOT / "README.md"
 FIGURES = {"fig1": REPORTS / "figures" / "second_help_bars.png",
            "fig2": REPORTS / "figures" / "second_help_one_drive.png"}
+#: A closer look at a part of a figure: (left, top, right, bottom) as shares of the PNG.
+CROPS = {"fig1:round4": (0.0, 0.47, 1.0, 0.80), "fig2:measure": (0.47, 0.222, 1.0, 0.912)}
 PAGE_URL = "https://javiersr1996.github.io/nobody-helps-the-helper/"
 MP4_NAME, SILENT_NAME = "who_helps_the_helper.mp4", "who_helps_the_helper_silent.mp4"
 LOG_NAME, SHEET_NAME = "second_help_film_log.json", "second_help_sheet.jpg"
 
 FPS = 25
 W, H = 1920, 1080
-VW, VH, DPR = 960, 540, 2  # CSS px filmed at device scale 2: the page's text twice its size
 TOTAL_MAX = 180.0  # the rules since 2026-11-15: at most three minutes
 LEAD, GAP, TAIL = 0.3, 0.4, 2.5  # s of silence before each take, after it, and after the last
 TOL = 0.15  # s: a take found in the built audio further than this from its plan fails
 SPEED, HOLD_F = 0.5, 25  # the viewer's default speed; frames held on a drive's last frame
-CAP_BOX = (1068, 34, 1856, 94)  # the section's caption, in output px, on every frame
+COURT_MIN = 0.45  # the court's share of the frame's width in a viewer shot, at least
+SHEET_S = 8  # the contact sheet: one frame every so many seconds
 
 #: What each section shows: (the words a shot comes in on, None for the section's start; what).
-#: "drive:<role>" is the viewer on the drive `pick_drives` gives that role.
+#: "drive:<role>" is the viewer on the drive `pick_drives` gives that role; "expect:k" and
+#: "open:k" are a card with its first k lines; a key of CROPS is a part of a figure.
 SHOTS = {
-    1: [(None, "title"), ("Who covers that man", "drive:figure")],
-    2: [(None, "drive:short_back")],
-    3: [(None, "fig1"), ("Then tracking", "fig2")],
-    4: [(None, "drive:no_rotation"), ("Everything is open", "close")],
+    1: [(None, "title"), ("Who covers that man", "drive:last_helped")],
+    2: [(None, "expect:1"), ("The last man's help leaves", "expect:2"),
+        ("Then I labelled", "drive:labelled")],
+    3: [(None, "fig1"), ("8 of 13", "fig1:round4"), ("the helper went back", "drive:short_back"),
+        ("the beaten defender", "drive:figure"), ("Then tracking", "fig2"),
+        ("It separates", "fig2:measure")],
+    4: [(None, "drive:alone"), ("everything is open", "open:1"), ("A kit draws", "open:2"),
+        ("And 140 labelled", "open:3"), ("Label your drives", "close")],
 }
 
 
@@ -89,7 +105,7 @@ class Section:
 SECTION = re.compile(r"^\*\*(\d)\. (.+?) \(\d+:\d{2}-\d+:\d{2}\)[^*]*\*\*\s*$")
 
 
-def parse_script(text: str, draft: str = "v2") -> list[Section]:
+def parse_script(text: str, draft: str = "v3") -> list[Section]:
     """Sections 1 to 4 under `## DRAFT <draft>`, up to the next `## ` heading or `---`."""
     lines = text.splitlines()
     head = next((i for i, ln in enumerate(lines)
@@ -152,35 +168,58 @@ def figure_captions(readme: str) -> dict[str, str]:
     return {"fig1": f"Figure 1. {caps['1']}", "fig2": f"Figure 2. {caps['2']}"}
 
 
-CARDS = {
-    "title": ["Who helps the helper?",
-              "A coach's blind labels on SkillCorner's open tracking of ten Liga ACB games",
-              "PySport x SkillCorner Analytics Cup 2.0"],
-    "close": ["Who helps the helper?",
-              "Watch the 38 drives", PAGE_URL.removeprefix("https://").rstrip("/"),
-              "Code, labels and scores", REPO_URL.removeprefix("https://"),
-              "MIT licence. Data: SkillCorner's opendata-basketball."],
-}
+def expectation(readme: str) -> list[str]:
+    """The README's "What I expected" paragraph: its heading and its two sentences, verbatim."""
+    m = re.search(r"^\*\*(What I expected[^*]*?)\.\*\* (.+)$", readme, flags=re.M)
+    if not m:
+        raise ValueError("the README has no 'What I expected' paragraph")
+    sentences = re.split(r"(?<=\.) ", m.group(2).strip())
+    if len(sentences) != 2:
+        raise ValueError(f"the README's expectation has {len(sentences)} sentences, not 2")
+    return [m.group(1), *sentences]
+
+
+def cards(readme: str, n_drives: int) -> dict[str, list[str]]:
+    """Every line a card shows. `n_drives` is the viewer's count (`len(merge())`)."""
+    return {
+        "title": ["Who helps the helper?",
+                  "A coach's labels on SkillCorner's open tracking of ten Liga ACB games",
+                  "PySport x SkillCorner Analytics Cup 2.0"],
+        "expect": expectation(readme),
+        "open": ["Open source",
+                 "One command recomputes every number", "uv run python scripts/reproduce.py",
+                 "A kit to label your own team's drives", "uv run python scripts/label_kit.py sample",
+                 "A benchmark for help detectors", "140 labelled drives"],
+        "close": ["Who helps the helper?",
+                  f"Watch the {n_drives} drives", PAGE_URL.removeprefix("https://").rstrip("/"),
+                  "Code, labels and scores", REPO_URL.removeprefix("https://"),
+                  "MIT licence. Data: SkillCorner's opendata-basketball."],
+    }
 
 
 # ---------------------------------------------------------------- the plan
 
 
 def pick_drives(drives: list[dict]) -> dict[str, str]:
-    """The viewer's drives, by rule, in label order, never a doubtful one:
-    figure: figure 2's drive (second_help_figures.pick_drive: the first last-man help whose
-      second helper is the driver's own defender);
-    short_back: the first short help where nobody helps the helper and the helper goes back;
-    no_rotation: the first last-man help where nobody helps the helper."""
-    from second_help_figures import pick_drive
+    """The viewer's drives, by the rules in the module's docstring."""
+    from second_help_figures import pick_drive, round_rows
 
-    by = {d["id"]: d for d in drives}
-    first = lambda test: next(i for i in sorted(by) if not by[i]["doubtful"] and test(by[i]))  # noqa: E731
+    figure = pick_drive(round_rows(4)[0])["id"]
+    r4 = sorted((d for d in drives if d["round"] == 4 and not d["doubtful"]), key=lambda d: d["id"])
+    first = lambda test, *others: next(d["id"] for d in r4 if d["id"] not in others and test(d))  # noqa: E731
+    labelled = r4[0]["id"]
     return {
-        "figure": pick_drive(by, by),
-        "short_back": first(lambda d: d["type"] == "corta" and d["second"] == "none" and d["back"]),
-        "no_rotation": first(lambda d: d["type"] == "last" and d["second"] == "none"),
+        "last_helped": first(lambda d: d["type"] == "last" and d["second"] != "none", figure),
+        "labelled": labelled,
+        "short_back": first(lambda d: d["type"] == "corta" and d["back"], labelled),
+        "figure": figure,
+        "alone": first(lambda d: d["type"] == "last" and d["second"] == "none"),
     }
+
+
+def pace_durations(sections: list[Section], wps: float) -> list[float]:
+    """How long each section's take lasts when read at `wps` words a second."""
+    return [len(words(s.text)) / wps for s in sections]
 
 
 def plan(sections: list[Section], durations: list[float]) -> dict:
@@ -219,35 +258,33 @@ def caption(sec: dict) -> str:
 
 # ---------------------------------------------------------------- capture
 
-FILM_CSS = """
-html, body { overflow: hidden !important; }
-header, .stage > :not(canvas), .side > :not(section:first-of-type):not(.film) { display: none !important; }
-main { max-width: none !important; margin: 0 !important; padding: 0 32px !important; height: 540px; display: flex; align-items: center; }
-.layout { width: 100%; grid-template-columns: 470px 1fr !important; gap: 32px !important; align-items: center !important; }
-.side { gap: 18px !important; }
-.card .drive-id { font-size: 15px !important; } .card h2 { font-size: 17px !important; }
-.verdict { font-size: 23px !important; line-height: 1.3 !important; }
-#fcap { position: fixed; left: 534px; top: 17px; width: 394px; height: 30px; box-sizing: border-box; font: 600 15px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--accent); white-space: nowrap; overflow: hidden; }
-#fclock { font: 500 20px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-#fkey { font-size: 15px; color: var(--muted); margin: 0; }
-"""
+#: The section's caption, top right of every frame; the stills are laid out at 960x540 CSS px
+#: and device scale 2, the viewer at 1920x1080 and scale 1, so the sizes below come in pairs.
+CAP_CSS = ("#fcap { position: fixed; left: %dpx; top: %dpx; width: %dpx; height: %dpx; box-sizing: border-box; "
+           "font: 600 %dpx 'Barlow', system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; "
+           "color: #566070; border-bottom: %dpx solid #1f3a6b; white-space: nowrap; overflow: hidden; }")
+VIEWER_CSS = "html, body { overflow: hidden !important; } " + CAP_CSS % (1068, 34, 788, 60, 30, 4)
 
 INSTALL_JS = """
 () => {
-  const side = document.querySelector('.side'), mk = (tag, id) => { const e = document.createElement(tag); e.id = id; e.className = 'film'; return e; };
-  const cap = mk('div', 'fcap'), clock = mk('div', 'fclock'), key = mk('p', 'fkey');
-  key.textContent = document.querySelector('.key').textContent;
-  side.appendChild(clock); side.appendChild(key); document.body.appendChild(cap);
-  window.dispatchEvent(new Event('resize'));
+  const cap = document.createElement('div'); cap.id = 'fcap'; document.body.appendChild(cap);
+  window.viewer.film(true);
 }
 """
 
-SELECT_JS = "([id, cap]) => { const ok = window.viewer.select(id); document.getElementById('fcap').textContent = cap; return ok; }"
+SELECT_JS = """
+([id, cap]) => {
+  const ok = window.viewer.select(id);
+  document.getElementById('fcap').textContent = cap;
+  const r = document.getElementById('court').getBoundingClientRect();
+  return {ok: ok, film: document.documentElement.classList.contains('film'), share: r.width / window.innerWidth,
+          inside: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight};
+}
+"""
 
 FRAME_JS = """
 async (k) => {
   window.viewer.seek(k);
-  document.getElementById('fclock').textContent = document.getElementById('phase').textContent;
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   return {id: document.getElementById('driveId').textContent, f: Number(document.getElementById('scrub').value),
           cap: document.getElementById('fcap').textContent};
@@ -259,28 +296,58 @@ STILL_HTML = """<!DOCTYPE html><html><head><meta charset="utf-8">
 <style>
 :root { --bg: #eef0f2; --fg: #1a1f27; --muted: #566070; --accent: #1f3a6b; --sans: "Barlow", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; }
 html, body { margin: 0; width: 960px; height: 540px; overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--sans); }
-#fcap { position: fixed; left: 534px; top: 17px; width: 394px; height: 30px; box-sizing: border-box; font: 600 15px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--accent); white-space: nowrap; overflow: hidden; }
+__CAP_CSS__
 .card { position: absolute; left: 64px; right: 64px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 h1 { font-size: 64px; line-height: 1.05; margin: 0 0 6px; }
+h2 { font-size: 26px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
 .card p { margin: 0; font-size: 24px; } .card p.small { font-size: 18px; color: var(--muted); } .card p.mono { font: 500 22px var(--mono); margin: -10px 0 8px; }
+.card p.big { font-size: 38px; font-weight: 600; line-height: 1.25; margin-bottom: 14px; }
+.card p.head { font-size: 30px; font-weight: 600; margin-top: 12px; }
+.off { visibility: hidden; }
 .fig { position: absolute; left: 32px; right: 32px; top: 58px; bottom: 54px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 6px; }
 .fig img { max-width: 100%; max-height: 100%; }
 .figcap { position: absolute; left: 32px; right: 32px; bottom: 14px; font-size: 17px; font-style: italic; color: var(--muted); }
-</style></head><body><div id="fcap">__CAP__</div>__BODY__</body></html>"""
+</style></head><body><div id="fcap">__CAP__</div>__BODY__</body></html>""".replace(
+    "__CAP_CSS__", CAP_CSS % (534, 17, 394, 30, 15, 2))
 
 
-def still_html(what: str, cap: str, figcaps: dict[str, str]) -> str:
+def figure_png(what: str) -> bytes:
+    """The figure's PNG, or the part of it CROPS names."""
+    raw = FIGURES[what.split(":")[0]].read_bytes()
+    if what not in CROPS:
+        return raw
+    from PIL import Image
+
+    img = Image.open(io.BytesIO(raw))
+    x0, y0, x1, y1 = CROPS[what]
+    out = io.BytesIO()
+    img.crop((round(x0 * img.width), round(y0 * img.height), round(x1 * img.width), round(y1 * img.height))).save(out, "PNG")
+    return out.getvalue()
+
+
+def still_html(what: str, cap: str, lines: dict[str, list[str]], figcaps: dict[str, str]) -> str:
     esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;")  # noqa: E731
-    if what == "title":
-        t, sub, entry = CARDS["title"]
+    name, _, k = what.partition(":")
+    if name == "title":
+        t, sub, entry = lines["title"]
         body = f'<div class="card"><h1>{esc(t)}</h1><p>{esc(sub)}</p><p class="small">{esc(entry)}</p></div>'
-    elif what == "close":
-        t, page_l, page, repo_l, repo, lic = CARDS["close"]
+    elif name == "close":
+        t, page_l, page, repo_l, repo, lic = lines["close"]
         body = (f'<div class="card"><h1>{esc(t)}</h1><p>{esc(page_l)}</p><p class="mono">{esc(page)}</p>'
                 f'<p>{esc(repo_l)}</p><p class="mono">{esc(repo)}</p><p class="small">{esc(lic)}</p></div>')
+    elif name == "expect":
+        head, *sentences = lines["expect"]
+        ps = "".join(f'<p class="big{"" if i < int(k) else " off"}">{esc(s)}</p>' for i, s in enumerate(sentences))
+        body = f'<div class="card"><h2>{esc(head)}</h2>{ps}</div>'
+    elif name == "open":
+        head, *rest = lines["open"]
+        ps = "".join(f'<p class="head{off}">{esc(a)}</p><p class="mono{off}">{esc(b)}</p>'
+                     for i, (a, b) in enumerate(zip(rest[::2], rest[1::2], strict=True))
+                     for off in ["" if i < int(k) else " off"])
+        body = f'<div class="card"><h2>{esc(head)}</h2>{ps}</div>'
     else:
-        b64 = base64.b64encode(FIGURES[what].read_bytes()).decode()
-        body = f'<div class="fig"><img src="data:image/png;base64,{b64}"></div><p class="figcap">{esc(figcaps[what])}</p>'
+        b64 = base64.b64encode(figure_png(what)).decode()
+        body = f'<div class="fig"><img src="data:image/png;base64,{b64}"></div><p class="figcap">{esc(figcaps[name])}</p>'
     return STILL_HTML.replace("__CAP__", esc(cap)).replace("__BODY__", body)
 
 
@@ -293,9 +360,10 @@ def to_rgb(png: bytes) -> bytes:
     return img.tobytes()
 
 
-def capture(p: dict, picks: dict[str, str], silent: Path) -> list[dict]:
+def capture(p: dict, picks: dict[str, str], lines: dict[str, list[str]], silent: Path) -> list[dict]:
     """Films every shot of the plan into a silent MP4; returns one record a cut (the page's state
-    on the shot's first frame). Every viewer frame asserts its drive and frame."""
+    on the shot's first frame). Every viewer shot asserts the film mode and the court's size,
+    every viewer frame its drive and frame."""
     from playwright.sync_api import sync_playwright
 
     drives = {d["id"]: d for d in merge()}
@@ -311,36 +379,36 @@ def capture(p: dict, picks: dict[str, str], silent: Path) -> list[dict]:
     cuts, written = [], 0
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        ctx = browser.new_context(viewport={"width": VW, "height": VH}, device_scale_factor=DPR,
-                                  reduced_motion="reduce", color_scheme="light")
-        pg, still = ctx.new_page(), ctx.new_page()
+        opts = {"reduced_motion": "reduce", "color_scheme": "light"}
+        pg = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=1, **opts).new_page()
+        still = browser.new_context(viewport={"width": W // 2, "height": H // 2}, device_scale_factor=2, **opts).new_page()
         pg.goto(PAGE.as_uri())
         pg.evaluate("document.fonts.ready.then(() => true)")
-        pg.add_style_tag(content=FILM_CSS)
+        pg.add_style_tag(content=VIEWER_CSS)
         pg.evaluate(INSTALL_JS)
-        pg.wait_for_timeout(200)  # the court resizes to its new column before it is measured
-        geo = pg.evaluate("() => { const c = document.getElementById('court'), r = c.getBoundingClientRect();"
-                          " return {x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, css: c.clientWidth, backing: c.width}; }")
-        if geo["x0"] < 0 or geo["y0"] < 0 or geo["x1"] > VW or geo["y1"] > VH or geo["backing"] != geo["css"] * DPR:
-            raise SystemExit(f"the court does not fit the frame: {geo}")
+        pg.wait_for_timeout(200)  # the court resizes to the film layout before it is measured
         for shot in p["shots"]:
             n = shot["end"] - shot["start"]
             cap = caption(secs[shot["section"]])
             if shot["what"].startswith("drive:"):
                 did = picks[shot["what"].split(":", 1)[1]]
-                if not pg.evaluate(SELECT_JS, [did, cap]):
+                sel = pg.evaluate(SELECT_JS, [did, cap])
+                if not sel["ok"]:
                     raise SystemExit(f"the viewer has no drive {did}")
+                if not sel["film"] or not sel["inside"] or sel["share"] < COURT_MIN:
+                    raise SystemExit(f"{shot['what']}: film mode {sel['film']}, court inside the frame {sel['inside']}, "
+                                     f"{sel['share']:.1%} of its width; want film mode and at least {COURT_MIN:.0%}")
                 for j in range(n):
                     k = drive_frame(j, drives[did]["n_frames"])
                     st = pg.evaluate(FRAME_JS, k)
                     if st["id"] != f"Drive {did}" or st["f"] != k or st["cap"] != cap:
                         raise SystemExit(f"frame {shot['start'] + j}: the viewer shows {st}, wanted {did} frame {k}")
                     if j == 0:
-                        cuts.append({**shot, "drive": did, "state": st})
+                        cuts.append({**shot, "drive": did, "state": st, "court_share": round(sel["share"], 4)})
                     enc.stdin.write(to_rgb(pg.screenshot()))
                     written += 1
             else:
-                still.set_content(still_html(shot["what"], cap, figcaps))
+                still.set_content(still_html(shot["what"], cap, lines, figcaps))
                 still.evaluate("document.fonts.ready.then(() => true)")
                 still.wait_for_function("Array.from(document.images).every((i) => i.complete && i.naturalWidth > 0)")
                 raw = to_rgb(still.screenshot())
@@ -348,7 +416,7 @@ def capture(p: dict, picks: dict[str, str], silent: Path) -> list[dict]:
                 for _ in range(n):
                     enc.stdin.write(raw)
                 written += n
-            print(f"  {shot['what']:<18} frames {shot['start']}-{shot['end'] - 1} ({n / FPS:.2f} s), {cap}")
+            print(f"  {shot['what']:<18} frames {shot['start']}-{shot['end'] - 1} ({n / FPS:.2f} s), section {shot['section']}")
         browser.close()
     enc.stdin.close()
     if enc.wait() != 0:
@@ -435,15 +503,15 @@ def extract(mp4: Path, frames: list[int]) -> dict[int, object]:
         return {n: Image.open(f).convert("RGB") for n, f in zip(want, files, strict=True)}
 
 
-def luma_diff(a, b, box=None) -> float:
-    x = np.asarray((a.crop(box) if box else a).convert("L"), float)
-    y = np.asarray((b.crop(box) if box else b).convert("L"), float)
-    return float(np.abs(x - y).mean())
+def changed(a, b) -> int:
+    """How many pixels differ by more than CHANGE in luma between two frames."""
+    return int((np.abs(np.asarray(a.convert("L"), float) - np.asarray(b.convert("L"), float)) > CHANGE).sum())
 
 
-#: A cut: the frame before it and its first frame differ CUT_RATIO times more than the first frame
-#: and the next, and by CUT_MIN at least (mean luma; on the caption box at a section's start).
-CUT_RATIO, CUT_MIN = 4.0, 2.0
+#: A cut: from the frame before it to its first frame, CUT_MIN pixels at least change by more
+#: than CHANGE, and CUT_RATIO times more than between either of the next two pairs of frames (a
+#: drive at half speed moves on one pair in two; a line added to a card changes a few thousand).
+CHANGE, CUT_MIN, CUT_RATIO = 40.0, 1500, 4.0
 
 
 def check_film(out: Path, mp4: Path | None = None) -> list[tuple[bool, str]]:
@@ -468,23 +536,22 @@ def check_film(out: Path, mp4: Path | None = None) -> list[tuple[bool, str]]:
         got = (a + lag) / rate
         res.append((abs(got - want) <= TOL and score > 0.5,
                     f"section {sec['n']}: its take found at {got:.3f} s, planned {want:.3f} ({got - want:+.3f}, match {score:.2f})"))
-    cuts = [(s["start"], s["section"], s["what"], s["start"] == sec_start)
-            for s in p["shots"] if s["start"] > 0
-            for sec_start in [next(x["start"] for x in p["sections"] if x["n"] == s["section"])]]
-    frames = extract(mp4, [g + d for g, *_ in cuts for d in (-1, 0, 1)])
-    for g, n, what, is_section in cuts:
-        box = CAP_BOX if is_section else None
-        jump, calm = luma_diff(frames[g - 1], frames[g], box), luma_diff(frames[g], frames[g + 1], box)
+    cuts = [s for s in p["shots"] if s["start"] > 0]
+    frames = extract(mp4, [min(nb - 1, s["start"] + d) for s in cuts for d in (-1, 0, 1, 2)])
+    for s in cuts:
+        g = s["start"]
+        f = [frames[min(nb - 1, g + d)] for d in (-1, 0, 1, 2)]
+        jump, calm = changed(f[0], f[1]), max(changed(f[1], f[2]), changed(f[2], f[3]))
         res.append((jump >= CUT_MIN and jump >= CUT_RATIO * calm,
-                    f"cut to {what} (section {n}{', on its caption' if is_section else ''}) at frame {g} "
-                    f"({g / FPS:.2f} s): {jump:.2f} across it, {calm:.2f} after"))
+                    f"cut to {s['what']} (section {s['section']}) at frame {g} ({g / FPS:.2f} s): "
+                    f"{jump} px change across it, {calm} after"))
     return res
 
 
 def contact_sheet(mp4: Path, total: int, path: Path) -> None:
     from PIL import Image, ImageDraw, ImageFont
 
-    picks = list(range(0, total, 10 * FPS)) + [total - 1]
+    picks = list(range(0, total, SHEET_S * FPS)) + [total - 1]
     frames = extract(mp4, picks)
     tw, th, lab, cols = 480, 270, 34, 4
     rows = math.ceil(len(picks) / cols)
@@ -511,35 +578,42 @@ def report(res: list[tuple[bool, str]]) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--voice", type=Path, help="folder with seccion1..4 (.m4a, .mp3 or .wav)")
-    ap.add_argument("--draft", default="v2")
+    ap.add_argument("--draft", default="v3")
     ap.add_argument("--script", type=Path, default=SCRIPT)
     ap.add_argument("--out", type=Path, default=REPORTS / "video")
     ap.add_argument("--plan-only", action="store_true", help="print the plan, film nothing")
+    ap.add_argument("--pace", type=float, help="with --plan-only: no takes, so many words a second")
     ap.add_argument("--check", action="store_true", help="read the built MP4 in --out back")
     ap.add_argument("--mp4", type=Path, help="with --check: another MP4 to read against --out's plan")
     args = ap.parse_args()
     if args.check:
         ok = report(check_film(args.out, args.mp4))
         return 0 if ok else 1
-    if args.voice is None:
+    if args.pace and not args.plan_only:
+        ap.error("--pace only plans: add --plan-only")
+    if args.voice is None and not args.pace:
         ap.error("--voice is needed to build")
     sections = parse_script(args.script.read_text(encoding="utf-8"), args.draft)
     readme = README.read_text(encoding="utf-8")
-    check_against_readme([s.text for s in sections] + [ln for c in CARDS.values() for ln in c]
+    drives = merge()
+    lines = cards(readme, len(drives))
+    check_against_readme([s.text for s in sections] + [ln for c in lines.values() for ln in c]
                          + list(figure_captions(readme).values()), readme)
-    takes = find_takes(args.voice)
-    durations = [float(probe(t, "format=duration")) for t in takes]
+    takes = [] if args.pace else find_takes(args.voice)
+    durations = pace_durations(sections, args.pace) if args.pace else [float(probe(t, "format=duration")) for t in takes]
     p = plan(sections, durations)
-    picks = pick_drives(merge())
+    picks = pick_drives(drives)
     for sec in p["sections"]:
-        print(f"section {sec['n']} ({sec['title']}): {sec['start'] / FPS:.2f} s, take {sec['voice_s']:.2f} s, "
-              f"{sec['frames']} frames")
+        print(f"section {sec['n']} ({sec['title']}): starts {sec['start'] / FPS:.2f} s, take {sec['voice_s']:.2f} s, "
+              f"lasts {sec['frames'] / FPS:.2f} s")
+    for shot in p["shots"]:
+        print(f"  {shot['what']:<18} {shot['start'] / FPS:7.2f} s, {(shot['end'] - shot['start']) / FPS:5.2f} s long")
     print(f"drives by rule: {picks}; the cut lasts {p['frames'] / FPS:.2f} s")
     if args.plan_only:
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
     silent, mp4 = args.out / SILENT_NAME, args.out / MP4_NAME
-    cuts = capture(p, picks, silent)
+    cuts = capture(p, picks, lines, silent)
     mux(silent, takes, p, mp4)
     silent.unlink()
     (args.out / LOG_NAME).write_text(json.dumps(
