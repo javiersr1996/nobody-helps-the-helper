@@ -128,22 +128,6 @@ def first_help_drives() -> int:
             + len(json_of("label_sample4_key.json")["drives"]))
 
 
-def left_out() -> int:
-    """Helps of rounds 1 and 2 kept out of round 3: named differently when labelled twice, or
-    made by the driver's own defender."""
-    labels1 = json_of("label_coach.json")["labels"]
-    labels2 = json_of("label_coach2.json")["labels"]
-    key1 = {d["id"]: d for d in json_of("label_sample_key.json")["drives"]}
-    key2 = json_of("label_sample2_key.json")["drives"]
-    changed = sum(labels1[d["repeat_of"]]["helper"] != "none"
-                  and labels2[d["id"]]["helper"] != labels1[d["repeat_of"]]["helper"]
-                  for d in key2 if d["repeat_of"])
-    own = sum(lab["helper"] == key1[j]["handler_def_index"] for j, lab in labels1.items())
-    own += sum(labels2[d["id"]]["helper"] == d["handler_def_index"]
-               for d in key2 if not d["repeat_of"])
-    return changed + own
-
-
 def round3_drives() -> int:
     return len(json_of("label_sample3_key.json")["drives"])
 
@@ -226,9 +210,8 @@ SOURCES: tuple[Source, ...] = (
     Source("after the first pass, plus ", CODE, lambda _: POST, secs, False),
     Source("plus 0.4 s, ", CODE, lambda _: CAP, lambda f: f"{secs(f, 0)} at most", False),
     Source("(`aaa65d1`): the ", CODE, lambda _: round3_drives(), lambda n: f"{n} drives", False),
-    Source("named a helper (", CODE, lambda _: left_out(), lambda n: f"{n} left out", False),
-    Source("so its ", R3, pair("back_after_corta_vs_last"), lambda x: of(x["k1"], x["n1"]),
-           False),
+    Source("\"goes back\" count, ", R3, pair("back_after_corta_vs_last"),
+           lambda x: of(x["k1"], x["n1"]), False),
     Source("(`2e6de65`): ", CODE, lambda _: N_DRIVES, lambda n: f"{n} drives", False),
     Source("I named a helper on ", R4, lambda d: int(row(d, test="drives_with_a_helper")["k1"]),
            plain, False),

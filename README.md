@@ -21,7 +21,7 @@ The open data has positions and events, but no help. My best rule for the first 
 
 Every sample, question and test was committed before its labels (`scripts/label_round3.py`, `label_round4.py`). A clip runs from 0.5 s before the drive to the first shot or 2.0 s after the first pass, plus 0.4 s, 7 s at most.
 
-- Round 3 (`aaa65d1`): the 38 drives of earlier rounds where I had named a helper (4 left out by rule). I had seen those clips before writing the expectation, and marked "goes back" only from halfway, so its 8 of 18 is a floor.
+- Round 3 (`aaa65d1`): the 38 drives of earlier rounds where I had named a helper. I had seen those clips before writing the expectation, and marked "goes back" only from halfway, so its "goes back" count, 8 of 18, is a floor.
 - Round 4 (`2e6de65`): 60 drives drawn at random among those I had never seen, every answer required. I named a helper on 33; the 2 where he was the driver's own defender are left out.
 
 To help is to step out to stop the drive. A short help comes from the defender one pass away, usually on the ball's side; the last man guards the basket. Defending a screen is not a help; sinking in drop or flat pick coverage is not a second help.
@@ -46,15 +46,16 @@ Tracking does not replace the eye yet: with only the helper taken from me, the s
 
 ## Limits
 
-- One labeller, who knew his expectation. The next test is a coach who does not: the kit below.
+- One labeller, who knew his expectation. The next test is a coach who does not.
 - Small samples: 31 helps in round 4, 38 in round 3, and a replication that does not survive dropping one doubtful label.
 - What replicates is mostly the beaten defender's switch: a third defender alone rotated in 3 of 13 last-man helps and 3 of 17 short ones.
 - The clip stops 2 s after the first pass; twice my notes say that was too soon to see.
+- The man left is the provider's matchup at the drive's start.
 - The split by second helper and the paragraph on the eye were computed after the scores (`after_score_*`).
 
 ## Open source: ask it of your own team
 
-Every number above, with no dataset, in seconds:
+Every number above, with no dataset:
 
 ```bash
 uv sync --extra dev
@@ -70,6 +71,6 @@ uv run python scripts/label_kit.py score --out my_labels
 ```
 
 - **A benchmark for help detectors:** 140 drives with a coach's first-help label and 69 with the second help, with the baselines to beat (`reports/label_coach*.json`).
-- **`scbasket`**, a tested package: frame cache, matchups, the first-help rule and the measures above.
+- **`scbasket`**, a tested package: frame cache, matchups and these measures.
 
 MIT (`LICENSE.md`), like SkillCorner's [opendata-basketball](https://github.com/SkillCorner/opendata-basketball), which is not versioned here.
