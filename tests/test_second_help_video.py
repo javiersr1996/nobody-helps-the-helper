@@ -1,4 +1,6 @@
-"""Tests for scripts/second_help_video.py: the script's sections, the README check and the plan."""
+# ruff: noqa: E501
+"""Tests for scripts/second_help_video.py and second_help_panels.py: the script's sections, the
+README check over every word on screen, the plan, the captions and the checks that can fail."""
 
 from __future__ import annotations
 
@@ -9,55 +11,56 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import second_help_panels as panels  # noqa: E402
 from second_help_page import merge  # noqa: E402
 from second_help_video import (  # noqa: E402
     FPS,
     GAP,
     LEAD,
     SHOTS,
+    STILL_S,
     TAIL,
-    cards,
     check_against_readme,
-    drive_frame,
-    expectation,
-    figure_captions,
     pace_durations,
     parse_script,
     pick_drives,
+    pick_hard,
     plan,
-    still_html,
+    reviewed,
+    stage_times,
+    still_runs,
 )
 
 SCRIPT = (ROOT / "tasks" / "video_script_3min.md").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
-DURS = [42.0, 31.0, 55.0, 44.0]
+DURS = [36.0, 35.0, 53.0, 42.0]
 
 
-def test_draft_v3_is_the_default_and_has_the_four_sections():
+def test_draft_v4_is_the_default_and_has_the_four_sections():
     secs = parse_script(SCRIPT)
     assert [(s.n, s.title) for s in secs] == [
         (1, "Why this problem"), (2, "What I did"),
         (3, "How I solved it"), (4, "Implications and open source")]
     assert secs[0].text.startswith("When a defender steps out to stop a drive")
-    assert "It replicated, narrowly." in secs[2].text
+    assert "A third defender rotating did not replicate." in secs[2].text  # v4, not v3
     assert secs[3].text.endswith("check whether your rotations happen.")
-    assert "**" not in " ".join(s.text for s in secs)  # stops before draft v2
-    assert parse_script(SCRIPT, "v2")[2].text != secs[2].text  # v2 is still there, and is not v3
+    assert "**" not in " ".join(s.text for s in secs)  # stops before draft v3
+    assert parse_script(SCRIPT, "v3")[2].text != secs[2].text
 
 
 def test_unknown_draft_or_missing_section_is_refused():
     with pytest.raises(ValueError, match="no '## DRAFT v9'"):
         parse_script(SCRIPT, "v9")
-    short = SCRIPT.replace("**4. Implications and open source (2:05-2:50)**", "")
+    lines = [ln for ln in SCRIPT.splitlines() if not ln.startswith("**4. Implications and open source")]
     with pytest.raises(ValueError, match="not 1 to 4"):
-        parse_script(short, "v3")
+        parse_script("\n".join(lines), "v4")
 
 
-def test_the_spoken_words_and_the_cards_pass_against_the_readme():
-    texts = [s.text for s in parse_script(SCRIPT)]
-    lines = cards(README, len(merge()))
-    check_against_readme(texts + [ln for c in lines.values() for ln in c]
-                         + list(figure_captions(README).values()), README)
+def test_every_word_spoken_or_on_screen_passes_against_the_readme():
+    strs = panels.strings(README, len(merge()))
+    texts = panels.flat(strs)
+    assert len(texts) > 60 and all(isinstance(t, str) for t in texts)
+    check_against_readme([s.text for s in parse_script(SCRIPT)] + texts, README)
 
 
 @pytest.mark.parametrize("spoken, why", [
@@ -71,28 +74,21 @@ def test_a_number_or_a_pair_the_readme_does_not_say_is_refused(spoken, why):
         check_against_readme([spoken], README)
 
 
-def test_the_cards_say_the_readme_and_count_the_viewer():
-    lines = cards(README, len(merge()))
-    assert lines["expect"] == expectation(README) == [
+def test_the_strings_come_from_the_readme_and_the_scores():
+    s = panels.strings(README, len(merge()))
+    assert s["expect"] == [
         "What I expected, in git before the labels",
         "A short help shows and goes back, so nobody needs to help the helper.",
         "The last man's help leaves the basket, so somebody rotates."]
-    for sentence in lines["expect"][1:]:
-        assert sentence in README
-    assert lines["close"][1] == f"Watch the {len(merge())} drives"
-    assert f"[{lines['close'][1]}]" in README  # the README's own link text
+    assert all(sentence in README for sentence in s["expect"][1:])
+    assert s["bars"]["second"] == ["8 of 13", "4 of 17"] and s["bars"]["back"] == ["0 of 13", "10 of 17"]
+    assert s["bars"]["who"] == "11 of 19" and s["alone"][1:3] == ["9", "times in 28"]
+    assert s["strip"]["auc"] == "0.97" and "8 of 12 against 8 of 19" in s["strip"]["alone"]
+    assert any(f"Watch the {len(merge())} drives" in text for _, text in s["close"])
     with pytest.raises(ValueError, match="71"):  # a count the README does not say is refused
-        check_against_readme(cards(README, 71)["close"], README)
-    assert "uv run python scripts/reproduce.py" in lines["open"]
-    assert (ROOT / "scripts" / "reproduce.py").exists()
-
-
-def test_a_card_shows_only_its_first_lines():
-    lines, caps = cards(README, len(merge())), figure_captions(README)
-    assert still_html("expect:1", "c", lines, caps).count(' off"') == 1
-    assert still_html("expect:2", "c", lines, caps).count(' off"') == 0
-    assert still_html("open:1", "c", lines, caps).count(' off"') == 4
-    assert still_html("open:3", "c", lines, caps).count(' off"') == 0
+        check_against_readme(panels.flat(panels.strings(README, 71)), README)
+    assert ("code", "uv run python scripts/reproduce.py") in s["open"]
+    assert (ROOT / "scripts" / "reproduce.py").exists() and (ROOT / "scripts" / "label_kit.py").exists()
 
 
 def test_the_plan_lasts_what_the_takes_last_and_shots_follow_the_words():
@@ -107,13 +103,21 @@ def test_the_plan_lasts_what_the_takes_last_and_shots_follow_the_words():
         assert a["end"] == b["start"] and a["start"] < a["end"]
     assert p["shots"][-1]["end"] == p["frames"]
     # "Then tracking" is a little past half-way through section 3's words
-    fig2 = next(s for s in p["shots"] if s["what"] == "fig2")
+    measure = next(s for s in p["shots"] if s["what"] == "fig:measure")
     s3 = p["sections"][2]
-    assert 0.5 < (fig2["start"] - s3["start"]) / s3["frames"] < 0.65
-    # nothing that does not move stays much longer than 15 s
-    for s in p["shots"]:
-        if not s["what"].startswith("drive:"):
-            assert (s["end"] - s["start"]) / FPS <= 16.0, s
+    assert 0.5 < (measure["start"] - s3["start"]) / s3["frames"] < 0.72
+
+
+def test_a_stage_adds_to_its_group_and_a_new_group_is_a_cut():
+    p = plan(parse_script(SCRIPT), DURS)
+    back = next(s for s in p["shots"] if s["what"] == "bars:back")
+    shot, st, opened = stage_times(p["shots"], back["start"] + FPS)
+    assert shot is back and not opened
+    assert list(st) == ["0", "1", "2", "back"] and st["back"] == 1.0
+    assert st["0"] > st["1"] > st["2"] > st["back"]
+    fig = next(s for s in p["shots"] if s["what"] == "fig:play")
+    _, st, opened = stage_times(p["shots"], fig["start"])
+    assert opened and st == {"play": 0.0}
 
 
 def test_the_draft_fits_three_minutes_at_javiers_pace():
@@ -129,7 +133,7 @@ def test_a_cut_longer_than_three_minutes_is_refused():
 
 
 def test_a_shot_whose_words_are_gone_is_refused():
-    secs = parse_script(SCRIPT.replace("Then tracking.", "Next, the tracking."), "v3")
+    secs = parse_script(SCRIPT.replace("Then tracking:", "Next, the tracking:"), "v4")
     with pytest.raises(ValueError, match="Then tracking"):
         plan(secs, DURS)
 
@@ -142,16 +146,79 @@ def test_drives_are_picked_by_rule_from_round_4():
     assert all(by[i]["round"] == 4 and not by[i]["doubtful"] for i in picks.values())
     helped = by[picks["last_helped"]]
     assert helped["type"] == "last" and helped["second"] != "none"
-    assert by[picks["short_back"]]["type"] == "corta" and by[picks["short_back"]]["back"]
     alone = by[picks["alone"]]
     assert alone["type"] == "last" and alone["second"] == "none"
     firsts = sorted(i for i, d in by.items() if d["round"] == 4 and not d["doubtful"])
     assert picks["labelled"] == firsts[0]
 
 
-def test_drive_frame_plays_at_half_speed_holds_then_starts_again():
-    n = 51  # 2 s of drive at 25 fps: 100 video frames at 0.5x, then 25 held
-    seq = [drive_frame(j, n) for j in range(130)]
-    assert seq[:4] == [0, 0, 1, 1]
-    assert seq[99] == 49 and seq[100:125] == [50] * 25
-    assert seq[125] == 0
+def test_the_drive_clock_runs_slows_holds_and_starts_again():
+    n, fps = 51, 25  # 2 s of drive: 38 frames at half speed, the last 12 at a quarter, then held
+    t_fast, t_slow = 38 / fps / panels.SPEED, 12 / fps / panels.SLOW
+    assert panels.drive_clock(0.0, n) == 0.0
+    assert panels.drive_clock(1.0, n) == pytest.approx(12.5)  # half speed: fluid between frames
+    assert panels.drive_clock(t_fast + 1.0, n) == pytest.approx(38 + 6.25)
+    assert panels.drive_clock(t_fast + t_slow + 0.5, n) == 50.0
+    assert panels.drive_clock(t_fast + t_slow + panels.HOLD_S + 0.2, n) == pytest.approx(2.5)
+
+
+def test_a_role_name_takes_the_first_clear_side_and_says_when_there_is_none():
+    bounds = (0, 0, 1000, 1000)
+    side, box = panels.place_label((100, 30), (500, 500), 20, [], bounds)
+    assert side == 0 and box[0] > 520  # to the right of its dot
+    blocked = [(box[0], box[1], box[2], box[3])]
+    side2, box2 = panels.place_label((100, 30), (500, 500), 20, blocked, bounds)
+    assert side2 == 1 and not panels.boxes_meet(box2, blocked[0])
+    kept, _ = panels.place_label((100, 30), (500, 500), 20, [], bounds, prefer=3)
+    assert kept == 3  # it keeps the side it had while that side is clear
+    none, _ = panels.place_label((100, 30), (500, 500), 20, [(0, 0, 1000, 1000)], bounds)
+    assert none is None
+
+
+def test_a_caption_that_does_not_fit_two_lines_is_refused():
+    from PIL import ImageFont
+
+    face = ImageFont.load_default(size=panels.CAPTION_SIZE)
+    assert len(panels.wrap("It replicated, narrowly.", face)) == 1
+    two = panels.wrap("On 38 drives the gap was large, 11 of 15 against 2 of 18, but I had seen those clips "
+                      "before writing my expectation.", face)
+    assert len(two) == 2 and all(face.getlength(line) <= panels.CAPTION_WIDTH for line in two)
+    with pytest.raises(ValueError, match="does not fit"):
+        panels.wrap("word " * 80, face)
+    sents = panels.sentences(parse_script(SCRIPT)[0].text)
+    assert sents[1] == "Who covers that man?" and len(sents) == 7
+
+
+def test_a_still_stretch_is_found_and_a_moving_one_is_not():
+    moving = [5000, 30, 30, 30, 30, 30, 900, 30]
+    assert still_runs(moving) == []  # five still seconds: under STILL_S
+    still = [5000] + [30] * STILL_S + [900]
+    assert still_runs(still) == [(1, STILL_S)]
+    assert still_runs([30] * 9) == [(0, 9)]  # still to the end
+
+
+def test_a_drive_the_coach_looked_at_again_is_never_picked(monkeypatch, tmp_path):
+    import json
+
+    import second_help_video as video
+
+    picks = pick_drives(merge())
+    assert not set(picks.values()) & reviewed()  # the committed file: only its "reviews" key skips
+    # every pick moves on when its drive is reviewed: review them all, none is picked again
+    fake = tmp_path / "review.json"
+    fake.write_text(json.dumps({"reviews": {i: {} for i in picks.values()}}), encoding="utf-8")
+    monkeypatch.setattr(video, "REVIEW", fake)
+    again = pick_drives(merge())
+    assert not set(again.values()) & set(picks.values())
+    # a corrected label is usable again: only "reviews" keeps a drive out
+    fake.write_text(json.dumps({"reviews": {}, "corrected": {i: {} for i in picks.values()}}), encoding="utf-8")
+    assert pick_drives(merge()) == picks
+
+
+def test_the_three_hard_drives_come_from_the_coachs_round_2_notes():
+    hard = pick_hard()
+    assert {k: d["id"] for k, d in hard.items()} == {"coverage": "K11", "switch": "K14", "fake": "K08"}
+    assert hard["coverage"]["helper_index"] is None and hard["switch"]["helper_index"] is None
+    assert hard["fake"]["helper_index"] == 9  # the helper he named there: ringed in orange
+    shown = " ".join(panels.flat(panels.strings(README, len(merge()))))
+    assert "bloqueo" not in shown and "finta" not in shown  # his notes never reach the screen

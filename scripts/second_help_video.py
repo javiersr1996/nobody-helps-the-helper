@@ -1,11 +1,11 @@
-# ruff: noqa: E501  (the CSS and JS strings below keep their lines long)
-"""The film of "Who helps the helper?": the public viewer filmed frame by frame in its film mode,
-the README's two figures and a few cards, cut to one voice take per section of the script.
+# ruff: noqa: E501  (long f-strings in the reports below stay on one line)
+"""The film of "Who helps the helper?": every frame painted natively (`second_help_panels.py`, the
+football entry's look) and cut to one voice take per section of the script.
 
-Usage (the `page` and `figures` extras and the Playwright Chromium)::
+Usage (the `figures` extra; ffmpeg on the path)::
 
-    uv run --extra page --extra figures python scripts/second_help_video.py --voice DIR
-        [--draft v3] [--script PATH] [--out DIR] [--plan-only]
+    uv run --extra figures python scripts/second_help_video.py --voice DIR
+        [--draft v4] [--script PATH] [--out DIR] [--plan-only]
     uv run --extra figures python scripts/second_help_video.py --plan-only --pace 2.2
     uv run --extra figures python scripts/second_help_video.py --check [--out DIR]
 
@@ -15,33 +15,40 @@ section in `--voice`, named `seccion1` to `seccion4` (.m4a, .mp3 or .wav). Each 
 long as its take, plus LEAD before and GAP after (and TAIL on the last); the whole cut must last
 180 s or less, or nothing is filmed. `--pace` plans without takes, at so many words a second.
 
-What each section shows is SHOTS: a shot comes in on its words, timed by their place among the
-section's words (a take is read at an even pace). The drives are picked by rule from the coach's
-round-4 labels, in label order, never a doubtful one (`pick_drives`):
+What each section shows is SHOTS: "group:stage" comes in on its words, timed by their place among
+the section's words (a take is read at an even pace). A new group is a cut; a new stage of the
+same group adds to what is on screen. Each sentence is burned in as a caption while it is said.
+The drives are picked by rule from the coach's round-4 labels, in label order, never a doubtful
+one and never one he has had second thoughts about since (the ids under "reviews" in
+reports/label_coach4_review.json), in `pick_drives`:
   last_helped: the first last man's help where somebody takes his man, other than `figure`;
   labelled: the first drive;
-  short_back: the first short help where the helper goes back, other than `labelled`;
+  short_back: the first short help where the helper goes back, other than `labelled` (not shown
+    since the native redraw: the bars say it);
   figure: the README figure 2's drive (`second_help_figures.pick_drive`: the first last man's
     help whose second helper is the driver's own defender);
   alone: the first last man's help where nobody takes his man (the viewer's "alone" filter).
-The viewer (`reports/who_helps_the_helper.html?film=1`) is filmed at 1920x1080, driven from the
-console (`window.viewer.select` and `seek`, never wall-clock playback); each shot asserts that
-the film mode is on and the court is at least COURT_MIN of the frame's width, and each frame the
-drive and the frame the page shows. The page is not touched; the capture adds the section's
-caption. The figures and the cards are HTML in the same fonts, screenshot once; the expectation
-card is the README's own paragraph and the closing card counts the viewer's drives.
+Section 1 shows why a help is hard to see with three round-2 drives picked from the coach's own
+notes in reports/label_coach2.json (`pick_hard`, first match in id order; the notes stay off
+screen): a ball-screen coverage (he named no helper and the note is "defensas de bloqueo
+directo"), a switch (no helper, the note says "defensa de cambios") and a fake step (he named a
+helper, ringed in orange, and the note says "hace finta", the whole word).
+Nothing is filmed from the HTML viewer and no PNG is pasted: the court is drawn from the same
+positions the viewer holds (`second_help_page.merge`), interpolated between tracking frames.
 
-Checks that can fail: every number and every "N of M" spoken or written on a card is in the
-README; `--check` reads the BUILT MP4 back: its length (at most 180 s, every planned frame), each
-section's take found in its audio within 0.15 s of where the plan puts it, and each cut on its
-planned frame. It writes a contact sheet, one frame every 8 s.
+Checks that can fail. Before painting: every number and every "N of M" spoken or written on
+screen is in the README (`check_against_readme` over the words and `second_help_panels.strings`);
+every caption fits two lines. While painting: no role name touches a player's dot on any frame
+of any court shot (`label_hits`). `--check` reads the BUILT MP4 back: its length (at most 180 s,
+every planned frame), each section's take found in its audio within 0.15 s of where the plan
+puts it, each cut on its planned frame (a new group: far more pixels change across it than
+after; a new stage: its picture has arrived within STAGE_F frames), and nothing above the
+caption stands still for more than STILL_S seconds. It writes a contact sheet, a frame every 6 s.
 """
 
 from __future__ import annotations
 
 import argparse
-import base64
-import io
 import json
 import math
 import re
@@ -54,41 +61,39 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from second_help_page import REPO_URL, merge  # noqa: E402
+import second_help_panels as panels  # noqa: E402
+from second_help_page import merge  # noqa: E402
 
 REPORTS = ROOT / "reports"
-PAGE = REPORTS / "who_helps_the_helper.html"
 SCRIPT = ROOT / "tasks" / "video_script_3min.md"
 README = ROOT / "README.md"
-FIGURES = {"fig1": REPORTS / "figures" / "second_help_bars.png",
-           "fig2": REPORTS / "figures" / "second_help_one_drive.png"}
-#: A closer look at a part of a figure: (left, top, right, bottom) as shares of the PNG.
-CROPS = {"fig1:round4": (0.0, 0.47, 1.0, 0.80), "fig2:measure": (0.47, 0.222, 1.0, 0.912)}
-PAGE_URL = "https://javiersr1996.github.io/nobody-helps-the-helper/"
+REVIEW = REPORTS / "label_coach4_review.json"  # drives the coach looked at again: never filmed
+BUILD = ROOT / "build" / "video"  # the fonts land here; build/ is not versioned
 MP4_NAME, SILENT_NAME = "who_helps_the_helper.mp4", "who_helps_the_helper_silent.mp4"
 LOG_NAME, SHEET_NAME = "second_help_film_log.json", "second_help_sheet.jpg"
 
 FPS = 25
-W, H = 1920, 1080
+W, H = panels.W, panels.H
 TOTAL_MAX = 180.0  # the rules since 2026-11-15: at most three minutes
 LEAD, GAP, TAIL = 0.3, 0.4, 2.5  # s of silence before each take, after it, and after the last
 TOL = 0.15  # s: a take found in the built audio further than this from its plan fails
-SPEED, HOLD_F = 0.5, 25  # the viewer's default speed; frames held on a drive's last frame
-COURT_MIN = 0.45  # the court's share of the frame's width in a viewer shot, at least
-SHEET_S = 8  # the contact sheet: one frame every so many seconds
+SHEET_S = 6  # the contact sheet: one frame every so many seconds
+CAPTION_FADE = 0.2  # s a caption takes to come in
 
-#: What each section shows: (the words a shot comes in on, None for the section's start; what).
-#: "drive:<role>" is the viewer on the drive `pick_drives` gives that role; "expect:k" and
-#: "open:k" are a card with its first k lines; a key of CROPS is a part of a figure.
+#: What each section shows: (the words it comes in on, None for the section's start; "group:stage").
 SHOTS = {
-    1: [(None, "title"), ("Who covers that man", "drive:last_helped")],
-    2: [(None, "expect:1"), ("The last man's help leaves", "expect:2"),
-        ("Then I labelled", "drive:labelled")],
-    3: [(None, "fig1"), ("8 of 13", "fig1:round4"), ("the helper went back", "drive:short_back"),
-        ("the beaten defender", "drive:figure"), ("Then tracking", "fig2"),
-        ("It separates", "fig2:measure")],
-    4: [(None, "drive:alone"), ("everything is open", "open:1"), ("A kit draws", "open:2"),
-        ("And 140 labelled", "open:3"), ("Label your drives", "close")],
+    1: [(None, "open:q"), ("Coaches call it", "open:title"), ("A help looks like", "hard1:0"),
+        ("or a switch", "hard2:0"), ("A short help can be", "hard3:0"),
+        ("No rule I wrote", "court1:rule"), ("so the ground truth", "court1:eye")],
+    2: [(None, "expect:0"), ("A short help shows", "expect:1"), ("The last man's help leaves", "expect:2"),
+        ("Then I labelled", "label:0"), ("It showed on 38 drives", "seen:0"), ("So I did it again", "again:0")],
+    3: [(None, "bars:0"), ("After the last man's help somebody", "bars:1"), ("after a short help in", "bars:2"),
+        ("After a short help the helper went back", "bars:back"), ("Who helps the helper", "bars:who"),
+        ("he takes the man left", "fig:play"), ("A third defender", "fig:third"), ("Then tracking", "fig:measure"),
+        ("It separates", "strip:0"), ("But it needs", "strip:alone")],
+    4: [(None, "alone:0"), ("the second help is an event", "card:provider"), ("One labeller", "card:limits"),
+        ("everything is open", "card:open1"), ("A kit draws", "card:open2"), ("And 140 labelled", "card:open3"),
+        ("Label your drives", "card:close")],
 }
 
 
@@ -105,7 +110,7 @@ class Section:
 SECTION = re.compile(r"^\*\*(\d)\. (.+?) \(\d+:\d{2}-\d+:\d{2}\)[^*]*\*\*\s*$")
 
 
-def parse_script(text: str, draft: str = "v3") -> list[Section]:
+def parse_script(text: str, draft: str = "v4") -> list[Section]:
     """Sections 1 to 4 under `## DRAFT <draft>`, up to the next `## ` heading or `---`."""
     lines = text.splitlines()
     head = next((i for i, ln in enumerate(lines)
@@ -162,50 +167,45 @@ def check_against_readme(texts: list[str], readme: str) -> None:
                 raise ValueError(f"{a} of {b} is said, and the README does not say it")
 
 
-def figure_captions(readme: str) -> dict[str, str]:
-    """The README's own caption under each figure, as it is written there."""
-    caps = dict(re.findall(r"^\*Figure (\d)\. (.+)\*\s*$", readme, flags=re.M))
-    return {"fig1": f"Figure 1. {caps['1']}", "fig2": f"Figure 2. {caps['2']}"}
-
-
-def expectation(readme: str) -> list[str]:
-    """The README's "What I expected" paragraph: its heading and its two sentences, verbatim."""
-    m = re.search(r"^\*\*(What I expected[^*]*?)\.\*\* (.+)$", readme, flags=re.M)
-    if not m:
-        raise ValueError("the README has no 'What I expected' paragraph")
-    sentences = re.split(r"(?<=\.) ", m.group(2).strip())
-    if len(sentences) != 2:
-        raise ValueError(f"the README's expectation has {len(sentences)} sentences, not 2")
-    return [m.group(1), *sentences]
-
-
-def cards(readme: str, n_drives: int) -> dict[str, list[str]]:
-    """Every line a card shows. `n_drives` is the viewer's count (`len(merge())`)."""
-    return {
-        "title": ["Who helps the helper?",
-                  "A coach's labels on SkillCorner's open tracking of ten Liga ACB games",
-                  "PySport x SkillCorner Analytics Cup 2.0"],
-        "expect": expectation(readme),
-        "open": ["Open source",
-                 "One command recomputes every number", "uv run python scripts/reproduce.py",
-                 "A kit to label your own team's drives", "uv run python scripts/label_kit.py sample",
-                 "A benchmark for help detectors", "140 labelled drives"],
-        "close": ["Who helps the helper?",
-                  f"Watch the {n_drives} drives", PAGE_URL.removeprefix("https://").rstrip("/"),
-                  "Code, labels and scores", REPO_URL.removeprefix("https://"),
-                  "MIT licence. Data: SkillCorner's opendata-basketball."],
-    }
-
-
 # ---------------------------------------------------------------- the plan
+
+
+def reviewed() -> set[str]:
+    """The round-4 drives the coach has had second thoughts about (REVIEW, key "reviews")."""
+    if not REVIEW.exists():
+        return set()
+    return set(json.loads(REVIEW.read_text(encoding="utf-8"))["reviews"])
+
+
+#: What makes a help hard to see, from the coach's own round-2 notes: (key, he named a helper,
+#: what his note says). The first match in id order; the notes are never shown.
+HARD = (("coverage", False, r"^defensas? de bloqueo directo$"), ("switch", False, r"defensa de cambios"),
+        ("fake", True, r"hace finta\b"))
+
+
+def pick_hard() -> dict[str, dict]:
+    """The three round-2 drives of HARD, each in the painter's drive format (no second helper,
+    no man left; the helper only where he named one)."""
+    labels = json.loads((REPORTS / "label_coach2.json").read_text(encoding="utf-8"))["labels"]
+    page = {d["id"]: d for d in json.loads((REPORTS / "label_sample2.json").read_text(encoding="utf-8"))["drives"]}
+    out = {}
+    for key, named, pattern in HARD:
+        did = next(i for i in sorted(page) if (labels[i]["helper"] != "none") == named
+                   and re.search(pattern, labels[i].get("note", "").strip()))
+        helper = int(labels[did]["helper"]) if named else None
+        out[key] = {**page[did], "second": "none", "helper_index": helper, "man_left_index": None,
+                    "handler_def_index": None}
+    return out
 
 
 def pick_drives(drives: list[dict]) -> dict[str, str]:
     """The viewer's drives, by the rules in the module's docstring."""
     from second_help_figures import pick_drive, round_rows
 
-    figure = pick_drive(round_rows(4)[0])["id"]
-    r4 = sorted((d for d in drives if d["round"] == 4 and not d["doubtful"]), key=lambda d: d["id"])
+    out = reviewed()
+    figure = pick_drive([r for r in round_rows(4)[0] if r["id"] not in out])["id"]
+    r4 = sorted((d for d in drives if d["round"] == 4 and not d["doubtful"] and d["id"] not in out),
+                key=lambda d: d["id"])
     first = lambda test, *others: next(d["id"] for d in r4 if d["id"] not in others and test(d))  # noqa: E731
     labelled = r4[0]["id"]
     return {
@@ -246,183 +246,83 @@ def plan(sections: list[Section], durations: list[float]) -> dict:
     return {"sections": secs, "shots": shots, "frames": g}
 
 
-def drive_frame(j: int, n_frames: int) -> int:
-    """The drive's frame on the shot's j-th video frame: SPEED, HOLD_F on the last, then again."""
-    run = math.ceil((n_frames - 1) / SPEED)
-    return min(n_frames - 1, int((j % (run + HOLD_F)) * SPEED))
+def captions(sections: list[Section], p: dict) -> list[dict]:
+    """One caption a sentence: where it comes in (frame) and its words. ValueError if a sentence
+    does not fit two caption lines."""
+    from PIL import ImageFont
+
+    face = ImageFont.truetype(str(panels.fetch_fonts(BUILD)["body"]), panels.CAPTION_SIZE)
+    out = []
+    for s, sec in zip(sections, p["sections"], strict=True):
+        total, said = len(words(s.text)), 0
+        for sentence in panels.sentences(s.text):
+            panels.wrap(sentence, face)
+            start = sec["start"] + (0 if said == 0 else round((LEAD + sec["voice_s"] * said / total) * FPS))
+            out.append({"start": start, "text": sentence})
+            said += len(words(sentence))
+        if said != total:
+            raise ValueError(f"section {s.n}: its sentences hold {said} words of {total}")
+    return out
 
 
-def caption(sec: dict) -> str:
-    return f"{sec['n']} · {sec['title']}"
+def stage_times(shots: list[dict], g: int) -> tuple[dict, dict[str, float], bool]:
+    """The shot on screen at frame `g`, the seconds since each stage of its group came in (the
+    group runs back to the last shot of another group), and whether the shot opened its group."""
+    k = next(i for i, s in enumerate(shots) if s["start"] <= g < s["end"])
+    group = shots[k]["what"].split(":")[0]
+    j = k
+    while j > 0 and shots[j - 1]["what"].split(":")[0] == group:
+        j -= 1
+    st = {s["what"].split(":")[1]: (g - s["start"]) / FPS for s in shots[j: k + 1]}
+    return shots[k], st, j == k
 
 
-# ---------------------------------------------------------------- capture
-
-#: The section's caption, top right of every frame; the stills are laid out at 960x540 CSS px
-#: and device scale 2, the viewer at 1920x1080 and scale 1, so the sizes below come in pairs.
-CAP_CSS = ("#fcap { position: fixed; left: %dpx; top: %dpx; width: %dpx; height: %dpx; box-sizing: border-box; "
-           "font: 600 %dpx 'Barlow', system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; "
-           "color: #566070; border-bottom: %dpx solid #1f3a6b; white-space: nowrap; overflow: hidden; }")
-VIEWER_CSS = "html, body { overflow: hidden !important; } " + CAP_CSS % (1068, 34, 788, 60, 30, 4)
-
-INSTALL_JS = """
-() => {
-  const cap = document.createElement('div'); cap.id = 'fcap'; document.body.appendChild(cap);
-  window.viewer.film(true);
-}
-"""
-
-SELECT_JS = """
-([id, cap]) => {
-  const ok = window.viewer.select(id);
-  document.getElementById('fcap').textContent = cap;
-  const r = document.getElementById('court').getBoundingClientRect();
-  return {ok: ok, film: document.documentElement.classList.contains('film'), share: r.width / window.innerWidth,
-          inside: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight};
-}
-"""
-
-FRAME_JS = """
-async (k) => {
-  window.viewer.seek(k);
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  return {id: document.getElementById('driveId').textContent, f: Number(document.getElementById('scrub').value),
-          cap: document.getElementById('fcap').textContent};
-}
-"""
-
-STILL_HTML = """<!DOCTYPE html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-:root { --bg: #eef0f2; --fg: #1a1f27; --muted: #566070; --accent: #1f3a6b; --sans: "Barlow", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; }
-html, body { margin: 0; width: 960px; height: 540px; overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--sans); }
-__CAP_CSS__
-.card { position: absolute; left: 64px; right: 64px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
-h1 { font-size: 64px; line-height: 1.05; margin: 0 0 6px; }
-h2 { font-size: 26px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
-.card p { margin: 0; font-size: 24px; } .card p.small { font-size: 18px; color: var(--muted); } .card p.mono { font: 500 22px var(--mono); margin: -10px 0 8px; }
-.card p.big { font-size: 38px; font-weight: 600; line-height: 1.25; margin-bottom: 14px; }
-.card p.head { font-size: 30px; font-weight: 600; margin-top: 12px; }
-.off { visibility: hidden; }
-.fig { position: absolute; left: 32px; right: 32px; top: 58px; bottom: 54px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 6px; }
-.fig img { max-width: 100%; max-height: 100%; }
-.figcap { position: absolute; left: 32px; right: 32px; bottom: 14px; font-size: 17px; font-style: italic; color: var(--muted); }
-</style></head><body><div id="fcap">__CAP__</div>__BODY__</body></html>""".replace(
-    "__CAP_CSS__", CAP_CSS % (534, 17, 394, 30, 15, 2))
+def label_hits(painter: panels.Painter) -> list[str]:
+    """The role names of the court just painted whose box touches a player's dot."""
+    return [name for name, box in painter.label_boxes
+            if any(panels.boxes_meet(box, dot) for dot in painter.dot_boxes)]
 
 
-def figure_png(what: str) -> bytes:
-    """The figure's PNG, or the part of it CROPS names."""
-    raw = FIGURES[what.split(":")[0]].read_bytes()
-    if what not in CROPS:
-        return raw
-    from PIL import Image
-
-    img = Image.open(io.BytesIO(raw))
-    x0, y0, x1, y1 = CROPS[what]
-    out = io.BytesIO()
-    img.crop((round(x0 * img.width), round(y0 * img.height), round(x1 * img.width), round(y1 * img.height))).save(out, "PNG")
-    return out.getvalue()
+def painter_for(readme: str, drives: list[dict], picks: dict[str, str]) -> panels.Painter:
+    hard = pick_hard()
+    by = {d["id"]: d for d in drives} | {f"hard:{k}": d for k, d in hard.items()}
+    return panels.Painter(panels.strings(readme, len(drives)), by, picks | {k: f"hard:{k}" for k in hard},
+                          panels.fetch_fonts(BUILD))
 
 
-def still_html(what: str, cap: str, lines: dict[str, list[str]], figcaps: dict[str, str]) -> str:
-    esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;")  # noqa: E731
-    name, _, k = what.partition(":")
-    if name == "title":
-        t, sub, entry = lines["title"]
-        body = f'<div class="card"><h1>{esc(t)}</h1><p>{esc(sub)}</p><p class="small">{esc(entry)}</p></div>'
-    elif name == "close":
-        t, page_l, page, repo_l, repo, lic = lines["close"]
-        body = (f'<div class="card"><h1>{esc(t)}</h1><p>{esc(page_l)}</p><p class="mono">{esc(page)}</p>'
-                f'<p>{esc(repo_l)}</p><p class="mono">{esc(repo)}</p><p class="small">{esc(lic)}</p></div>')
-    elif name == "expect":
-        head, *sentences = lines["expect"]
-        ps = "".join(f'<p class="big{"" if i < int(k) else " off"}">{esc(s)}</p>' for i, s in enumerate(sentences))
-        body = f'<div class="card"><h2>{esc(head)}</h2>{ps}</div>'
-    elif name == "open":
-        head, *rest = lines["open"]
-        ps = "".join(f'<p class="head{off}">{esc(a)}</p><p class="mono{off}">{esc(b)}</p>'
-                     for i, (a, b) in enumerate(zip(rest[::2], rest[1::2], strict=True))
-                     for off in ["" if i < int(k) else " off"])
-        body = f'<div class="card"><h2>{esc(head)}</h2>{ps}</div>'
-    else:
-        b64 = base64.b64encode(figure_png(what)).decode()
-        body = f'<div class="fig"><img src="data:image/png;base64,{b64}"></div><p class="figcap">{esc(figcaps[name])}</p>'
-    return STILL_HTML.replace("__CAP__", esc(cap)).replace("__BODY__", body)
+def paint(painter: panels.Painter, p: dict, caps: list[dict], g: int):
+    """Frame `g` of the plan, caption and all (frames are painted in order: see the painter)."""
+    shot, st, _ = stage_times(p["shots"], g)
+    img = painter.frame(shot["what"], st, (shot["end"] - shot["start"]) / FPS)
+    cap = next(c for c in reversed(caps) if c["start"] <= g)
+    painter.caption(img, cap["text"], min(1.0, (g - cap["start"] + 1) / (CAPTION_FADE * FPS)))
+    return img, shot
 
 
-def to_rgb(png: bytes) -> bytes:
-    from PIL import Image
-
-    img = Image.open(io.BytesIO(png)).convert("RGB")
-    if img.size != (W, H):
-        raise SystemExit(f"a screenshot is {img.size}, not {(W, H)}")
-    return img.tobytes()
-
-
-def capture(p: dict, picks: dict[str, str], lines: dict[str, list[str]], silent: Path) -> list[dict]:
-    """Films every shot of the plan into a silent MP4; returns one record a cut (the page's state
-    on the shot's first frame). Every viewer shot asserts the film mode and the court's size,
-    every viewer frame its drive and frame."""
-    from playwright.sync_api import sync_playwright
-
-    drives = {d["id"]: d for d in merge()}
-    secs = {s["n"]: s for s in p["sections"]}
-    figcaps = figure_captions(README.read_text(encoding="utf-8"))
+def capture(p: dict, caps: list[dict], painter: panels.Painter, silent: Path) -> list[dict]:
+    """Paints every frame of the plan into a silent MP4; returns one record a shot. Stops on the
+    first frame where a role's name touches a dot."""
     enc = subprocess.Popen(
         ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
          "-framerate", str(FPS), "-i", "-",
          "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-         "-c:v", "libx264", "-profile:v", "high", "-preset", "medium", "-crf", "18", "-g", "50",
+         "-c:v", "libx264", "-profile:v", "high", "-preset", "medium", "-crf", "17", "-g", "50",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-an",
          "-movflags", "+faststart", str(silent)], stdin=subprocess.PIPE)
-    cuts, written = [], 0
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        opts = {"reduced_motion": "reduce", "color_scheme": "light"}
-        pg = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=1, **opts).new_page()
-        still = browser.new_context(viewport={"width": W // 2, "height": H // 2}, device_scale_factor=2, **opts).new_page()
-        pg.goto(PAGE.as_uri())
-        pg.evaluate("document.fonts.ready.then(() => true)")
-        pg.add_style_tag(content=VIEWER_CSS)
-        pg.evaluate(INSTALL_JS)
-        pg.wait_for_timeout(200)  # the court resizes to the film layout before it is measured
-        for shot in p["shots"]:
-            n = shot["end"] - shot["start"]
-            cap = caption(secs[shot["section"]])
-            if shot["what"].startswith("drive:"):
-                did = picks[shot["what"].split(":", 1)[1]]
-                sel = pg.evaluate(SELECT_JS, [did, cap])
-                if not sel["ok"]:
-                    raise SystemExit(f"the viewer has no drive {did}")
-                if not sel["film"] or not sel["inside"] or sel["share"] < COURT_MIN:
-                    raise SystemExit(f"{shot['what']}: film mode {sel['film']}, court inside the frame {sel['inside']}, "
-                                     f"{sel['share']:.1%} of its width; want film mode and at least {COURT_MIN:.0%}")
-                for j in range(n):
-                    k = drive_frame(j, drives[did]["n_frames"])
-                    st = pg.evaluate(FRAME_JS, k)
-                    if st["id"] != f"Drive {did}" or st["f"] != k or st["cap"] != cap:
-                        raise SystemExit(f"frame {shot['start'] + j}: the viewer shows {st}, wanted {did} frame {k}")
-                    if j == 0:
-                        cuts.append({**shot, "drive": did, "state": st, "court_share": round(sel["share"], 4)})
-                    enc.stdin.write(to_rgb(pg.screenshot()))
-                    written += 1
-            else:
-                still.set_content(still_html(shot["what"], cap, lines, figcaps))
-                still.evaluate("document.fonts.ready.then(() => true)")
-                still.wait_for_function("Array.from(document.images).every((i) => i.complete && i.naturalWidth > 0)")
-                raw = to_rgb(still.screenshot())
-                cuts.append({**shot, "state": {"cap": still.evaluate("document.getElementById('fcap').textContent")}})
-                for _ in range(n):
-                    enc.stdin.write(raw)
-                written += n
-            print(f"  {shot['what']:<18} frames {shot['start']}-{shot['end'] - 1} ({n / FPS:.2f} s), section {shot['section']}")
-        browser.close()
+    cuts = []
+    for g in range(p["frames"]):
+        img, shot = paint(painter, p, caps, g)
+        hits = label_hits(painter)
+        if hits or painter.overlaps:
+            enc.stdin.close()
+            raise SystemExit(f"frame {g} ({shot['what']}): a role's name touches a dot: {hits or painter.overlaps[:3]}")
+        if g == shot["start"]:
+            cuts.append({**shot, "hard": stage_times(p["shots"], g)[2]})
+            print(f"  {shot['what']:<16} frames {shot['start']}-{shot['end'] - 1} ({(shot['end'] - shot['start']) / FPS:.2f} s), section {shot['section']}")
+        enc.stdin.write(img.tobytes())
     enc.stdin.close()
     if enc.wait() != 0:
         raise SystemExit("ffmpeg failed on the silent cut")
-    if written != p["frames"]:
-        raise SystemExit(f"{written} frames written, {p['frames']} planned")
     return cuts
 
 
@@ -503,19 +403,40 @@ def extract(mp4: Path, frames: list[int]) -> dict[int, object]:
         return {n: Image.open(f).convert("RGB") for n, f in zip(want, files, strict=True)}
 
 
-def changed(a, b) -> int:
-    """How many pixels differ by more than CHANGE in luma between two frames."""
-    return int((np.abs(np.asarray(a.convert("L"), float) - np.asarray(b.convert("L"), float)) > CHANGE).sum())
+def changed(a, b, top: int | None = None, by: float | None = None) -> int:
+    """How many pixels differ by more than `by` (CHANGE) in luma between two frames (above row `top`)."""
+    x, y = (np.asarray(f.convert("L"), float)[:top] for f in (a, b))
+    return int((np.abs(x - y) > (CHANGE if by is None else by)).sum())
 
 
-#: A cut: from the frame before it to its first frame, CUT_MIN pixels at least change by more
-#: than CHANGE, and CUT_RATIO times more than between either of the next two pairs of frames (a
-#: drive at half speed moves on one pair in two; a line added to a card changes a few thousand).
-CHANGE, CUT_MIN, CUT_RATIO = 40.0, 1500, 4.0
+#: A cut to a new group: from the frame before it to its first frame, CUT_MIN pixels at least
+#: change by more than CHANGE, and CUT_RATIO times more than between either of the next two pairs
+#: of frames (dots may be dropping in after it). A new stage of the same group comes in: STAGE_F
+#: frames on, STAGE_MIN pixels differ from the frame before it, and more than changed over the
+#: STAGE_F frames before it. Nothing above the caption stays still for STILL_S seconds: of the
+#: frames one second apart, no STILL_S pairs in a row change fewer than MOVE_MIN pixels.
+CHANGE, CUT_MIN, CUT_RATIO = 40.0, 1500, 1.5
+STAGE_F, STAGE_MIN = 15, 1500
+STILL_S, MOVE_MIN, MOVE_CHANGE = 6, 120, 12.0
+
+
+def still_runs(moves: list[int], still_s: int = STILL_S, move_min: int = MOVE_MIN) -> list[tuple[int, int]]:
+    """Runs of `still_s` or more seconds in a row whose pixel change is under `move_min`:
+    (the second it starts, how many seconds it lasts)."""
+    out, start = [], None
+    for k, m in enumerate([*moves, move_min]):
+        if m < move_min and start is None:
+            start = k
+        elif m >= move_min and start is not None:
+            if k - start >= still_s:
+                out.append((start, k - start))
+            start = None
+    return out
 
 
 def check_film(out: Path, mp4: Path | None = None) -> list[tuple[bool, str]]:
-    """The built MP4 read back against the plan in the log: length, each take's place, each cut."""
+    """The built MP4 read back against the plan in the log: length, each take's place, each cut,
+    and that the picture keeps moving."""
     log = json.loads((out / LOG_NAME).read_text(encoding="utf-8"))
     mp4 = mp4 or out / MP4_NAME
     p, res = log["plan"], []
@@ -536,15 +457,26 @@ def check_film(out: Path, mp4: Path | None = None) -> list[tuple[bool, str]]:
         got = (a + lag) / rate
         res.append((abs(got - want) <= TOL and score > 0.5,
                     f"section {sec['n']}: its take found at {got:.3f} s, planned {want:.3f} ({got - want:+.3f}, match {score:.2f})"))
-    cuts = [s for s in p["shots"] if s["start"] > 0]
-    frames = extract(mp4, [min(nb - 1, s["start"] + d) for s in cuts for d in (-1, 0, 1, 2)])
+    cuts = [s for s in log["cuts"] if s["start"] > 0]
+    seconds = list(range(0, nb, FPS))
+    frames = extract(mp4, [min(nb - 1, s["start"] + d) for s in cuts for d in (-1 - STAGE_F, -1, 0, 1, 2, STAGE_F)] + seconds)
     for s in cuts:
         g = s["start"]
-        f = [frames[min(nb - 1, g + d)] for d in (-1, 0, 1, 2)]
-        jump, calm = changed(f[0], f[1]), max(changed(f[1], f[2]), changed(f[2], f[3]))
-        res.append((jump >= CUT_MIN and jump >= CUT_RATIO * calm,
-                    f"cut to {s['what']} (section {s['section']}) at frame {g} ({g / FPS:.2f} s): "
-                    f"{jump} px change across it, {calm} after"))
+        f = {d: frames[min(nb - 1, g + d)] for d in (-1 - STAGE_F, -1, 0, 1, 2, STAGE_F)}
+        where = f"{s['what']} (section {s['section']}) at frame {g} ({g / FPS:.2f} s)"
+        if s["hard"]:
+            jump, calm = changed(f[-1], f[0]), max(changed(f[0], f[1]), changed(f[1], f[2]))
+            res.append((jump >= CUT_MIN and jump >= CUT_RATIO * calm,
+                        f"cut to {where}: {jump} px change across it, {calm} after"))
+        else:
+            settled, arrived = changed(f[-1 - STAGE_F], f[-1]), changed(f[-1], f[STAGE_F])
+            res.append((arrived >= STAGE_MIN and arrived > settled,
+                        f"stage {where}: {arrived} px have changed {STAGE_F} frames on, {settled} over the {STAGE_F} before"))
+    moves = [changed(frames[a], frames[b], panels.CAPTION_TOP, MOVE_CHANGE) for a, b in zip(seconds, seconds[1:], strict=False)]
+    runs = still_runs(moves)
+    longest = max((n for _, n in still_runs(moves, 1)), default=0)
+    res.append((not runs, f"the picture above the caption never stands still for {STILL_S} s: longest still stretch "
+                          f"{longest} s" + "".join(f"; still from {a} s for {n} s" for a, n in runs)))
     return res
 
 
@@ -585,40 +517,48 @@ def main() -> int:
     ap.add_argument("--pace", type=float, help="with --plan-only: no takes, so many words a second")
     ap.add_argument("--check", action="store_true", help="read the built MP4 in --out back")
     ap.add_argument("--mp4", type=Path, help="with --check: another MP4 to read against --out's plan")
+    ap.add_argument("--stills", type=Path, help="paint only one frame in the middle of each shot, as PNGs here")
     args = ap.parse_args()
     if args.check:
         ok = report(check_film(args.out, args.mp4))
         return 0 if ok else 1
-    if args.pace and not args.plan_only:
-        ap.error("--pace only plans: add --plan-only")
     if args.voice is None and not args.pace:
         ap.error("--voice is needed to build")
+    if args.pace and not (args.plan_only or args.stills):
+        ap.error("--pace only plans: add --plan-only or --stills")
     sections = parse_script(args.script.read_text(encoding="utf-8"), args.draft)
     readme = README.read_text(encoding="utf-8")
     drives = merge()
-    lines = cards(readme, len(drives))
-    check_against_readme([s.text for s in sections] + [ln for c in lines.values() for ln in c]
-                         + list(figure_captions(readme).values()), readme)
+    picks = pick_drives(drives)
+    painter = painter_for(readme, drives, picks)
+    check_against_readme([s.text for s in sections] + panels.flat(painter.s), readme)
     takes = [] if args.pace else find_takes(args.voice)
     durations = pace_durations(sections, args.pace) if args.pace else [float(probe(t, "format=duration")) for t in takes]
     p = plan(sections, durations)
-    picks = pick_drives(drives)
+    caps = captions(sections, p)
     for sec in p["sections"]:
         print(f"section {sec['n']} ({sec['title']}): starts {sec['start'] / FPS:.2f} s, take {sec['voice_s']:.2f} s, "
               f"lasts {sec['frames'] / FPS:.2f} s")
     for shot in p["shots"]:
-        print(f"  {shot['what']:<18} {shot['start'] / FPS:7.2f} s, {(shot['end'] - shot['start']) / FPS:5.2f} s long")
-    print(f"drives by rule: {picks}; the cut lasts {p['frames'] / FPS:.2f} s")
+        print(f"  {shot['what']:<16} {shot['start'] / FPS:7.2f} s, {(shot['end'] - shot['start']) / FPS:5.2f} s long")
+    print(f"drives by rule: {picks}; {len(caps)} captions; the cut lasts {p['frames'] / FPS:.2f} s")
+    if args.stills:
+        args.stills.mkdir(parents=True, exist_ok=True)
+        for shot in p["shots"]:
+            g = shot["end"] - 2
+            paint(painter, p, caps, g)[0].save(args.stills / f"{shot['start']:05d}_{shot['what'].replace(':', '_')}.png")
+        print(f"stills in {args.stills}")
+        return 0
     if args.plan_only:
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
     silent, mp4 = args.out / SILENT_NAME, args.out / MP4_NAME
-    cuts = capture(p, picks, lines, silent)
+    cuts = capture(p, caps, painter, silent)
     mux(silent, takes, p, mp4)
     silent.unlink()
     (args.out / LOG_NAME).write_text(json.dumps(
-        {"draft": args.draft, "takes": [str(t.resolve()) for t in takes], "picks": picks, "plan": p, "cuts": cuts},
-        indent=1), encoding="utf-8")
+        {"draft": args.draft, "takes": [str(t.resolve()) for t in takes], "picks": picks, "plan": p, "cuts": cuts,
+         "captions": caps}, indent=1), encoding="utf-8")
     print(f"wrote {mp4} ({mp4.stat().st_size / 1e6:.1f} MB)")
     ok = report(check_film(args.out))
     contact_sheet(mp4, p["frames"], args.out / SHEET_NAME)
