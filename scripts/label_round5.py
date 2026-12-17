@@ -17,6 +17,13 @@ the clip's start is the frame, in the 3 s before the handler's closest point to 
 the touch, where he is farthest from it; it ends as round 3's clips do (first shot, or 2 s after
 the first pass, plus 0.4 s, 7 s at most).
 
+THE EVENTS (added 2026-12-17 at the coach's word, before any label): each clip carries the
+provider's events of its chance that fall inside it, as the public viewer draws them (who, and
+who with): ball screens, off-ball screens, handoffs, passes, shots, fouls, turnovers, rebounds;
+a screen or handoff in the 3 s before the clip is listed under the court, with how long before.
+NOT the provider's `drives`, `isolations`, `posts` or `closeouts`: those are his reading of what
+the handler does, which is the question asked.
+
 THE LABEL, every field required: is it a penetration (yes / no); if yes, round 4's fields
 (helper or nobody, type, second helper or nobody, back).
 
@@ -50,6 +57,7 @@ import numpy as np
 from label_round3 import clip_end
 from label_sample import META, page_drive
 from scipy.stats import beta
+from viewer_clips import events_of, page_event
 
 from scbasket.court import HOOP_X
 from scbasket.frames import get_or_build
@@ -66,6 +74,10 @@ LOOK_BACK = 75  # frames (3 s) before the closest point where the clip may start
 SEEN_KEYS = ("label_sample_key.json", "label_sample2_key.json", "label_sample3_key.json",
              "label_sample4_key.json")
 TAGS = ("posts", "isolations", "picks", "handoffs", "closeouts")
+SCREENS = ("pick", "off_ball_screen", "handoff")
+BEFORE = 75  # frames (3 s) before the clip whose screens are still listed
+EVENT_KINDS = ("pick", "off_ball_screen", "handoff", "pass", "shot", "foul", "turnover",
+               "rebound")
 
 
 def hoop_dist(loc) -> float:
@@ -119,6 +131,22 @@ def clip_start(frames, c: dict) -> tuple[int, int] | None:
     lo = max(0, closest - LOOK_BACK)
     start = lo + int(dist[lo:closest + 1].argmax())
     return c["start_frame"] + start, h
+
+
+def clip_events(frames, ev: dict, r: dict, drive: dict, start_i: int) -> list[dict]:
+    """The provider's events inside the clip (EVENT_KINDS only), in the page's frames and
+    indexes; a screen or handoff up to BEFORE frames before the clip keeps its negative frame."""
+    d = SimpleNamespace(startFrame=r["clip_start_frame"], chanceId=r["chance_id"], category=None,
+                        endType=None, ballhandlerId=None)
+    chance = ev["chances"].set_index("id").loc[r["chance_id"]]
+    r0 = _row_of(frames.frame_idx, r["clip_start_frame"])
+    f0 = r["clip_start_frame"] - start_i
+    last = f0 + drive["n_frames"] - 1
+    inside = sorted((e for e in events_of(ev, d, chance)
+                     if e[1] in EVENT_KINDS and f0 <= e[0] <= last
+                     or e[1] in SCREENS and f0 - BEFORE <= e[0] < f0), key=lambda e: e[:3])
+    return [{k: v for k, v in page_event(frames, r0, f0, last, e).items() if k != "text"}
+            for e in inside]
 
 
 def seen_drives() -> set[str]:
@@ -197,6 +225,7 @@ def run_sample(ds: Dataset, cache: Path, out: Path) -> None:
         pid = f"N{n:02d}"
         drive, start_i = page_drive(frames, ev, d, r["handler_slot"], pid,
                                     end_offset=clip_end(ev, d))
+        drive["events"] = clip_events(frames, ev, r, drive, start_i)
         page["drives"].append(drive)
         key["drives"].append({"id": pid, "kind": "control" if r["drive_id"] else "missed",
                               "handler_index": r["handler_slot"], "drive_start_index": start_i,

@@ -13,6 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from label_round5 import (  # noqa: E402
+    EVENT_KINDS,
     N_CONTROL,
     N_MISSED,
     draw,
@@ -61,10 +62,14 @@ def test_the_committed_sample_is_the_docstrings():
 
 def test_the_page_does_not_say_which_kind_a_clip_is():
     allowed = {"id", "fps", "n_frames", "drive_start_index", "pass_index", "shot_index",
-               "players", "ball_xy", "players_xy", "detected"}
+               "players", "ball_xy", "players_xy", "detected", "events"}
     for d in PAGE["drives"]:
         assert set(d) == allowed
         assert sum(p["handler"] for p in d["players"]) == 1
+        for e in d["events"]:
+            assert set(e) <= {"frame", "kind", "who", "end"} and e["kind"] in EVENT_KINDS
+            assert -75 <= e["frame"] < d["n_frames"] and all(0 <= w <= 9 for w in e["who"])
+            assert e["frame"] >= 0 or e["kind"] in ("pick", "off_ball_screen", "handoff")
 
 
 def test_exact_interval_matches_known_values():

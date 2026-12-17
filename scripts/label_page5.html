@@ -102,8 +102,9 @@ header { order: -1; }
   </div>
 
   <canvas id="court" aria-label="Vista cenital de la jugada: defensores numerados del 1 al 5"></canvas>
-  <p class="legend"><b class="o">Rojo</b>: ataque · <b class="d">azul con número</b>: defensa · <b class="h">anillo morado</b>: quien ayuda · anillo verde: quien ayuda al que ayuda · <b class="b">punto naranja</b>: balón · pálido: jugador sin detectar en ese instante (posición estimada).</p>
+  <p class="legend"><b class="o">Rojo</b>: ataque · <b class="d">azul con número</b>: defensa · <b class="h">anillo morado</b>: quien ayuda · anillo verde: quien ayuda al que ayuda · <b class="b">punto naranja</b>: balón · pálido: jugador sin detectar en ese instante (posición estimada) · anillo fino con palabra: lo que el proveedor dice que pasa (bloqueo, mano a mano, pase, tiro).</p>
   <div class="phase" id="phase"></div>
+  <div class="phase" id="before"></div>
 
   <div>
     <input type="range" id="scrub" min="0" max="100" step="1" value="0" aria-label="Instante de la jugada">
@@ -170,7 +171,7 @@ header { order: -1; }
   <div class="info">
   <header>
     <h1>¿Es una penetración?</h1>
-    <p class="intro">Ronda 5: 30 jugadas que no has visto nunca, cortadas todas con la misma regla: el jugador con balón (anillo negro) bota y acaba cerca del aro. En cada una, primero si para ti es una penetración, Sí o No. Si lo es, lo mismo que en la ronda 4: quién ayuda, o "Nadie ayuda"; y si alguien ayuda, qué ayuda es, quién ayuda al que ayuda (o "Nadie") y si el que ayuda vuelve a su hombre. Ayudar es salir a parar la penetración; defender un bloqueo no es ayuda. El clip sigue hasta el tiro, o hasta 2 s después del primer pase. No verás qué mide nada. Lo que marques se guarda solo.</p>
+    <p class="intro">Ronda 5: 30 jugadas que no has visto nunca, cortadas todas con la misma regla: el jugador con balón (anillo negro) bota y acaba cerca del aro. En cada una, primero si para ti es una penetración, Sí o No. Si lo es, lo mismo que en la ronda 4: quién ayuda, o "Nadie ayuda"; y si alguien ayuda, qué ayuda es, quién ayuda al que ayuda (o "Nadie") y si el que ayuda vuelve a su hombre. Ayudar es salir a parar la penetración; defender un bloqueo no es ayuda. En la pista verás los eventos del proveedor (bloqueos, manos a mano, pases, tiros), pero no si él la llama penetración. El clip sigue hasta el tiro, o hasta 2 s después del primer pase. No verás qué mide nada. Lo que marques se guarda solo.</p>
   </header>
   <div class="chips" id="chips" aria-label="Ir a una jugada"></div>
   <div class="row">
@@ -189,6 +190,9 @@ header { order: -1; }
   const W = 49.21, X0 = -45.93, VX0 = -47.8, X1 = 4.0, RIM_X = -40.76;
   const LS_KEY = "quien_ayuda_labels_r5", COLL = "labels5", SAMPLE = "label_sample5.json";
   const NAMES = { corta: "corta", last: "del last", otra: "otra" };
+  const EVENT_S = 1.0;  // an event stays marked this long after it (after its end, for a pass or a shot)
+  const EVENT_WORDS = { pick: "bloqueo directo", off_ball_screen: "bloqueo indirecto", handoff: "mano a mano",
+    pass: "pase", shot: "tiro", foul: "falta", turnover: "pérdida", rebound: "rebote" };
   const isDef = (v) => Number.isInteger(v) && v >= 5 && v <= 9;
   function missing(l) {
     if (!l || typeof l.is_drive !== "boolean") return "Falta: si es una penetración, Sí o No.";
@@ -315,13 +319,36 @@ header { order: -1; }
       }
       ctx.globalAlpha = 1;
     }
+    // What the provider says is happening now: a ring on who does it, a line to who with, its word.
+    const now = [];
+    (d.events || []).forEach((e) => {
+      if (!e.who.length || e.frame < 0 || fr < e.frame || fr > Math.max(e.end || 0, e.frame) + EVENT_S * d.fps) return;
+      const A = pos(fr, e.who[0]), AX = sx(A[1]), AY = sy(A[0]);
+      ctx.strokeStyle = css("--fg"); ctx.lineWidth = 2;
+      if (e.who.length > 1) {
+        const B = pos(fr, e.who[1]);
+        ctx.globalAlpha = 0.7; ctx.setLineDash(e.kind === "pass" ? [3, 6] : []);
+        ctx.beginPath(); ctx.moveTo(AX, AY); ctx.lineTo(sx(B[1]), sy(B[0])); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+      ctx.beginPath(); ctx.arc(AX, AY, r + 7, 0, 2 * Math.PI); ctx.stroke();
+      const word = EVENT_WORDS[e.kind] || e.kind;
+      ctx.font = `600 ${Math.max(13, Math.round(1.9 * scale))}px Barlow, system-ui, sans-serif`;
+      ctx.textBaseline = "alphabetic"; ctx.textAlign = "center";
+      // Above the ring, never over a number; pushed inside the court's edges.
+      const tw = ctx.measureText(word).width;
+      const TX = Math.max(tw / 2 + 4, Math.min(cssW - tw / 2 - 4, AX)), TY = Math.max(16, AY - r - 13);
+      ctx.lineWidth = 4; ctx.strokeStyle = css("--floor"); ctx.strokeText(word, TX, TY);
+      ctx.fillStyle = css("--fg"); ctx.fillText(word, TX, TY);
+      if (!now.includes(word)) now.push(word);
+    });
     const b = d.ball_xy[fr];
     if (b) { ctx.fillStyle = css("--ball"); ctx.beginPath(); ctx.arc(sx(b[1]), sy(b[0]), Math.max(4, 0.6 * scale), 0, 2 * Math.PI); ctx.fill(); }
     const t = tOf(fr);
     let ph = t < 0 ? "antes" : "jugada";
     if (d.pass_index !== null && fr >= d.pass_index) ph = "después del pase";
     if (d.shot_index !== null && fr >= d.shot_index) ph = "tiro";
-    $("phase").textContent = `${t < 0 ? "−" : ""}${fmt(Math.abs(t))} s · ${ph}`;
+    $("phase").textContent = `${t < 0 ? "−" : ""}${fmt(Math.abs(t))} s · ${ph}` + (now.length ? " · " + now.join(", ") : "");
     $("scrub").value = String(fr);
   }
 
@@ -330,6 +357,9 @@ header { order: -1; }
     tr.textContent = "";
     const add = (fr, txt) => { if (fr === null || fr === undefined) return; const m = document.createElement("span");
       m.className = "mark"; m.style.left = (100 * fr / n) + "%"; m.textContent = txt; tr.appendChild(m); };
+    const pre = (d.events || []).filter((e) => e.frame < 0)
+      .map((e) => `${EVENT_WORDS[e.kind]} ${fmt(-e.frame / d.fps)} s antes`);
+    $("before").textContent = pre.length ? "Antes del clip: " + pre.join(", ") + "." : "Antes del clip: ningún bloqueo en los 3 s previos.";
     add(d.drive_start_index, "inicio");
     add(d.pass_index, "pase");
     add(d.shot_index, "tiro");
