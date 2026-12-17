@@ -89,7 +89,7 @@ are on drives the provider does not name. `scripts/label_round5.py` computes all
 
 ## 7. A model of my labels reads the drives I have not seen
 
-The 140 drives I labelled for the first help were drawn at random from the provider's 618, so
+The 140 drives I labelled for the first help were drawn at random from the 618 of the provider's drives I can use, so
 my shares carry to the other 478 without any model: a help on about 246 of them (207 to 285),
 a short one on 122 (91 to 160), the last man's on 98 (69 to 134), and somebody helping the
 helper on 94 (67 to 130).
