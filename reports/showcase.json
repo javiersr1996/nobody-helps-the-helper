@@ -32,7 +32,12 @@
  },
  "unlisted": {
   "id": "N30",
-  "title": "A drive the provider does not list, with a second help",
-  "say": "a drive of round 5: by three numbers on the provider's touches it looks like a drive, the provider names none, the coach does"
+  "title": "A drive the provider does not list, with two rotations",
+  "say": "a drive of round 5: by three numbers on the provider's touches it looks like a drive, the provider names none, the coach does",
+  "rotation": {
+   "of_no": 1,
+   "by_no": 3
+  },
+  "his_words": "buena jugada donde hay hasta una segunda ayuda porque 3 recupera al defensor de 1 habiendo ido 1 a por el defensor del 2 que hace la ayuda de last (his note on N30, 2026-12-17; the same day he asked for no. 3 to be drawn)"
  }
 }

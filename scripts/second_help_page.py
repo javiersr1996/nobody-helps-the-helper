@@ -117,6 +117,13 @@ def unlisted() -> dict:
                handler_def_index=c["matchup_start"][handler], round=5, chain=False)
     row["helps"] = [{"h": lab["helper"], "type": lab["type"], "left": left, "late": False, "sw": False,
                      "cover": None if lab["second"] == "none" else lab["second"]}]
+    rot = _load("showcase.json")["unlisted"].get("rotation")
+    if rot:  # the coach's note: who takes the man of the defender who took the helper's man
+        of, by = 4 + rot["of_no"], 4 + rot["by_no"]
+        if of != lab["second"] or by in (lab["helper"], of) or not 5 <= by <= 9:
+            raise SystemExit(f"showcase: the rotation on {c['id']} does not follow the coach's second help")
+        row["helps"].append({"h": of, "type": "rotation", "left": man_of(c["matchup_start"], of, handler),
+                             "late": False, "sw": False, "cover": by, "rot": True})
     return row
 
 
@@ -176,13 +183,6 @@ def md_html(text: str) -> str:
             para.append(line.strip())
     flush()
     return "\n".join(out)
-
-
-def docs() -> tuple[str, str]:
-    """docs/HARD.md whole and the entry's part of docs/RUN.md (up to "Earlier work"), as HTML."""
-    hard = (ROOT / "docs" / "HARD.md").read_text(encoding="utf-8")
-    run = (ROOT / "docs" / "RUN.md").read_text(encoding="utf-8").split("\n## Earlier work")[0]
-    return md_html(hard), md_html(run)
 
 
 def csv_counts(name: str) -> tuple[int, int, int, int]:
@@ -249,8 +249,6 @@ def build() -> str:
     if (said["k"], said["n"]) != ("20", "20") or not any(c["case"] == "unlisted" for c in cases):
         raise SystemExit("round 5: the page says the coach called a drive all 20 he was shown")
     tokens.update({"__MISSED__": r5["not_a_drive"], "__CANDIDATES__": r5["candidates"]})
-    hard, run = docs()
-    late = {"__HARD__": hard, "__RUN__": run}  # put in last: the documents' own text is not a token
     for rnd in (3, 4):
         c = counts([d for d in drives if d["round"] == rnd])
         got = (c["last_helped"], c["last"], c["short_helped"], c["short"])
@@ -263,8 +261,6 @@ def build() -> str:
     page = TEMPLATE
     for token, val in tokens.items():
         page = page.replace(token, str(val))
-    for token, val in late.items():
-        page = page.replace(token, val)
     return page
 
 
@@ -314,18 +310,16 @@ header { display: grid; gap: 10px; padding-block: 10px 14px; }
 .seen b { font-family: var(--display); color: var(--fg); font-size: 1.15em; white-space: nowrap; }
 /* the showcase: the four clearest drives, playing */
 .show { display: grid; gap: 12px; margin-bottom: 26px; }
-.provider { font: 400 16px/1.4 var(--sans); color: var(--muted); margin: 0; }
-.docs { display: grid; gap: 10px; margin-top: 22px; }
-.md { padding: 0 16px 16px; max-width: 78ch; font: 400 16px/1.55 var(--sans); color: var(--fg); }
-.md h3 { font: 700 19px/1.25 var(--display); margin: 22px 0 6px; }
-.md h4 { font: 700 16px/1.3 var(--display); color: var(--muted); margin: 18px 0 4px; }
-.md p, .md ul { margin: 0 0 10px; } .md ul { padding-left: 20px; } .md li { margin-bottom: 6px; }
-.md a { color: var(--green); }
-.md code { font: 400 14px ui-monospace, Consolas, monospace; color: var(--fg); background: var(--paint); padding: 1px 4px; border-radius: 3px; }
-.md pre { overflow-x: auto; background: var(--paint); border-radius: 4px; padding: 10px 12px; margin: 0 0 12px; }
-.md pre code { background: none; padding: 0; white-space: pre; }
-.provider b { color: var(--fg); font-family: var(--display); }
-.provider a { color: var(--green); }
+.banner { display: grid; gap: 10px; align-items: center; border: 1px solid var(--green); border-radius: 4px; background: var(--panel); padding: 12px 16px; }
+.banner p { margin: 0; }
+.banner .big { font: 400 22px/1 var(--display); color: var(--muted); white-space: nowrap; }
+.banner .big b { font-size: clamp(38px, 4vw, 54px); color: var(--green); font-variant-numeric: tabular-nums; }
+.banner .what { color: var(--muted); } .banner .what b { color: var(--fg); font-family: var(--display); }
+.banner .go { display: flex; flex-wrap: wrap; gap: 10px; }
+.banner .go a { font: 700 16px/1.2 var(--display); color: var(--bg); background: var(--green); border-radius: 4px; padding: 11px 14px; text-decoration: none; }
+.banner .go a + a { color: var(--green); background: none; border: 1px solid var(--green); }
+@media (min-width: 1100px) { .banner { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 22px; } }
+:root.film .banner { display: none; }
 .say { font: 700 14px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .cases { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
@@ -457,7 +451,11 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   <section class="show" aria-labelledby="say">
     <p class="say" id="say">__SAY__</p>
     <div class="cases" id="cases"></div>
-    <p class="provider"><b>For the data provider.</b> SkillCorner's drive table carries no drive on __MISSED__ of __CANDIDATES__ touches that look like one (a dribble, starts within 35 ft of the hoop, gains 10 ft, ends within 12 ft). Shown 20 of them unmarked among 10 it does list, the coach called every one a drive: <a href="__REPO__/blob/main/reports/drive_like_touches.csv">the list</a>, <a href="__REPO__/blob/main/docs/HARD.md">how it was checked</a>.</p>
+    <div class="banner">
+      <p class="big"><b>__MISSED__</b> of <b>__CANDIDATES__</b></p>
+      <p class="what"><b>For the data provider.</b> Touches that look like a drive and carry no drive in SkillCorner's table. Shown 20 of them unmarked among 10 it does list, the coach called every one a drive.</p>
+      <p class="go"><a href="notes/">Why a help is hard to see, and what the data misses &rarr;</a><a href="run/">Run it yourself &rarr;</a></p>
+    </div>
   </section>
 
   <section id="evidence" aria-labelledby="evH">
@@ -517,10 +515,6 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
         <details class="events"><summary id="evSum">Events of this possession</summary><ol id="evList"></ol></details>
       </div>
     </div>
-  </section>
-  <section class="docs" aria-label="The coach's notes and how to run it">
-    <details class="events doc"><summary>Why a help is hard to see in tracking data: a coach's notes, and the drives the provider does not list</summary><div class="md">__HARD__</div></details>
-    <details class="events doc"><summary>Run it yourself: every number in one command, the labelling kit, round 5's list</summary><div class="md">__RUN__</div></details>
   </section>
   <footer class="foot">Positions and events: SkillCorner open data (<a href="https://github.com/SkillCorner/opendata-basketball">opendata-basketball</a>), MIT License, copyright (c) 2026 SkillCorner. Labels, code and this page: MIT License, <a href="__REPO__">on GitHub</a>.</footer>
 </main>
@@ -582,10 +576,11 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     });
     d.helps.forEach((h, i) => {
       if (h.cover !== k) return;
-      words.push((d.chain ? `takes ${i + 1}'s man` : "takes him") + (h.late ? " \u00b7 late" : "") + (h.sw ? " \u00b7 switch" : ""));
+      words.push((h.rot ? `takes no. ${h.h - 4}'s man` : d.chain ? `takes ${i + 1}'s man` : "takes him") + (h.late ? " \u00b7 late" : "") + (h.sw ? " \u00b7 switch" : ""));
       colour = colour || C.green;
     });
-    const left = nums((h) => h.left === k);
+    d.helps.forEach((h) => { if (h.rot && h.left === k) { words.push(`no. ${h.h - 4}'s man`); colour = colour || C.green; } });
+    const left = nums((h) => h.left === k && !h.rot);
     if (left.length) { words.push(d.chain ? `${left.join(" + ")}'s man` : "man left"); colour = colour || C.green; }
     if (!words.length) return d.players[k].handler ? [C.white, ["driver"]] : null;
     return [colour, words];  // one tag a word, each placed on its own
@@ -733,6 +728,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
       : d.second === d.handler_def_index ? "the beaten defender takes his man"
       : "a third defender (no. " + (d.second - 4) + ") takes his man";
     return `${TYPE_NAME[d.type]} · ${second} · ${d.back ? "the helper goes back" : "the helper does not go back"}` +
+      d.helps.filter((h) => h.rot).map((h) => ` \u00b7 no. ${h.cover - 4} takes no. ${h.h - 4}'s man`).join("") +
       (d.doubtful ? " (the coach marked it doubtful)" : "");
   }
 

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run it yourself: every number, the labelling kit, the list of drives</title>
+<meta name="description" content="How to reproduce every number of Who helps the helper? in one command, label your own team's drives, and list the drives the provider's table does not name.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&family=Roboto:wght@400;700&display=swap">
+<style>
+/* The viewer's look: one dark theme, Chakra Petch for titles and numbers, Roboto for text, green for
+   what answers the question. Wide screens read across: notes in three columns, commands in two. */
+:root {
+  --bg: #0B0F0D; --panel: #0F1913; --fg: #DDE5DF; --muted: #AAB7AF; --rule: rgba(95,110,101,.45);
+  --paint: #17251C; --green: #32FE6B; --orange: #FF8A3D;
+  --display: "Chakra Petch", "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --sans: "Roboto", system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 var(--sans); overflow-x: hidden; }
+main { max-width: 1840px; margin: 0 auto; padding: 14px clamp(14px, 1.6vw, 24px) 32px; display: grid; gap: 18px; }
+a { color: var(--green); }
+h1, h2 { font-family: var(--display); font-weight: 700; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h1 { font-size: clamp(30px, 4.2vw, 54px); line-height: 1.05; }
+h2 { font-size: 20px; line-height: 1.2; }
+p, ul { margin: 0 0 10px; } ul { padding-left: 20px; } li { margin-bottom: 6px; }
+.back { font: 700 14px var(--display); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
+.head { display: grid; gap: 14px; }
+.head .lead { color: var(--muted); font-size: 18px; }
+.head .lead p { margin: 0; }
+.band { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
+.tile b { font: 700 clamp(26px, 2.7vw, 40px)/1 var(--display); color: var(--green); font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); }
+.featured { background: var(--panel); border: 1px solid var(--green); border-radius: 4px; padding: 16px 18px; display: grid; gap: 18px; }
+.featured .eyebrow, .sec { font: 700 14px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--green); margin: 0; }
+.featured h2 { font-size: clamp(22px, 2.2vw, 30px); margin-top: 4px; }
+.featured .text { columns: 1; column-gap: 28px; }
+.featured .text p { break-inside: avoid; }
+.bars { display: grid; gap: 10px; align-content: start; }
+.bars h3 { font: 700 17px/1.25 var(--display); margin: 0 0 2px; }
+.bar { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 5.5em; gap: 10px; align-items: center; }
+.bar .track { height: 14px; background: var(--paint); border-radius: 2px; }
+.bar .fill { display: block; height: 100%; background: var(--green); border-radius: 2px; }
+.bar .val { font-family: var(--display); font-variant-numeric: tabular-nums; }
+.bars .foot { color: var(--muted); margin: 4px 0 0; }
+.grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px; }
+.card h2 { margin-bottom: 8px; }
+.card > :last-child, .featured .text > :last-child { margin-bottom: 0; }
+code { font: 400 14px var(--mono); background: var(--paint); padding: 1px 4px; border-radius: 3px; }
+pre { overflow-x: auto; background: var(--paint); border-radius: 4px; padding: 10px 12px; margin: 0 0 12px; }
+pre code { background: none; padding: 0; white-space: pre; }
+.foot { color: var(--muted); border-top: 1px solid var(--rule); padding-top: 12px; }
+@media (min-width: 760px) {
+  .band { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1180px) {
+  .head { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: end; column-gap: 28px; }
+  .head .back { grid-column: 1 / -1; }
+  .featured { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 30px; }
+  .featured .title { grid-column: 1 / -1; }
+  .featured .text { columns: 2; }
+  .grid.notes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.next { display: inline-block; font: 700 16px var(--display); border: 1px solid var(--green); border-radius: 4px; padding: 10px 14px; text-decoration: none; justify-self: start; }
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <a class="back" href="../">&larr; The drives, with the coach's labels</a>
+    <h1>Run it yourself</h1>
+    <div class="lead"><p>Every number in one command and no dataset; the labelling page for your own team's drives (<a href="../label/">try it on 60 drives</a>); and the list of touches that look like a drive and that the provider names no drive on. <a href="../notes/">Why a help is hard to see</a>.</p></div>
+  </header>
+  <section class="grid" aria-label="Run it"><article class="card cmd"><h2>Reproduce it in one command (no dataset, no network, seconds)</h2><pre><code>uv sync --extra dev
+uv run python scripts/reproduce.py</code></pre>
+<p>It rescores rounds 3 and 4 from the coach's committed labels, compares every row with <code>reports/label_round3_scores.csv</code> and <code>reports/label_round4_scores.csv</code>, prints the claim and checks every number in the README against its CSV. It writes nothing and exits non-zero if anything differs. <code>uv run pytest -q</code> runs the tests.</p></article><article class="card cmd"><h2>Label your own team's drives (three commands)</h2><pre><code>uv run python scripts/label_kit.py sample --out my_labels --n 40 --seed 1   # needs the dataset
+python -m http.server -d my_labels     # open http://localhost:8000, label, download label_coach.json into my_labels/
+uv run python scripts/label_kit.py score --out my_labels</code></pre>
+<p><code>sample</code> reads tracking and events in the layout of SkillCorner's opendata-basketball (<code>--root</code>, default <code>data/raw/opendata-basketball</code>; fetch the open games with <code>uv run python scripts/fetch_data.py</code>, about 730 MB, needs git-lfs). The page (<code>scripts/label_kit_page.html</code>) shows positions only, keeps the labels in the browser and exports them as a file. <code>score</code> prints the rows of round 4's score for your labels: the second-help share after the last man's help against after a short help, whether the helper goes back, and the position-only measures. To try the page without the dataset, the published site serves it on round 4's 60 drives at <code>/label/</code>.</p></article><article class="card cmd"><h2>Rounds 3 and 4, step by step</h2><p><code>sample</code> needs the dataset (the clips and the tracking measure); <code>score</code> and the figures read only committed files. Each round's sample and tests were fixed in git before its first label.</p>
+<pre><code>uv run python scripts/label_round3.py sample    # the 38 drives, their clips and the rotation key
+uv run python scripts/label_round3.py score     # round 3, from reports/label_coach3.json
+uv run python scripts/label_round4.py sample    # 60 drives the coach had never seen
+uv run python scripts/label_round4.py score     # round 4, from reports/label_coach4.json
+uv run --extra figures python scripts/second_help_figures.py   # the README's two figures
+uv run python scripts/second_help_page.py       # the public viewer, reports/who_helps_the_helper.html
+uv run python scripts/notes_page.py             # its two subpages: the coach's notes and this guide
+uv run python scripts/check_readme.py</code></pre></article><article class="card cmd"><h2>Round 5: the drives the provider does not name</h2><p>The provider's <code>drives</code> table is where every round's sample comes from. <code>count</code> lists every touch that looks like a drive by three numbers (starts within 35 ft of the hoop, gains 10 ft, ends within 12 ft) and says whether the provider names a drive on it; <code>sample</code> draws 20 it does not name and 10 it does, cut by one rule and shuffled; <code>score</code> reads the coach's answer.</p>
+<pre><code>uv run python scripts/label_round5.py count     # reports/drive_like_touches.csv (needs the dataset)
+uv run python scripts/label_round5.py sample    # 30 clips, with the provider's events on them
+uv run python scripts/label_round5.py score     # from reports/label_coach5.json</code></pre></article></section>
+  <footer class="foot">Positions and events: SkillCorner open data (<a href="https://github.com/SkillCorner/opendata-basketball">opendata-basketball</a>), MIT License, copyright (c) 2026 SkillCorner. Labels, code and this page: MIT License, <a href="https://github.com/javiersr1996/nobody-helps-the-helper">on GitHub</a>.</footer>
+</main>
+</body>
+</html>

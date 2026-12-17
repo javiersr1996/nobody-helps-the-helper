@@ -43,6 +43,7 @@ uv run python scripts/label_round4.py sample    # 60 drives the coach had never 
 uv run python scripts/label_round4.py score     # round 4, from reports/label_coach4.json
 uv run --extra figures python scripts/second_help_figures.py   # the README's two figures
 uv run python scripts/second_help_page.py       # the public viewer, reports/who_helps_the_helper.html
+uv run python scripts/notes_page.py             # its two subpages: the coach's notes and this guide
 uv run python scripts/check_readme.py
 ```
 

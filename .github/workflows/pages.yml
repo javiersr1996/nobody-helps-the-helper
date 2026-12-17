@@ -22,6 +22,8 @@ jobs:
       - run: mkdir _site && cp reports/who_helps_the_helper.html _site/index.html
       # /label/: the labelling kit's page on round 4's 60 drives, to try it without the dataset.
       - run: mkdir _site/label && cp scripts/label_kit_page.html _site/label/index.html && cp reports/label_sample4.json _site/label/label_sample.json
+      # /notes/ and /run/: the coach's notes and how to run it, one click from the viewer.
+      - run: mkdir _site/notes _site/run && cp reports/why_it_is_hard.html _site/notes/index.html && cp reports/run_it.html _site/run/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

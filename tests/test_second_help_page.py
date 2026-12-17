@@ -92,6 +92,10 @@ def test_the_showcase_is_the_coachs_four_drives_each_checked_against_its_case(mo
     assert extra["id"] == "N30" and extra["round"] == 5
     assert extra["id"] not in {d["id"] for d in merge()}
     assert extra["type"] == "last" and extra["second"] != "none"
+    first, rot = extra["helps"]  # his note: no. 1 takes the helper's man, no. 3 takes no. 1's man
+    assert (first["h"], first["cover"]) == (6, 5)
+    assert (rot["h"], rot["cover"], rot["rot"]) == (5, 7, True)
+    assert rot["left"] is not None and rot["left"] != first["left"]
     assert all(e["kind"] != "drive" for e in extra["events"])  # the provider names no drive on it
     page = build()
     assert say in page and all(c["title"] in page for c in cases)
@@ -162,22 +166,31 @@ def test_the_labelled_window_is_inside_the_long_clip_and_events_are_in_it():
         assert sum(e["kind"] == "drive" for e in d["events"]) == 1
 
 
-def test_the_page_prints_the_coachs_notes_and_how_to_run_it_from_the_documents():
+def test_the_subpages_print_the_documents_and_the_landing_leads_to_them():
     import html as html_lib
     import re
 
+    import notes_page
     from hard_cases import facts as hard_facts
     from label_round5 import facts as round5_facts
     from second_help_page import md_html
 
-    page = build()
-    docs = page[page.index('<section class="docs"'):page.index('<footer class="foot">')]
-    text = " ".join(html_lib.unescape(re.sub(r"<[^>]+>", " ", docs)).split())
+    def words(page: str) -> str:
+        body = page[page.index("<body>"):]
+        return " ".join(html_lib.unescape(re.sub(r"<[^>]+>", " ", body)).split())
+
+    notes, run, landing = words(notes_page.build()), words(notes_page.build_run()), build()
     for fact in list(hard_facts().values()) + list(round5_facts().values()):
-        assert fact in text, fact
-    assert "uv run python scripts/reproduce.py" in text and "label_round5.py count" in text
-    assert "Earlier work" not in text and not re.search(r"__[A-Z0-9_]+__", page)
-    assert "carries no drive on 87 of 380 touches" in page
+        assert fact in notes, fact
+    n = notes_page.numbers()
+    got = (n["missed"], n["candidates"], n["said"], n["shown"], n["floor"])
+    assert got == (87, 380, 20, 20, 72)
+    assert "87 of 380" in notes and "ends in a pass 17 of 97" in notes
+    assert "Run it yourself" in notes
+    assert "uv run python scripts/reproduce.py" in run and "label_round5.py count" in run
+    assert "Earlier work" not in run and "Screen defence" not in run
+    assert 'href="notes/"' in landing and 'href="run/"' in landing
+    assert "<b>87</b> of <b>380</b>" in landing and not re.search(r"__[A-Z0-9_]+__", landing)
     got = md_html("# T\n\n## A `b`\n\ntext **bold**\nmore [x](RUN.md)\n\n- one\n  two\n- three\n\n"
                   "```bash\na < b\n```\n")
     assert got == ('<h3>A <code>b</code></h3>\n<p>text <b>bold</b> more <a href="https://github.com/'
