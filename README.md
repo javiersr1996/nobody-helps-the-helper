@@ -11,17 +11,17 @@ When a defender steps out to stop a drive, he leaves his own man. Who covers tha
 
 **Who is that somebody?** Most often the beaten defender, the driver's own man, who takes the man left while the helper takes the ball: 12 of the 19 second helps after a last man's help, both rounds. A third defender rotated in the other 7.
 
-**What a staff does with it.** The drives to watch are the exceptions: 9 times in 28 the last man stepped out and nobody took his man.
+**What a staff does with it.** The drives to watch are the exceptions: 9 times in 28 the last man stepped out and nobody took his man, which is not always a breakdown.
 
-**How many helps nobody labelled?** My 140 first-help drives were a random draw from the provider's 618 usable drives, so the other 478 hold a help on about 246 (207 to 285) and a second help on about 94 (67 to 130).
+**How many helps nobody labelled?** My 140 first-help drives were a random draw from the provider's 618 usable drives, so, by my first look, about 246 (207 to 285) of the other 478 hold a help, and about 94 (67 to 130) a second help.
 
 ## Why this is hard
 
-The open data has positions and events, but no help. My best rule for the first helper (`7907bfc`) matched me on 20 of 40 fresh drives; "nobody ever helps" matched me on 17 (sign test p 0.315). A model fitted on my labels, scored leaving each game out, matched me on 85 of 140 drives against 68 for "nobody ever helps" (p 0.017). I labelled 90 of them again, blind: weighted, I repeated myself on 78 in 100, the model matched that second look on 59 and "nobody helps" on 57. It cannot find the second help without my first helper. Screen coverages and switches look like helps (a screen or handoff surrounds 107 of my 140 first-help drives), a stunt cannot be told apart without body pose, a zone is not told from man-to-man, and in 43 of the 618 drives the driver or a defender is mostly the provider's estimate: [what makes it hard](docs/HARD.md).
+The open data has positions and events, but no help. My best rule for the first helper (`7907bfc`) matched me on 20 of 40 fresh drives; "nobody ever helps" matched me on 17 (sign test p 0.315). A model fitted on my labels, scored leaving each game out, matched me on 85 of 140 drives against 68 for "nobody ever helps" (p 0.017) and 80 for my rule. I labelled 90 of them again, blind: weighted, I agreed with myself on 78 in 100, the model matched that second look on 59 and "nobody helps" on 57, a near tie. The model cannot find the second help without my first helper. Screen coverages and switches look like helps (a screen or handoff surrounds 107 of my 140 first-help drives), a stunt cannot be told apart without body pose, a zone is not told from man-to-man, and in 43 of the 618 drives the driver or a defender is mostly the provider's estimate: [what makes it hard](docs/HARD.md).
 
 ## How it was labelled
 
-Every sample, question and test was committed before its labels. A clip runs from 0.5 s before the drive to the first shot or 2.0 s after the first pass, plus 0.4 s, 7 s at most.
+Every sample, question and test was committed before its labels.
 
 - Round 3 (`aaa65d1`): the 38 drives of earlier rounds where I had named a helper. I had seen those clips before writing the expectation, and marked "goes back" only from halfway: its count, 8 of 18, is a floor.
 - Round 4 (`2e6de65`): 60 drives drawn at random among those unseen. I named a helper on 33; the 2 where he was the driver's own defender are left out.
@@ -34,7 +34,7 @@ A short help comes from the defender one pass away, usually ball side; the last 
 
 ## Does tracking see it?
 
-Four measures that read positions only were fixed before round 4's labels; three passed.
+Three measures that read positions only were fixed before round 4's labels; two passed.
 
 - **The second help.** Where the clip ends, how much farther from the man left the helper is than the nearest other defender. It separates the drives where I marked a second help from the rest: AUC **0.97** (permutation p < 0.001; 0.71 in round 3, where it was found).
 - **The type.** When the helper is the off-ball defender nearest the rim at the drive's start, a second help followed in 8 of 12 drives; otherwise in 5 of 19 (p 0.032).
@@ -48,15 +48,15 @@ Tracking does not replace the eye: positions alone do not reproduce the contrast
 
 ## Limits
 
-- One labeller, who knew his expectation; next, a coach who does not. Man-to-man only.
+- One labeller, who knew his expectation; next, a coach who does not. Assumes man-to-man.
 - Small samples: 31 helps in round 4, 38 in round 3, and the replication does not survive dropping one doubtful label.
 - What replicates is mostly the beaten defender's switch: a third defender alone rotated in 2 of 13 last-man helps and 3 of 17 short ones.
 - The man left is the provider's matchup at the start.
-- After the scores: the split by second helper, the model, two wrong taps corrected (M05, M38: tested counts unchanged), and a second look at 9 of the 69 drives. With that look, every help counted, round 4 reads 10 of 15 against 3 of 19.
+- After the scores: the split by second helper, positions alone, the model, two wrong taps corrected (M05, M38: tested counts unchanged, the split moved by one), and a review of 9 of the 69 drives. With that review, every help counted, round 4 reads 10 of 15 against 3 of 19.
 
 ## Open source: ask it of your own team
 
-Every number, no dataset:
+Every number checked, no dataset:
 
 ```bash
 uv sync --extra dev

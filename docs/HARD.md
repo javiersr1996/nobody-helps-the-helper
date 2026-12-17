@@ -1,7 +1,7 @@
 # Why a help is hard to see in tracking data
 
 A coach's notes on what this project ran into. The README gives the result; this page gives the
-reasons it took four rounds of labelling, and why the ground truth is an eye and not a rule. The
+reasons it took round after round of labelling, and why the ground truth is an eye and not a rule. The
 numbers come from `scripts/hard_cases.py`, which reads the committed labels.
 
 ## 1. Screen defence puts a defender in the driver's path without helping
@@ -9,7 +9,7 @@ numbers come from `scripts/hard_cases.py`, which reads the committed labels.
 On a pick and roll the screener's defender is in the ball's path by design: drop, flat, show,
 hedge, switch. None of that is a help. Away from the ball, the defenders of an off-ball screen
 move toward the lane for the same reason. A rule that reads positions sees a defender step into
-the drive and calls it a help. Across the four rounds I wrote 188 labels, and 18 of my notes name
+the drive and calls it a help. Across the first four rounds I wrote 188 labels, and 18 of my notes name
 a screen or a switch as the reason a drive was hard to call. The rule I froze before round 2
 named a helper where I saw none in 7 of the 20 drives where we disagreed, and my notes on three
 of them say pick defence or a switch.
@@ -44,10 +44,10 @@ missing, and some of my short helps may be a defender following his man.
   where the clip ends. The pages draw those players pale.
 - Two players close together overlap on a top view, and an estimated player can slide in a
   straight line that no player runs.
-- Sometimes it is a whole drive. In 43 of the 618 drives the driver (21) or a defender (23)
-  is an estimate on more than half of the clip. I met two in my second look: a defender never
-  seen, with two team-mates walking through him, and a driver whose dot trails the ball by
-  3 to 5 ft all the way to the rim. Neither the eye nor a model can read a help there.
+- Sometimes it is a whole drive. In 43 of the 618 drives the driver (21) or a defender (23),
+  in one drive both, is an estimate on more than half of the clip. I came across two in my
+  blind second look (section 7): a defender never seen, with two team-mates walking through
+  him, and a driver whose dot trails the ball all the way to the rim. Neither the eye nor a model can read a help there.
   `scripts/untracked.py` counts them.
 - The clip stops 2 s after the first pass, and twice my round-4 notes say that was too soon to
   see whether the helper went back.
@@ -56,8 +56,9 @@ missing, and some of my short helps may be a defender following his man.
 
 - On 10 drives I labelled twice without knowing, I named the same helper 6 times.
 - Of those 188 labels I marked 18 as doubtful.
-- Seeing round 4 again in the viewer, I corrected one helper (drive M05: I had tapped the wrong
-  defender). It changed no count in the README; `reports/label_coach4_review.json` records it.
+- Seeing round 4 again in the viewer, I corrected two wrong taps (M05, M38). No tested
+  count moved; the split by second helper did, by one. `reports/label_coach4_review.json`
+  records them.
 - On two of the nine drives where I saw nobody take the last man's man, the helper ends nearer
   that man than any other defender. Looking again, I keep one and doubt the other (M07: he goes
   to the open man but does not seem to stop the drive). No label changed.
@@ -70,7 +71,7 @@ dribble, starts within 35 ft of the hoop, gains 10 ft toward it, ends within 12 
 for 441 of the provider's 659 drives, there are 380 touches, and the provider names no drive on
 87 of them. I looked at 20 of those 87 and at 10 the provider does name, cut by one rule and
 shuffled so that I could not tell them apart, and called a penetration all 20 of the 20 and
-all 10 of the 10. By the exact interval that is at least 72 of the 87: about one in five of this kind is not in
+all 10 of the 10. On this round alone the exact interval gives at least 72 of the 87: about one in five of this kind is not in
 the table. I do not know the provider's rule for a drive: this is a difference of definition, and it may not be a miss.
 
 For me a penetration is moving with the ball from one spot to another to attack the rim. It
@@ -90,9 +91,10 @@ are on drives the provider does not name. `scripts/label_round5.py` computes all
 ## 7. A model of my labels reads the drives I have not seen
 
 The 140 drives I labelled for the first help were drawn at random from the 618 of the provider's drives I can use, so
-my shares carry to the other 478 without any model: a help on about 246 of them (207 to 285),
+by my first look my shares carry to the other 478 without any model: a help on about 246 of them (207 to 285),
 a short one on 122 (91 to 160), the last man's on 98 (69 to 134), and somebody helping the
-helper on 94 (67 to 130).
+helper on 94 (67 to 130). Each interval is the share's, times 478, and the types are
+counted over the 137 drives where I gave one. My second look, below, names fewer helps.
 
 Which ones? A model fitted on my labels gives each defender a score from positions (how close
 he gets to the driver and to his path, whether he leaves his man, whether he defends a
@@ -110,18 +112,20 @@ still needs the eye. `scripts/help_model.py` computes all of it and
 
 Is the gap the model's, or my own noise? I labelled 90 of those drives a second time, blind:
 the 47 where the model and I disagreed on help or no help, and 43 drawn from the other 93, the
-protocol fixed in git before. I gave the same answer on 68 of the 90, which weighted back to
+protocol fixed in git before the labels. I gave the same answer on 68 of the 90, which weighted back to
 the 140 is 78 in 100. Against my second look the model gets 59 in 100 and "nobody helps" 57:
-it sits well below my own repeat, so the gap is the model's. On the 68 drives I answered the
-same twice it gets 68 in 100 against 54, and refitted without the 22 I changed, 70. Where I
+my second look names fewer helps, and the model's lead almost vanishes. It sits well below
+my own repeat, so the gap is the model's. Weighted the same way, on the drives I answered the
+same twice it gets 68 in 100 against 54 for "nobody helps", and refitted without the 22 I
+changed, 70. Where I
 marked a doubt, my notes are mostly about timing (the helper arrives late, or after the shot).
 And none of this knows a zone defence from man-to-man: in a zone nobody has a man to leave,
-and a quick probe on how each possession starts did not separate the two.
+and the open data has no field that says which.
 `scripts/label_round7.py` computes it.
 
 ## What would make it easier
 
 Body pose in the tracking (it would settle the stunts), broadcast video next to the dots, the
 team's own switching rules, and a second
-coach who does not know what the first one expected. The labelling kit in the README is built
+coach who does not know what the first one expected. The labelling kit (`docs/RUN.md`) is built
 for that last one.

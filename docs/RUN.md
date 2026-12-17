@@ -69,8 +69,14 @@ with the labels of the other nine.
 
 ```bash
 uv run python scripts/help_model.py features   # the position features of the 618 drives (needs the dataset)
-uv run python scripts/help_model.py score      # reports/help_model_scores.csv and help_model_predictions.csv
+uv run python scripts/help_model.py score      # reports/help_model_scores.csv and help_model_predictions.csv (needs the dataset)
+uv run python scripts/label_round7.py score    # the blind second look at 90 of the 140, from reports/label_coach7.json
+uv run python scripts/label_round7.py refit    # the model without the drives he changed (needs the dataset)
+uv run python scripts/untracked.py             # drives where the driver or a defender is mostly extrapolated (needs the dataset)
 ```
+
+Without the dataset, `reproduce.py` checks these numbers against the committed CSVs; it does not
+refit the model.
 
 ## Earlier work (not the entry's claim)
 

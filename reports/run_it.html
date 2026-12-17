@@ -93,7 +93,11 @@ uv run python scripts/check_readme.py</code></pre></article><article class="card
 uv run python scripts/label_round5.py sample    # 30 clips, with the provider's events on them
 uv run python scripts/label_round5.py score     # from reports/label_coach5.json</code></pre></article><article class="card cmd"><h2>A model of the labels, for the drives never seen</h2><p>It fits the coach's first-help labels (140 drives, a random sample of the 618) and reads the other 478: who helps, short or last man's, and whether somebody helps the helper. Its features, the two models and every score were fixed in git before <code>score</code> ran once; each game is read with the labels of the other nine.</p>
 <pre><code>uv run python scripts/help_model.py features   # the position features of the 618 drives (needs the dataset)
-uv run python scripts/help_model.py score      # reports/help_model_scores.csv and help_model_predictions.csv</code></pre></article></section>
+uv run python scripts/help_model.py score      # reports/help_model_scores.csv and help_model_predictions.csv (needs the dataset)
+uv run python scripts/label_round7.py score    # the blind second look at 90 of the 140, from reports/label_coach7.json
+uv run python scripts/label_round7.py refit    # the model without the drives he changed (needs the dataset)
+uv run python scripts/untracked.py             # drives where the driver or a defender is mostly extrapolated (needs the dataset)</code></pre>
+<p>Without the dataset, <code>reproduce.py</code> checks these numbers against the committed CSVs; it does not refit the model.</p></article></section>
   <footer class="foot">Positions and events: SkillCorner open data (<a href="https://github.com/SkillCorner/opendata-basketball">opendata-basketball</a>), MIT License, copyright (c) 2026 SkillCorner. Labels, code and this page: MIT License, <a href="https://github.com/javiersr1996/who-helps-the-helper">on GitHub</a>.</footer>
 </main>
 </body>

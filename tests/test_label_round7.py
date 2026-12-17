@@ -90,6 +90,7 @@ def test_the_notes_print_the_second_look():
     stable, stable_none = s[("on_stable_exact", "model")], s[("on_stable_exact", "none")]
     again = refit[("on_stable_exact", "refit")]
     changed = int(first["n"]) - int(stable["n"])
-    assert (f"On the {stable['n']} drives I answered the same twice it gets {pct(stable)} in 100 "
-            f"against {pct(stable_none)}, and refitted without the {changed} I changed, "
-            f"{pct(again)}") in doc
+    assert int(first["n"]) - int(stable["n"]) == changed
+    assert (f"on the drives I answered the same twice it gets {pct(stable)} in 100 against "
+            f"{pct(stable_none)} for \"nobody helps\", and refitted without the {changed} I "
+            f"changed, {pct(again)}") in doc

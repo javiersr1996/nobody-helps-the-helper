@@ -40,10 +40,9 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from help_context import screens_around  # noqa: E402
-from label_round3 import AFTER_PASS, ALPHA, CAP, FPS, POST  # noqa: E402
+from label_round3 import ALPHA  # noqa: E402
 from label_round4 import N_DRIVES, READING  # noqa: E402
 from label_round6 import pooled_inside  # noqa: E402
-from label_sample import PRE_FRAMES  # noqa: E402
 from second_help_page import merge  # noqa: E402
 from second_look import looked_again  # noqa: E402
 
@@ -88,7 +87,7 @@ ALL618 = "coach_helper.csv"
 MODEL = "help_model_scores.csv"  # the model of his labels, leaving each game out
 LOOK7 = "label_round7_scores.csv"  # his blind second look at 90 of the 140
 UNTRACKED = "untracked.csv"  # the share of each drive a man is extrapolated on
-WORDS = {1: "one", 2: "twice", 3: "three", 4: "Four", 10: "ten"}
+WORDS = {1: "one", 2: "two", 3: "three", 10: "ten"}
 
 
 def row(df: pd.DataFrame, **where: object) -> pd.Series:
@@ -161,6 +160,11 @@ def fixed_before(d: pd.DataFrame) -> pd.DataFrame:
     return d[d["reading"] == READING]
 
 
+def positions_only(d: pd.DataFrame) -> pd.DataFrame:
+    """The measures fixed before round 4 that read positions; his "goes back" is his label."""
+    return fixed_before(d)[fixed_before(d)["test"] != "back_after_corta_vs_last"]
+
+
 def unseen(d: pd.DataFrame, what: str) -> tuple[str, str]:
     """("478", "246 (207 to 285)"): the drives never labelled and what the sample says of them."""
     said = row(d, test=f"unseen_{what}")["reading"]
@@ -178,10 +182,6 @@ def in_100(x: pd.Series) -> str:
 def untracked(d: pd.DataFrame) -> dict[str, int]:
     either = (d["driver"] > 0.5) | (d["worst_defender"] > 0.5)
     return {"drives": len(d), "either": int(either.sum())}
-
-
-def secs(frames: int, digits: int = 1) -> str:
-    return f"{frames / FPS:.{digits}f} s"
 
 
 SOURCES: tuple[Source, ...] = (
@@ -216,9 +216,9 @@ SOURCES: tuple[Source, ...] = (
            lambda v: f"{v['n'] - v['second']} times in {v['n']}", False),
     Source("nobody labelled?** My ", MODEL, lambda d: int(row(d, test="unseen_help")["n"]),
            lambda n: f"{n} first-help drives were a random draw", False),
-    Source("so the other ", MODEL, lambda d: unseen(d, "help"),
-           lambda v: f"{v[0]} hold a help on about {v[1]}", False),
-    Source("a second help on about ", MODEL, lambda d: unseen(d, "second")[1], plain, False),
+    Source("so, by my first look, about ", MODEL, lambda d: unseen(d, "help"),
+           lambda v: f"{v[1]} of the other {v[0]} hold a help", False),
+    Source("hold a help, and about ", MODEL, lambda d: unseen(d, "second")[1], plain, False),
     # Why a coach's eye: the first-help rule against the labels.
     Source("matched me on ", R2, lambda d: row(d, sample="with_doubtful"),
            lambda x: f"{int(x['exact'])} of {int(x['n'])} fresh drives", False),
@@ -232,9 +232,11 @@ SOURCES: tuple[Source, ...] = (
            lambda k: f"{k} for", False),
     Source("\"nobody ever helps\" (p ", MODEL, lambda d: float(row(d, test="exact_model")["p"]),
            lambda v: f"{v:.3f}", False),
+    Source("(p 0.017) and ", MODEL, lambda d: int(row(d, test="exact_rule_v2")["k"]),
+           lambda k: f"{k} for my rule", False),
     Source("I labelled ", LOOK7, lambda d: second_look7(d, "first"),
            lambda x: f"{int(x['n'])} of them again", False),
-    Source("repeated myself on ", LOOK7, lambda d: second_look7(d, "first"),
+    Source("I agreed with myself on ", LOOK7, lambda d: second_look7(d, "first"),
            lambda x: f"{in_100(x)} in 100", False),
     Source("that second look on ", LOOK7, lambda d: second_look7(d, "model"),
            in_100, False),
@@ -244,10 +246,6 @@ SOURCES: tuple[Source, ...] = (
     Source("man-to-man, and in ", UNTRACKED, untracked,
            lambda c: f"{c['either']} of the {c['drives']} drives", False),
     # How it was labelled.
-    Source("A clip runs from ", CODE, lambda _: PRE_FRAMES, secs, False),
-    Source("the first shot or ", CODE, lambda _: AFTER_PASS, secs, False),
-    Source("after the first pass, plus ", CODE, lambda _: POST, secs, False),
-    Source("plus 0.4 s, ", CODE, lambda _: CAP, lambda f: f"{secs(f, 0)} at most", False),
     Source("(`aaa65d1`): the ", CODE, lambda _: round3_drives(), lambda n: f"{n} drives", False),
     Source("only from halfway: its count, ", R3, pair("back_after_corta_vs_last"),
            lambda x: of(x["k1"], x["n1"]), False),
@@ -257,9 +255,9 @@ SOURCES: tuple[Source, ...] = (
     Source("; the ", R4, lambda d: int(row(d, test="drives_with_a_helper")["k2"]),
            lambda n: f"{n} where he was", False),
     # Does tracking see it?
-    Source("see it?\n\n", R4, lambda d: len(fixed_before(d)),
-           lambda n: f"{WORDS[n]} measures", False),
-    Source("round 4's labels; ", R4, lambda d: int((fixed_before(d)["p"] < ALPHA).sum()),
+    Source("see it?\n\n", R4, lambda d: len(positions_only(d)),
+           lambda n: f"{WORDS[n].capitalize()} measures", False),
+    Source("round 4's labels; ", R4, lambda d: int((positions_only(d)["p"] < ALPHA).sum()),
            lambda n: f"{WORDS[n]} passed", False),
     Source("from the rest: AUC ", R4, pair("cover_gap_auc"), lambda x: f"{float(x['k1']):.2f}"),
     Source("(permutation ", R4, pair("cover_gap_auc"),
@@ -285,7 +283,7 @@ SOURCES: tuple[Source, ...] = (
     Source("alone rotated in ", R4, pair("third_defender"),
            lambda x: f"{of(x['k1'], x['n1'])} last-man helps and {of(x['k2'], x['n2'])} short",
            False),
-    Source("and a second look at ", CODE, lambda _: looked_again(merge()),
+    Source("and a review of ", CODE, lambda _: looked_again(merge()),
            lambda v: f"{v[0]} of the {v[1]} drives", False),
     Source("every help counted, round 4 reads ", LOOK,
            lambda d: row(d, round=4, reading="every_help"), versus, False),
