@@ -50,13 +50,13 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 from label_round3 import clip_end
 from label_sample import META, page_drive
-from scipy.stats import beta
 from viewer_clips import events_of, page_event
 
 from scbasket.court import HOOP_X
@@ -277,11 +277,25 @@ def run_sample(ds: Dataset, cache: Path, out: Path) -> None:
         print(f"  {name}: {v}")
 
 
+def _tail(k: int, n: int, p: float) -> float:
+    """P(X >= k) for X binomial(n, p)."""
+    return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1))
+
+
+def _solve(f, target: float) -> float:
+    """The p in [0, 1] where the increasing f(p) reaches target, by bisection."""
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if f(mid) < target else (lo, mid)
+    return (lo + hi) / 2
+
+
 def exact_interval(k: int, n: int, level: float = 0.95) -> tuple[float, float]:
-    """Clopper-Pearson interval of k successes in n."""
+    """Clopper-Pearson interval of k successes in n (no dependency: the binomial tail itself)."""
     a = (1 - level) / 2
-    return (0.0 if k == 0 else float(beta.ppf(a, k, n - k + 1)),
-            1.0 if k == n else float(beta.ppf(1 - a, k + 1, n - k)))
+    return (0.0 if k == 0 else _solve(lambda p: _tail(k, n, p), a),
+            1.0 if k == n else _solve(lambda p: _tail(k + 1, n, p), 1 - a))
 
 
 def scores(key: dict, labels: dict) -> list[dict]:
