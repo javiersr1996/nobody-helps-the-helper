@@ -98,6 +98,26 @@ def merge() -> list[dict]:
     return out
 
 
+def unlisted() -> dict:
+    """The showcase's round-5 drive (reports/showcase.json, "unlisted") as `merge` gives the others:
+    a drive the provider names no drive on, with the coach's round-5 label. It is drawn, never counted."""
+    c = _load("viewer_clips_round5.json")["clips"][0]
+    lab = _load("label_coach5.json")["labels"][c["id"]]
+    if lab["helper"] in (None, "none"):
+        raise SystemExit(f"showcase: the coach names no helper on {c['id']}")
+    handler = next(p["index"] for p in c["players"] if p["handler"])
+    row = {a: c[a] for a in ("id", "fps", "n_frames", "drive_start_index", "players", "ball_xy",
+                             "players_xy", "detected", "events")}
+    row["win"] = c["label_window"]
+    row.update({f: lab[f] for f in LABEL_FIELDS})
+    left = man_of(c["matchup_start"], lab["helper"], handler)
+    row.update(helper_index=lab["helper"], man_left_index=left,
+               handler_def_index=c["matchup_start"][handler], round=5, chain=False)
+    row["helps"] = [{"h": lab["helper"], "type": lab["type"], "left": left, "late": False, "sw": False,
+                     "cover": None if lab["second"] == "none" else lab["second"]}]
+    return row
+
+
 def csv_counts(name: str) -> tuple[int, int, int, int]:
     """(helped after last, last, helped after corta, corta) as the round's score CSV has them."""
     with (REPORTS / name).open(encoding="utf-8", newline="") as f:
@@ -143,13 +163,17 @@ def showcase(drives: list[dict]) -> tuple[list[dict], str]:
     got = sorted(c["case"] for c in doc["drives"])
     if got not in (sorted(set(CASES) - {"two_helps"}), sorted(CASES)):
         raise SystemExit("showcase: one drive for each of the four cases, and at most one of two_helps")
-    return doc["drives"], doc["meta"]["say"]
+    extra = doc.get("unlisted")
+    return doc["drives"] + ([{"case": "unlisted", **extra}] if extra else []), doc["meta"]["say"]
 
 
 def build() -> str:
     drives = merge()
     cases, say = showcase(drives)
-    tokens = {"__DATA__": json.dumps(drives, separators=(",", ":")).replace("</", "<\\/"), "__REPO__": REPO_URL,
+    shown = drives + ([unlisted()] if any(c["case"] == "unlisted" for c in cases) else [])
+    if [c["id"] for c in cases if c["case"] == "unlisted"] not in ([], [shown[-1]["id"]]):
+        raise SystemExit("showcase: the unlisted drive is not the clip of viewer_clips_round5.json")
+    tokens = {"__DATA__": json.dumps(shown, separators=(",", ":")).replace("</", "<\\/"), "__REPO__": REPO_URL,
               "__SHOWCASE__": json.dumps(cases).replace("</", "<\\/"), "__SAY__": html.escape(say),
               "__NALL__": len(drives)}
     for rnd in (3, 4):
@@ -293,9 +317,9 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   .watch { margin: 0; font-size: 19px; padding: 8px 14px; max-width: 420px; }
   .watch span { font-size: 14px; }
   .show { margin-bottom: 14px; gap: 8px; }
-  .cases { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .cases { grid-template-columns: repeat(var(--ncases, 4), minmax(0, 1fr)); gap: 14px; }
   .case { padding: 10px 12px; gap: 6px; }
-  .case .title { font-size: 19px; min-height: 2.24em; }
+  .case .title { font-size: 19px; min-height: calc(1.12em * var(--title-lines, 2)); }
   .case .line { font-size: 14px; }
   .case canvas { width: min(100%, calc((100vh - 470px) * var(--card-ratio, 1.2))); margin-inline: auto; }
   h2.sec { font-size: 28px; margin: 0; }
@@ -328,7 +352,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     <header>
       <p class="eyebrow">Liga ACB · SkillCorner open tracking · one coach's labels</p>
       <h1>Who helps the helper?</h1>
-      <p class="lead">A defender steps out to stop a drive and leaves his own man. Four ways it ends:</p>
+      <p class="lead">A defender steps out to stop a drive and leaves his own man. Four ways it ends, and a drive the provider does not list:</p>
     </header>
     <section class="finding">
       <p class="lead">On drives the coach had never seen, somebody took the man the helper left in</p>
@@ -729,7 +753,8 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     const canvas = document.createElement("canvas"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "The drive, from above");
     const line = document.createElement("span"); line.className = "line";
     // the label that was scored, also where he looked again: the second look is in the viewer below
-    line.textContent = `Drive ${c.id} \u00b7 the coach's label: ${verdict(d)}` + (d.chain ? " \u00b7 he looked again after the scores: see it below" : "");
+    line.textContent = `Drive ${c.id} \u00b7 the coach's label: ${verdict(d)}` + (d.chain ? " \u00b7 he looked again after the scores: see it below" : "") +
+      (d.round === 5 ? " \u00b7 round 5, not one of the __NALL__" : "");
     el.append(title, canvas, line); $("cases").appendChild(el);
     el.addEventListener("click", () => { select(c.id); $("evidence").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); play(!reduced); });
     return { id: c.id, d, el, S: null, canvas, f: reduced ? d.win[1] : d.win[0], hold: 0, visible: false, ticks: 0, drawn: null };
@@ -739,6 +764,8 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   let deep = -22;
   cards.forEach((c) => c.d.players_xy.slice(c.d.win[0], c.d.win[1] + 1).forEach((fr) => fr.forEach((p, k) => { if (role(c.d, k) && p[0] > deep) deep = p[0]; })));
   cards.forEach((c) => { c.S = stage(c.canvas, Math.min(-9, deep + 5)); });
+  $("cases").style.setProperty("--ncases", String(cards.length));
+  $("cases").style.setProperty("--title-lines", cards.length > 4 ? "3" : "2");  // narrower cards wrap a line more
   function drawCard(c) { c.drawn = render(c.S, c.d, Math.min(c.d.win[1], Math.max(c.d.win[0], Math.round(c.f))), { measure: true, big: false }); }
   function resizeCards() { cards.forEach((c) => { resizeStage(c.S); drawCard(c); }); }
   if (window.IntersectionObserver) {

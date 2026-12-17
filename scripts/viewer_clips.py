@@ -23,6 +23,10 @@ format (`label_sample.META`: same court frame, same player indices 0-9 as the cl
   him at the drive's start (or null), as round 4's key has it.
 
 No game id, drive id or player name is written.
+
+reports/viewer_clips_round5.json holds, in the same format, the one round-5 clip the page shows as
+its fifth card (the "unlisted" drive of reports/showcase.json): a touch the provider names no drive
+on, so its clip starts where round 5's did and carries no "drive" event.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -47,6 +52,7 @@ from scbasket.wind import FPS, _row_of  # noqa: E402
 DATA = ROOT / "data" / "raw" / "opendata-basketball"
 REPORTS = ROOT / "reports"
 OUT = REPORTS / "viewer_clips.json"
+OUT5 = REPORTS / "viewer_clips_round5.json"
 FALLBACK_S, BEFORE_CAP_S, AFTER_CAP_S = 3.0, 14.0, 14.0
 OUTCOMES = {"FGM": "a two-point basket", "FGX": "a missed two", "FGM3": "a three-point basket",
             "FGX3": "a missed three", "FOU": "a foul", "TO": "a turnover",
@@ -68,6 +74,25 @@ def scored() -> list[dict]:
     out += [{"id": r["id"], "round": 4, "key": keys[r["id"]], "page": pages[r["id"]]}
             for r in helped_rows(key4, read("label_coach4.json")["labels"])]
     return out
+
+
+def unlisted() -> list[dict]:
+    """The round-5 drive of the showcase, as `scored` gives the others; it must be one the provider
+    names no drive on."""
+    did = read("showcase.json")["unlisted"]["id"]
+    key = next(k for k in read("label_sample5_key.json")["drives"] if k["id"] == did)
+    if key["kind"] != "missed":
+        raise SystemExit(f"showcase: the provider names a drive on {did}")
+    page = next(d for d in read("label_sample5.json")["drives"] if d["id"] == did)
+    return [{"id": did, "round": 5, "key": key, "page": page}]
+
+
+def drive_of(ev: dict, key: dict):
+    """The provider's drive of a key row, or for round 5 (no drive named) the clip's own start."""
+    if key.get("drive_id"):
+        return ev["drives"].set_index("id").loc[key["drive_id"]]
+    return SimpleNamespace(startFrame=key["clip_start_frame"], chanceId=key["chance_id"],
+                           category=None, endType=None, ballhandlerId=None)
 
 
 def clip_rows(frames: GameFrames, r0: int, first: int, last: int) -> tuple[int, int]:
@@ -166,7 +191,7 @@ def page_event(frames: GameFrames, r0: int, f0: int, last: int, event: tuple) ->
 
 def build_clip(frames: GameFrames, ev: dict, item: dict) -> dict:
     key, page = item["key"], item["page"]
-    d = ev["drives"].set_index("id").loc[key["drive_id"]]
+    d = drive_of(ev, key)
     start = int(d.startFrame)
     r0 = _row_of(frames.frame_idx, start)
     chance = ev["chances"].set_index("id").loc[d.chanceId]
@@ -182,7 +207,8 @@ def build_clip(frames: GameFrames, ev: dict, item: dict) -> dict:
     xy = frames.xy[lo:hi + 1].astype(np.float64)
     ball = frames.ball[lo:hi + 1, :2].astype(np.float64)
     f_last = int(frames.frame_idx[hi])
-    events = sorted((e for e in events_of(ev, d, chance) if f0 <= e[0] <= f_last), key=lambda e: e[:3])
+    events = sorted((e for e in events_of(ev, d, chance)
+                     if f0 <= e[0] <= f_last and (e[1] != "drive" or key.get("drive_id"))), key=lambda e: e[:3])
     clip = {
         "id": item["id"], "round": item["round"], "fps": FPS, "n_frames": hi - lo + 1,
         "drive_start_index": r0 - lo, "label_window": [lab_lo - lo, lab_hi - lo],
@@ -197,10 +223,10 @@ def build_clip(frames: GameFrames, ev: dict, item: dict) -> dict:
     return clip
 
 
-def build(ds: Dataset, cache: Path) -> dict:
+def build(ds: Dataset, cache: Path, items: list[dict] | None = None) -> dict:
     loaded: dict[int, tuple] = {}
     clips = []
-    for item in scored():
+    for item in scored() if items is None else items:
         g = item["key"]["game"]
         if g not in loaded:
             loaded[g] = (get_or_build(ds, g, cache), ds.events(g))
@@ -216,8 +242,11 @@ def main() -> int:
     ap.add_argument("--cache", type=Path, default=ROOT / "data" / "interim")
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
-    doc = build(Dataset(args.root), args.cache)
+    ds = Dataset(args.root)
+    doc = build(ds, args.cache)
     args.out.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8", newline="\n")
+    OUT5.write_text(json.dumps(build(ds, args.cache, unlisted()), separators=(",", ":")),
+                    encoding="utf-8", newline="\n")
     secs = sorted(c["n_frames"] / FPS for c in doc["clips"])
     kinds = Counter(e["kind"] for c in doc["clips"] for e in c["events"])
     print(f"{len(secs)} clips, {secs[0]:.1f} to {secs[-1]:.1f} s, median {secs[len(secs) // 2]:.1f} s; "
