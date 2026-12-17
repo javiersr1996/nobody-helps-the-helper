@@ -160,3 +160,26 @@ def test_the_labelled_window_is_inside_the_long_clip_and_events_are_in_it():
         assert 0 <= a <= d["drive_start_index"] <= b < d["n_frames"] == len(d["players_xy"])
         assert all(0 <= e["frame"] < d["n_frames"] and e["text"] for e in d["events"])
         assert sum(e["kind"] == "drive" for e in d["events"]) == 1
+
+
+def test_the_page_prints_the_coachs_notes_and_how_to_run_it_from_the_documents():
+    import html as html_lib
+    import re
+
+    from hard_cases import facts as hard_facts
+    from label_round5 import facts as round5_facts
+    from second_help_page import md_html
+
+    page = build()
+    docs = page[page.index('<section class="docs"'):page.index('<footer class="foot">')]
+    text = " ".join(html_lib.unescape(re.sub(r"<[^>]+>", " ", docs)).split())
+    for fact in list(hard_facts().values()) + list(round5_facts().values()):
+        assert fact in text, fact
+    assert "uv run python scripts/reproduce.py" in text and "label_round5.py count" in text
+    assert "Earlier work" not in text and not re.search(r"__[A-Z0-9_]+__", page)
+    assert "carries no drive on 87 of 380 touches" in page
+    got = md_html("# T\n\n## A `b`\n\ntext **bold**\nmore [x](RUN.md)\n\n- one\n  two\n- three\n\n"
+                  "```bash\na < b\n```\n")
+    assert got == ('<h3>A <code>b</code></h3>\n<p>text <b>bold</b> more <a href="https://github.com/'
+                   'javiersr1996/nobody-helps-the-helper/blob/main/docs/RUN.md">x</a></p>\n'
+                   "<ul><li>one two</li><li>three</li></ul>\n<pre><code>a &lt; b</code></pre>")

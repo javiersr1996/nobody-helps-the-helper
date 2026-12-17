@@ -73,6 +73,11 @@ class Source:
     bold: bool = True  # False: plain text, still matched and checked
 
 
+def round5_list() -> dict:
+    """Round 5's count of drive-like touches (scripts/label_round5.py count)."""
+    return json.loads((REPORTS / "drive_like_touches.json").read_text(encoding="utf-8"))
+
+
 CODE = "code"  # not a CSV: the selector reads committed JSON or a constant and ignores its argument
 R4 = "label_round4_scores.csv"
 R3 = "label_round3_scores.csv"
@@ -234,13 +239,17 @@ SOURCES: tuple[Source, ...] = (
            lambda x: f"{of(x['k1'], x['n1'])} drives; otherwise in {of(x['k2'], x['n2'])}",
            False),
     Source("5 of 19 (p ", R4, pair("position_type"), lambda x: f"{float(x['p']):.3f}", False),
-    Source("my label agrees on ", R4, pair("his_last_agrees_with_position"),
-           lambda x: f"{of(x['k1'], x['n1'])} helps", False),
     Source("did not pass: ", R4, pair("back_by_position"),
            lambda x: f"{versus(x)}, p {float(x['p']):.3f}", False),
     Source("my second help on ", R4, pair("after_score_gap_sign_agrees"),
            lambda x: f"{of(x['k1'], x['n1'])} drives", False),
     Source("reproduce the contrast (", R4, pair("after_score_position_only"), versus, False),
+    # Round 5: the touches that look like a drive and that the provider names no drive on.
+    Source("its drives skip ", CODE, lambda _: round5_list(),
+           lambda c: f"{c['not_a_drive']} of {c['candidates']} drive-like touches", False),
+    Source("drive-like touches; all ", "label_round5_scores.csv",
+           lambda d: d[d["test"] == "missed_is_drive"].iloc[0],
+           lambda x: f"{int(x['k'])} I saw were drives" if x["k"] == x["n"] else "NOT ALL", False),
     # Limits.
     Source("Small samples: ", R4, round4_helps,
            lambda n: f"{n} helps in round 4, {round3_drives()} in round 3", False),

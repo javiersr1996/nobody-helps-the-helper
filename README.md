@@ -35,7 +35,7 @@ A short help comes from the defender one pass away, usually ball side; the last 
 Four measures that read positions only were fixed before round 4's labels; three passed.
 
 - **The second help.** Where the clip ends, how much farther from the man left the helper is than the nearest other defender. It separates the drives where I marked a second help from the rest: AUC **0.97** (permutation p < 0.001; 0.71 in round 3, where it was found).
-- **The type.** When the helper is the off-ball defender nearest the rim at the drive's start, a second help followed in 8 of 12 drives; otherwise in 5 of 19 (p 0.032). By definition, my label agrees on 30 of 31 helps: the type is set before any rotation.
+- **The type.** When the helper is the off-ball defender nearest the rim at the drive's start, a second help followed in 8 of 12 drives; otherwise in 5 of 19 (p 0.032).
 - **Going back**, read from positions, did not pass: 11 of 17 against 4 of 13, p 0.070.
 
 Tracking does not replace the eye: given only my helper, the sign of that distance agrees with my second help on 26 of 31 drives, and positions alone do not reproduce the contrast (8 of 12 against 8 of 19).
@@ -69,6 +69,7 @@ python -m http.server -d my_labels
 uv run python scripts/label_kit.py score --out my_labels
 ```
 
+- **For SkillCorner:** its drives skip 87 of 380 drive-like touches; all 20 I saw were drives ([list](reports/drive_like_touches.csv)).
 - **A benchmark for help detectors:** 140 drives with a coach's first-help label and 69 with the second help.
 - **`scbasket`**, tested: frame cache, matchups, these measures.
 

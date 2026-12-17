@@ -22,6 +22,8 @@ from __future__ import annotations
 import csv
 import html
 import json
+import posixpath
+import re
 from pathlib import Path
 
 from label_round4 import helped_rows
@@ -118,6 +120,71 @@ def unlisted() -> dict:
     return row
 
 
+def _inline(text: str) -> str:
+    """One line of Markdown as HTML: `code`, **bold** and links; a relative link goes to the repo."""
+    def link(m: re.Match) -> str:
+        url = m.group(2)
+        if not url.startswith("http"):
+            url = f"{REPO_URL}/blob/main/{posixpath.normpath('docs/' + url)}"
+        return f'<a href="{url}">{m.group(1)}</a>'
+    out = html.escape(text, quote=False)
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    out = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", out)
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, out)
+
+
+def md_html(text: str) -> str:
+    """The Markdown docs/HARD.md and docs/RUN.md use, as HTML, so the page prints the documents
+    and cannot drift from them: headings (one level down, the title dropped), paragraphs, lists
+    with wrapped items, fenced code."""
+    out, para, items, code = [], [], [], None
+
+    def flush() -> None:
+        if para:
+            out.append(f"<p>{_inline(' '.join(para))}</p>")
+            para.clear()
+        if items:
+            out.append("<ul>" + "".join(f"<li>{_inline(i)}</li>" for i in items) + "</ul>")
+            items.clear()
+
+    for line in text.splitlines():
+        if code is not None:
+            if line.startswith("```"):
+                out.append(f"<pre><code>{html.escape(chr(10).join(code), quote=False)}</code></pre>")
+                code = None
+            else:
+                code.append(line)
+        elif line.startswith("```"):
+            flush()
+            code = []
+        elif not line.strip():
+            flush()
+        elif line.startswith("#"):
+            flush()
+            level = len(line) - len(line.lstrip("#"))
+            if level > 1:
+                out.append(f"<h{level + 1}>{_inline(line[level:].strip())}</h{level + 1}>")
+        elif line.startswith("- "):
+            if para:
+                flush()
+            items.append(line[2:].strip())
+        elif items and line.startswith("  "):
+            items[-1] += " " + line.strip()
+        else:
+            if items:
+                flush()
+            para.append(line.strip())
+    flush()
+    return "\n".join(out)
+
+
+def docs() -> tuple[str, str]:
+    """docs/HARD.md whole and the entry's part of docs/RUN.md (up to "Earlier work"), as HTML."""
+    hard = (ROOT / "docs" / "HARD.md").read_text(encoding="utf-8")
+    run = (ROOT / "docs" / "RUN.md").read_text(encoding="utf-8").split("\n## Earlier work")[0]
+    return md_html(hard), md_html(run)
+
+
 def csv_counts(name: str) -> tuple[int, int, int, int]:
     """(helped after last, last, helped after corta, corta) as the round's score CSV has them."""
     with (REPORTS / name).open(encoding="utf-8", newline="") as f:
@@ -176,6 +243,14 @@ def build() -> str:
     tokens = {"__DATA__": json.dumps(shown, separators=(",", ":")).replace("</", "<\\/"), "__REPO__": REPO_URL,
               "__SHOWCASE__": json.dumps(cases).replace("</", "<\\/"), "__SAY__": html.escape(say),
               "__NALL__": len(drives)}
+    r5 = _load("drive_like_touches.json")
+    with (REPORTS / "label_round5_scores.csv").open(encoding="utf-8", newline="") as f:
+        said = next(r for r in csv.DictReader(f) if r["test"] == "missed_is_drive")
+    if (said["k"], said["n"]) != ("20", "20") or not any(c["case"] == "unlisted" for c in cases):
+        raise SystemExit("round 5: the page says the coach called a drive all 20 he was shown")
+    tokens.update({"__MISSED__": r5["not_a_drive"], "__CANDIDATES__": r5["candidates"]})
+    hard, run = docs()
+    late = {"__HARD__": hard, "__RUN__": run}  # put in last: the documents' own text is not a token
     for rnd in (3, 4):
         c = counts([d for d in drives if d["round"] == rnd])
         got = (c["last_helped"], c["last"], c["short_helped"], c["short"])
@@ -188,6 +263,8 @@ def build() -> str:
     page = TEMPLATE
     for token, val in tokens.items():
         page = page.replace(token, str(val))
+    for token, val in late.items():
+        page = page.replace(token, val)
     return page
 
 
@@ -237,6 +314,18 @@ header { display: grid; gap: 10px; padding-block: 10px 14px; }
 .seen b { font-family: var(--display); color: var(--fg); font-size: 1.15em; white-space: nowrap; }
 /* the showcase: the four clearest drives, playing */
 .show { display: grid; gap: 12px; margin-bottom: 26px; }
+.provider { font: 400 16px/1.4 var(--sans); color: var(--muted); margin: 0; }
+.docs { display: grid; gap: 10px; margin-top: 22px; }
+.md { padding: 0 16px 16px; max-width: 78ch; font: 400 16px/1.55 var(--sans); color: var(--fg); }
+.md h3 { font: 700 19px/1.25 var(--display); margin: 22px 0 6px; }
+.md h4 { font: 700 16px/1.3 var(--display); color: var(--muted); margin: 18px 0 4px; }
+.md p, .md ul { margin: 0 0 10px; } .md ul { padding-left: 20px; } .md li { margin-bottom: 6px; }
+.md a { color: var(--green); }
+.md code { font: 400 14px ui-monospace, Consolas, monospace; color: var(--fg); background: var(--paint); padding: 1px 4px; border-radius: 3px; }
+.md pre { overflow-x: auto; background: var(--paint); border-radius: 4px; padding: 10px 12px; margin: 0 0 12px; }
+.md pre code { background: none; padding: 0; white-space: pre; }
+.provider b { color: var(--fg); font-family: var(--display); }
+.provider a { color: var(--green); }
 .say { font: 700 14px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .cases { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
@@ -368,6 +457,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   <section class="show" aria-labelledby="say">
     <p class="say" id="say">__SAY__</p>
     <div class="cases" id="cases"></div>
+    <p class="provider"><b>For the data provider.</b> SkillCorner's drive table carries no drive on __MISSED__ of __CANDIDATES__ touches that look like one (a dribble, starts within 35 ft of the hoop, gains 10 ft, ends within 12 ft). Shown 20 of them unmarked among 10 it does list, the coach called every one a drive: <a href="__REPO__/blob/main/reports/drive_like_touches.csv">the list</a>, <a href="__REPO__/blob/main/docs/HARD.md">how it was checked</a>.</p>
   </section>
 
   <section id="evidence" aria-labelledby="evH">
@@ -427,6 +517,10 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
         <details class="events"><summary id="evSum">Events of this possession</summary><ol id="evList"></ol></details>
       </div>
     </div>
+  </section>
+  <section class="docs" aria-label="The coach's notes and how to run it">
+    <details class="events doc"><summary>Why a help is hard to see in tracking data: a coach's notes, and the drives the provider does not list</summary><div class="md">__HARD__</div></details>
+    <details class="events doc"><summary>Run it yourself: every number in one command, the labelling kit, round 5's list</summary><div class="md">__RUN__</div></details>
   </section>
   <footer class="foot">Positions and events: SkillCorner open data (<a href="https://github.com/SkillCorner/opendata-basketball">opendata-basketball</a>), MIT License, copyright (c) 2026 SkillCorner. Labels, code and this page: MIT License, <a href="__REPO__">on GitHub</a>.</footer>
 </main>

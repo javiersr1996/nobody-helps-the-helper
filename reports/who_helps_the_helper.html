@@ -44,6 +44,18 @@ header { display: grid; gap: 10px; padding-block: 10px 14px; }
 .seen b { font-family: var(--display); color: var(--fg); font-size: 1.15em; white-space: nowrap; }
 /* the showcase: the four clearest drives, playing */
 .show { display: grid; gap: 12px; margin-bottom: 26px; }
+.provider { font: 400 16px/1.4 var(--sans); color: var(--muted); margin: 0; }
+.docs { display: grid; gap: 10px; margin-top: 22px; }
+.md { padding: 0 16px 16px; max-width: 78ch; font: 400 16px/1.55 var(--sans); color: var(--fg); }
+.md h3 { font: 700 19px/1.25 var(--display); margin: 22px 0 6px; }
+.md h4 { font: 700 16px/1.3 var(--display); color: var(--muted); margin: 18px 0 4px; }
+.md p, .md ul { margin: 0 0 10px; } .md ul { padding-left: 20px; } .md li { margin-bottom: 6px; }
+.md a { color: var(--green); }
+.md code { font: 400 14px ui-monospace, Consolas, monospace; color: var(--fg); background: var(--paint); padding: 1px 4px; border-radius: 3px; }
+.md pre { overflow-x: auto; background: var(--paint); border-radius: 4px; padding: 10px 12px; margin: 0 0 12px; }
+.md pre code { background: none; padding: 0; white-space: pre; }
+.provider b { color: var(--fg); font-family: var(--display); }
+.provider a { color: var(--green); }
 .say { font: 700 14px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .cases { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
@@ -175,6 +187,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   <section class="show" aria-labelledby="say">
     <p class="say" id="say">the clearest examples, chosen by the coach</p>
     <div class="cases" id="cases"></div>
+    <p class="provider"><b>For the data provider.</b> SkillCorner's drive table carries no drive on 87 of 380 touches that look like one (a dribble, starts within 35 ft of the hoop, gains 10 ft, ends within 12 ft). Shown 20 of them unmarked among 10 it does list, the coach called every one a drive: <a href="https://github.com/javiersr1996/nobody-helps-the-helper/blob/main/reports/drive_like_touches.csv">the list</a>, <a href="https://github.com/javiersr1996/nobody-helps-the-helper/blob/main/docs/HARD.md">how it was checked</a>.</p>
   </section>
 
   <section id="evidence" aria-labelledby="evH">
@@ -234,6 +247,51 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
         <details class="events"><summary id="evSum">Events of this possession</summary><ol id="evList"></ol></details>
       </div>
     </div>
+  </section>
+  <section class="docs" aria-label="The coach's notes and how to run it">
+    <details class="events doc"><summary>Why a help is hard to see in tracking data: a coach's notes, and the drives the provider does not list</summary><div class="md"><p>A coach's notes on what this project ran into. The README gives the result; this page gives the reasons it took four rounds of labelling, and why the ground truth is an eye and not a rule. The numbers come from <code>scripts/hard_cases.py</code>, which reads the committed labels.</p>
+<h3>1. Screen defence puts a defender in the driver's path without helping</h3>
+<p>On a pick and roll the screener's defender is in the ball's path by design: drop, flat, show, hedge, switch. None of that is a help. Away from the ball, the defenders of an off-ball screen move toward the lane for the same reason. A rule that reads positions sees a defender step into the drive and calls it a help. Across the four rounds I wrote 188 labels, and 18 of my notes name a screen or a switch as the reason a drive was hard to call. The rule I froze before round 2 named a helper where I saw none in 7 of the 20 drives where we disagreed, and my notes on three of them say pick defence or a switch.</p>
+<h3>2. Teams have switching rules the data does not carry</h3>
+<p>Whether two defenders swap men is a rule of the team, of the matchup and of the moment of the game. From outside, a switch after a help and a second help look alike: somebody else ends up on the man the helper left. That is why the README separates the two. What replicates is mostly the beaten defender taking the helper's man, which may be a switch rule; a third defender rotating did not replicate.</p>
+<p>The provider and I do not always agree either. On six of the 69 helps the provider names a switch around the drive. Looking again, I kept my help on four, kept it with a doubt on one ("with the video it could simply be the switch"), and took one back: a Spanish pick and roll I had labelled as a help and now read as screen defence (drive L25 in the viewer).</p>
+<h3>3. A short help can be a stunt</h3>
+<p>The short help I teach is to show and recover: one step toward the ball, hands up, and back. In tracking that is a few tenths of a second and a foot or two of a dot. Telling a stunt apart needs body pose (hips, arms, where the weight goes), and the open tracking has one point per player, no pose. So a stunt, a defender drifting with his own man and a defender ball-watching can leave the same trace. I labelled a short help when the defender stepped out to stop the drive; some stunts are surely missing, and some of my short helps may be a defender following his man.</p>
+<h3>4. The picture itself is uncertain</h3>
+<ul><li>The provider estimates the players its camera does not see. In round 4's clips that is 2.8 % of all player positions, and in 2 of the 31 helps the helper or the man he left is an estimate where the clip ends. The pages draw those players pale.</li><li>Two players close together overlap on a top view, and an estimated player can slide in a straight line that no player runs.</li><li>The clip stops 2 s after the first pass, and twice my round-4 notes say that was too soon to see whether the helper went back.</li></ul>
+<h3>5. The eye is noisy too</h3>
+<ul><li>On 10 drives I labelled twice without knowing, I named the same helper 6 times.</li><li>Of those 188 labels I marked 18 as doubtful.</li><li>Seeing round 4 again in the viewer, I corrected one helper (drive M05: I had tapped the wrong defender). It changed no count in the README; <code>reports/label_coach4_review.json</code> records it.</li></ul>
+<h3>6. The list of drives is the provider's, and it is short</h3>
+<p>Every round drew its drives from the provider's own table. So I asked the other way round: which touches look like a drive and are not in it? By three numbers on the provider's touches (a dribble, starts within 35 ft of the hoop, gains 10 ft toward it, ends within 12 ft), which hold for 441 of the provider's 659 drives, there are 380 touches, and the provider names no drive on 87 of them. I looked at 20 of those 87 and at 10 the provider does name, cut by one rule and shuffled so that I could not tell them apart, and called a penetration all 20 of the 20 and all 10 of the 10. By the exact interval that is at least 72 of the 87: about one drive in five of this kind is missing from the table.</p>
+<p>For me a penetration is moving with the ball from one spot to another to attack the rim. It does not have to end the play: it can end in a shot, in a pass to the far corner or to the post, in a foul or in a turnover. The table is short whatever the ending: the provider names no drive on 48 of 197 that end in a shot, 17 of 97 that end in a pass, 14 of 53 that end in a foul, 5 of 24 that end in a turnover.</p>
+<p>Two cautions. I never said no, so those 30 clips tested the three numbers and not my eye. And they say nothing of the drives the three numbers do not hold.</p>
+<p>I named a helper on 7 of those 20 and on 3 of the 10. After the score, and with the provider's screens and passes drawn on the court, which the earlier rounds did not have: somebody took the helper's man after 4 of 6 last-man helps and 0 of 4 short ones, the direction of rounds 3 and 4, and 3 of those 4 second helps are on drives the provider does not name. <code>scripts/label_round5.py</code> computes all of it.</p>
+<h3>What would make it easier</h3>
+<p>Body pose in the tracking (it would settle the stunts), broadcast video next to the dots, the team's own switching rules, and a second coach who does not know what the first one expected. The labelling kit in the README is built for that last one.</p></div></details>
+    <details class="events doc"><summary>Run it yourself: every number in one command, the labelling kit, round 5's list</summary><div class="md"><h3>The entry's claim: who helps the helper?</h3>
+<h4>Reproduce it in one command (no dataset, no network, seconds)</h4>
+<pre><code>uv sync --extra dev
+uv run python scripts/reproduce.py</code></pre>
+<p>It rescores rounds 3 and 4 from the coach's committed labels, compares every row with <code>reports/label_round3_scores.csv</code> and <code>reports/label_round4_scores.csv</code>, prints the claim and checks every number in the README against its CSV. It writes nothing and exits non-zero if anything differs. <code>uv run pytest -q</code> runs the tests.</p>
+<h4>Label your own team's drives (three commands)</h4>
+<pre><code>uv run python scripts/label_kit.py sample --out my_labels --n 40 --seed 1   # needs the dataset
+python -m http.server -d my_labels     # open http://localhost:8000, label, download label_coach.json into my_labels/
+uv run python scripts/label_kit.py score --out my_labels</code></pre>
+<p><code>sample</code> reads tracking and events in the layout of SkillCorner's opendata-basketball (<code>--root</code>, default <code>data/raw/opendata-basketball</code>; fetch the open games with <code>uv run python scripts/fetch_data.py</code>, about 730 MB, needs git-lfs). The page (<code>scripts/label_kit_page.html</code>) shows positions only, keeps the labels in the browser and exports them as a file. <code>score</code> prints the rows of round 4's score for your labels: the second-help share after the last man's help against after a short help, whether the helper goes back, and the position-only measures. To try the page without the dataset, the published site serves it on round 4's 60 drives at <code>/label/</code>.</p>
+<h4>Rounds 3 and 4, step by step</h4>
+<p><code>sample</code> needs the dataset (the clips and the tracking measure); <code>score</code> and the figures read only committed files. Each round's sample and tests were fixed in git before its first label.</p>
+<pre><code>uv run python scripts/label_round3.py sample    # the 38 drives, their clips and the rotation key
+uv run python scripts/label_round3.py score     # round 3, from reports/label_coach3.json
+uv run python scripts/label_round4.py sample    # 60 drives the coach had never seen
+uv run python scripts/label_round4.py score     # round 4, from reports/label_coach4.json
+uv run --extra figures python scripts/second_help_figures.py   # the README's two figures
+uv run python scripts/second_help_page.py       # the public viewer, reports/who_helps_the_helper.html
+uv run python scripts/check_readme.py</code></pre>
+<h4>Round 5: the drives the provider does not name</h4>
+<p>The provider's <code>drives</code> table is where every round's sample comes from. <code>count</code> lists every touch that looks like a drive by three numbers (starts within 35 ft of the hoop, gains 10 ft, ends within 12 ft) and says whether the provider names a drive on it; <code>sample</code> draws 20 it does not name and 10 it does, cut by one rule and shuffled; <code>score</code> reads the coach's answer.</p>
+<pre><code>uv run python scripts/label_round5.py count     # reports/drive_like_touches.csv (needs the dataset)
+uv run python scripts/label_round5.py sample    # 30 clips, with the provider's events on them
+uv run python scripts/label_round5.py score     # from reports/label_coach5.json</code></pre></div></details>
   </section>
   <footer class="foot">Positions and events: SkillCorner open data (<a href="https://github.com/SkillCorner/opendata-basketball">opendata-basketball</a>), MIT License, copyright (c) 2026 SkillCorner. Labels, code and this page: MIT License, <a href="https://github.com/javiersr1996/nobody-helps-the-helper">on GitHub</a>.</footer>
 </main>
