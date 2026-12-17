@@ -1,0 +1,19 @@
+test,k,n,lo,hi,wins,losses,p,reading
+help_yes_no_model,93,140,0.583,0.737,45,20,0.0013131884053420191,
+help_yes_no_always_none,68,140,0.404,0.568,,,,
+help_yes_no_rule_v2,97,140,0.612,0.763,9,13,0.8568606376647949,wins and losses are the model's against the rule; reported
+exact_model,85,140,0.524,0.684,37,20,0.016571983893752723,BEATS always none
+exact_always_none,68,140,0.404,0.568,,,,
+exact_rule_v2,80,140,0.489,0.65,16,11,0.22103416919708252,wins and losses are the model's against the rule; reported
+type_on_his_helper,31,35,0.74,0.955,,,,the model never says otra
+second_given_his_helper,51,69,0.625,0.828,18,9,0.06103906035423279,"against never a second help; AUC 0.862, permutation p 0.0000"
+second_never,42,69,0.491,0.715,,,,
+second_end_to_end,97,137,0.627,0.778,8,21,0.995934970676899,"a help with a second help, yes or no, per drive; against never"
+count_help_model_cv,65,140,0.384,0.547,,,,his count on the same drives: 72
+count_corta_model_cv,39,140,0.211,0.358,,,,his count on the same drives: 35
+count_last_model_cv,26,140,0.13,0.258,,,,his count on the same drives: 28
+count_second_model_cv,31,140,0.161,0.297,,,,his count on the same drives: 27
+unseen_help,72,140,0.432,0.596,,,,of the 478 unseen: sample 246 (207 to 285); the model names 217
+unseen_corta,35,137,0.19,0.334,,,,of the 478 unseen: sample 122 (91 to 160); the model names 117
+unseen_last,28,137,0.145,0.28,,,,of the 478 unseen: sample 98 (69 to 134); the model names 100
+unseen_second,27,137,0.139,0.272,,,,of the 478 unseen: sample 94 (67 to 130); the model names 114
