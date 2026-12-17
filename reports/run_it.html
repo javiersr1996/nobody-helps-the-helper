@@ -91,8 +91,10 @@ uv run python scripts/notes_page.py             # its two subpages: the coach's 
 uv run python scripts/check_readme.py</code></pre></article><article class="card cmd"><h2>Round 5: the drives the provider does not name</h2><p>The provider's <code>drives</code> table is where every round's sample comes from. <code>count</code> lists every touch that looks like a drive by three numbers (starts within 35 ft of the hoop, gains 10 ft, ends within 12 ft) and says whether the provider names a drive on it; <code>sample</code> draws 20 it does not name and 10 it does, cut by one rule and shuffled; <code>score</code> reads the coach's answer.</p>
 <pre><code>uv run python scripts/label_round5.py count     # reports/drive_like_touches.csv (needs the dataset)
 uv run python scripts/label_round5.py sample    # 30 clips, with the provider's events on them
-uv run python scripts/label_round5.py score     # from reports/label_coach5.json</code></pre></article></section>
-  <footer class="foot">Positions and events: SkillCorner open data (<a href="https://github.com/SkillCorner/opendata-basketball">opendata-basketball</a>), MIT License, copyright (c) 2026 SkillCorner. Labels, code and this page: MIT License, <a href="https://github.com/javiersr1996/nobody-helps-the-helper">on GitHub</a>.</footer>
+uv run python scripts/label_round5.py score     # from reports/label_coach5.json</code></pre></article><article class="card cmd"><h2>A model of the labels, for the drives never seen</h2><p>It fits the coach's first-help labels (140 drives, a random sample of the 618) and reads the other 478: who helps, short or last man's, and whether somebody helps the helper. Its features, the two models and every score were fixed in git before <code>score</code> ran once; each game is read with the labels of the other nine.</p>
+<pre><code>uv run python scripts/help_model.py features   # the position features of the 618 drives (needs the dataset)
+uv run python scripts/help_model.py score      # reports/help_model_scores.csv and help_model_predictions.csv</code></pre></article></section>
+  <footer class="foot">Positions and events: SkillCorner open data (<a href="https://github.com/SkillCorner/opendata-basketball">opendata-basketball</a>), MIT License, copyright (c) 2026 SkillCorner. Labels, code and this page: MIT License, <a href="https://github.com/javiersr1996/who-helps-the-helper">on GitHub</a>.</footer>
 </main>
 </body>
 </html>

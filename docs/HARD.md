@@ -82,6 +82,27 @@ passes drawn on the court, which the earlier rounds did not have: somebody took 
 after 4 of 6 last-man helps and 0 of 4 short ones, the direction of rounds 3 and 4, and 3 of those 4 second helps
 are on drives the provider does not name. `scripts/label_round5.py` computes all of it.
 
+## 7. A model of my labels reads the drives I have not seen
+
+The 140 drives I labelled for the first help were drawn at random from the provider's 618, so
+my shares carry to the other 478 without any model: a help on about 246 of them (207 to 285),
+a short one on 122 (91 to 160), the last man's on 98 (69 to 134), and somebody helping the
+helper on 94 (67 to 130).
+
+Which ones? A model fitted on my labels gives each defender a score from positions (how close
+he gets to the driver and to his path, whether he leaves his man, whether he defends a
+screener). It was fixed in git before it was scored, and it reads each game with the labels of
+the other nine. It names my helper, or none where I named none, on 85 of 140 drives; "nobody
+ever helps" gets 68 (sign test p 0.017) and my frozen rule 80. It is the first thing that beats
+"nobody helps"; it does not beat the rule. Where it names my helper, the type read from his
+position (last man or short) is mine on 31 of 35.
+
+The second help is where it stops. Given my helper, it is right about a second help on 51 of
+69 drives ("never" gets 42; AUC 0.86). Given its own helper, it does worse than "never": 97
+of 137 against 110. So positions can draw the list of helps to watch, and who helps the helper
+still needs the eye. `scripts/help_model.py` computes all of it and
+`reports/help_model_predictions.csv` holds its reading of every drive.
+
 ## What would make it easier
 
 Body pose in the tracking (it would settle the stunts), broadcast video next to the dots, the

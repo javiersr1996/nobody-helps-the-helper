@@ -118,3 +118,21 @@ def test_the_second_help_end_to_end_does_not_beat_never():
     e2e = score["second_end_to_end"]
     assert int(e2e["wins"]) < int(e2e["losses"])
     assert (int(e2e["k"]), int(e2e["n"])) == (97, 137)
+
+
+def test_the_notes_print_the_scores():
+    doc = " ".join((ROOT / "docs" / "HARD.md").read_text(encoding="utf-8").split())
+    s = {r["test"]: r for r in read("help_model_scores.csv")}
+    for what in ("help", "corta", "last", "second"):
+        said = s[f"unseen_{what}"]["reading"].split("sample ")[1].split(";")[0]
+        est, interval = said.split(" ", 1)
+        assert f"{est} {interval}" in doc or f"{est} of them {interval}" in doc, said
+    assert (f"on {s['exact_model']['k']} of {s['exact_model']['n']} drives; \"nobody ever "
+            f"helps\" gets {s['exact_always_none']['k']} (sign test p "
+            f"{float(s['exact_model']['p']):.3f}) and my frozen rule {s['exact_rule_v2']['k']}"
+            ) in doc
+    assert f"{s['type_on_his_helper']['k']} of {s['type_on_his_helper']['n']}." in doc
+    given, never, e2e = s["second_given_his_helper"], s["second_never"], s["second_end_to_end"]
+    assert (f"on {given['k']} of {given['n']} drives (\"never\" gets {never['k']}; AUC "
+            f"{float(given['reading'].split('AUC ')[1].split(',')[0]):.2f})") in doc
+    assert f"{e2e['k']} of {e2e['n']} against {int(e2e['n']) - 27}" in doc

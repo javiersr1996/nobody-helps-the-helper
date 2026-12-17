@@ -60,6 +60,18 @@ uv run python scripts/label_round5.py sample    # 30 clips, with the provider's 
 uv run python scripts/label_round5.py score     # from reports/label_coach5.json
 ```
 
+### A model of the labels, for the drives never seen
+
+It fits the coach's first-help labels (140 drives, a random sample of the 618) and reads the
+other 478: who helps, short or last man's, and whether somebody helps the helper. Its features,
+the two models and every score were fixed in git before `score` ran once; each game is read
+with the labels of the other nine.
+
+```bash
+uv run python scripts/help_model.py features   # the position features of the 618 drives (needs the dataset)
+uv run python scripts/help_model.py score      # reports/help_model_scores.csv and help_model_predictions.csv
+```
+
 ## Earlier work (not the entry's claim)
 
 Kept so that the record can be rerun: the measures on the old rule-based helper (October and
