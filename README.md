@@ -69,7 +69,7 @@ python -m http.server -d my_labels
 uv run python scripts/label_kit.py score --out my_labels
 ```
 
-- **For SkillCorner:** its table lacks 87 of 380 drive-like touches; all 20 seen fit my definition ([list](reports/drive_like_touches.csv)).
+- **For SkillCorner:** its table lacks 87 of 380 drive-like touches; 23 of 25 fit my definition ([list](reports/drive_like_touches.csv)).
 - **A benchmark for help detectors:** 140 drives with a coach's first-help label and 69 with the second help.
 - **`scbasket`**, tested: frame cache, matchups, these measures.
 

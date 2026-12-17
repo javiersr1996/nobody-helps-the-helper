@@ -70,8 +70,9 @@ does not have to end the play: it can end in a shot, in a pass to the far corner
 in a foul or in a turnover. The difference holds whatever the ending: the provider names no drive
 on 48 of 197 that end in a shot, 17 of 97 that end in a pass, 14 of 53 that end in a foul, 5 of 24 that end in a turnover.
 
-Two cautions. I never said no, so those 30 clips tested the three numbers and not my eye. And
-they say nothing of the drives the three numbers do not hold.
+In that round I never said no, so it tested the three numbers and not my eye. Round 6 was the control: 15 more touches the provider names no drive on, shuffled and unmarked. I called a penetration none of the 5 far from the three numbers, 2 of the 5 just outside them and 3 of the 5 inside. So I do say no, and the three numbers are not my definition: I turned down a post-up and a catch with nobody to beat, and took two drives that stop 16 to 18 ft out. While I labelled I wrote the definition down: a penetration starts on the perimeter and attacks a defender with the dribble to break the first line, wherever the ball is let go. Over the two rounds I called a penetration 23 of the 25 touches inside the numbers and outside the table.
+
+One caution stays: none of this says anything of the drives the three numbers do not hold.
 
 I named a helper on 7 of those 20 and on 3 of the 10. After the score, and with the provider's screens and
 passes drawn on the court, which the earlier rounds did not have: somebody took the helper's man

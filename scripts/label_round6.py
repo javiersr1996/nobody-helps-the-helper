@@ -69,7 +69,8 @@ def band_of(d0: float, d1: float) -> str | None:
         return "inside"
     if gain <= FAR_GAIN_FT:
         return "far"
-    if NEAR_GAIN_FT <= gain < GAIN_MIN_FT or (gain >= GAIN_MIN_FT and END_MAX_FT < d1 <= NEAR_END_FT):
+    short = NEAR_GAIN_FT <= gain < GAIN_MIN_FT
+    if short or (gain >= GAIN_MIN_FT and END_MAX_FT < d1 <= NEAR_END_FT):
         return "near"
     return None
 
@@ -157,6 +158,33 @@ def scores(key: dict, labels: dict) -> list[dict]:
         yes = [i for i in mine if labels[i]["is_drive"]]
         out.append({"band": band, "k": len(yes), "n": len(mine), "said_yes": " ".join(yes)})
     return out
+
+
+def pooled_inside() -> tuple[int, int]:
+    """(called a penetration, seen) over rounds 5 and 6: touches inside the three numbers that the
+    provider names no drive on."""
+    r5 = json.loads((REPORTS / "label_sample5_key.json").read_text(encoding="utf-8"))["drives"]
+    l5 = json.loads((REPORTS / "label_coach5.json").read_text(encoding="utf-8"))["labels"]
+    r6 = json.loads((REPORTS / "label_sample6_key.json").read_text(encoding="utf-8"))["drives"]
+    l6 = json.loads((REPORTS / "label_coach6.json").read_text(encoding="utf-8"))["labels"]
+    said = ([l5[d["id"]]["is_drive"] for d in r5 if d["kind"] == "missed"]
+            + [l6[d["id"]]["is_drive"] for d in r6 if d["band"] == "inside"])
+    return sum(said), len(said)
+
+
+def facts() -> dict[str, str]:
+    """Round 6's numbers as docs/HARD.md prints them, from the committed files."""
+    key = json.loads((REPORTS / "label_sample6_key.json").read_text(encoding="utf-8"))
+    labels = json.loads((REPORTS / "label_coach6.json").read_text(encoding="utf-8"))["labels"]
+    res = {r["band"]: r for r in scores(key, labels)}
+    k, n = pooled_inside()
+
+    def of(r: dict) -> str:
+        return f"{'none' if r['k'] == 0 else r['k']} of the {r['n']}"
+
+    return {"far": f"{of(res['far'])} far from the three numbers",
+            "near": f"{of(res['near'])} just outside them",
+            "inside": f"{of(res['inside'])} inside", "pooled": f"{k} of the {n} touches"}
 
 
 def run_score(out: Path) -> None:

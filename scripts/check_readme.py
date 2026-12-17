@@ -43,6 +43,7 @@ from hard_cases import facts as hard_facts  # noqa: E402
 from help_context import points_by_help, screens_around  # noqa: E402
 from label_round3 import AFTER_PASS, ALPHA, CAP, FPS, POST  # noqa: E402
 from label_round4 import N_DRIVES, READING  # noqa: E402
+from label_round6 import pooled_inside  # noqa: E402
 from label_sample import PRE_FRAMES  # noqa: E402
 from second_help_page import merge  # noqa: E402
 from second_look import looked_again  # noqa: E402
@@ -247,10 +248,8 @@ SOURCES: tuple[Source, ...] = (
     # Round 5: the touches that look like a drive and that the provider names no drive on.
     Source("its table lacks ", CODE, lambda _: round5_list(),
            lambda c: f"{c['not_a_drive']} of {c['candidates']} drive-like touches", False),
-    Source("drive-like touches; all ", "label_round5_scores.csv",
-           lambda d: d[d["test"] == "missed_is_drive"].iloc[0],
-           lambda x: f"{int(x['k'])} seen fit my definition" if x["k"] == x["n"] else "NOT ALL",
-           False),
+    Source("drive-like touches; ", CODE, lambda _: pooled_inside(),
+           lambda kn: f"{kn[0]} of {kn[1]} fit my definition", False),
     # Limits.
     Source("Small samples: ", R4, round4_helps,
            lambda n: f"{n} helps in round 4, {round3_drives()} in round 3", False),

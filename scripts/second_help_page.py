@@ -248,7 +248,12 @@ def build() -> str:
         said = next(r for r in csv.DictReader(f) if r["test"] == "missed_is_drive")
     if (said["k"], said["n"]) != ("20", "20") or not any(c["case"] == "unlisted" for c in cases):
         raise SystemExit("round 5: the page says the coach called a drive all 20 he was shown")
-    tokens.update({"__MISSED__": r5["not_a_drive"], "__CANDIDATES__": r5["candidates"]})
+    from label_round6 import facts as round6_facts  # reads committed files only
+    from label_round6 import pooled_inside
+    if not round6_facts()["far"].startswith("none of the 5"):
+        raise SystemExit("round 6: the page says he called a drive none of the 5 far touches")
+    tokens.update({"__MISSED__": r5["not_a_drive"], "__CANDIDATES__": r5["candidates"],
+                   "__POOLED__": "{} of the {}".format(*pooled_inside())})
     for rnd in (3, 4):
         c = counts([d for d in drives if d["round"] == rnd])
         got = (c["last_helped"], c["last"], c["short_helped"], c["short"])
@@ -453,7 +458,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     <div class="cases" id="cases"></div>
     <div class="banner">
       <p class="big"><b>__MISSED__</b> of <b>__CANDIDATES__</b></p>
-      <p class="what"><b>For the data provider, a difference of definition.</b> Touches that fit the coach's idea of a drive and carry none in SkillCorner's table. He saw 20, unmarked among 10 the table lists, and called all 30 a drive: he never said no.</p>
+      <p class="what"><b>For the data provider, a difference of definition.</b> Touches that fit the coach's idea of a drive and carry none in SkillCorner's table. Over two rounds of unmarked clips he called a drive __POOLED__ of them, and none of 5 control touches far from those numbers.</p>
       <p class="go"><a href="notes/">Why a help is hard to see, and what the data misses &rarr;</a><a href="run/">Run it yourself &rarr;</a></p>
     </div>
   </section>

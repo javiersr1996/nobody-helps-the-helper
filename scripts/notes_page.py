@@ -26,6 +26,7 @@ import json
 import re
 from pathlib import Path
 
+from label_round6 import pooled_inside
 from second_help_page import REPO_URL, md_html
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,7 +49,11 @@ def numbers() -> dict:
         rows = {r["test"]: r for r in csv.DictReader(f)}
     page = json.loads((REPORTS / "label_sample4.json").read_text(encoding="utf-8"))
     cells = [seen for d in page["drives"] for frame in d["detected"] for seen in frame]
-    return {"missed": count["not_a_drive"], "candidates": count["candidates"],
+    with (REPORTS / "label_round6_scores.csv").open(encoding="utf-8", newline="") as f:
+        far = next(r for r in csv.DictReader(f) if r["band"] == "far")
+    pooled = pooled_inside()
+    return {"far": int(far["k"]), "far_n": int(far["n"]), "pooled": pooled[0],
+            "pooled_n": pooled[1], "missed": count["not_a_drive"], "candidates": count["candidates"],
             "said": int(rows["missed_is_drive"]["k"]), "shown": int(rows["missed_is_drive"]["n"]),
             "control": int(rows["control_is_drive"]["k"]),
             "control_n": int(rows["control_is_drive"]["n"]),
@@ -93,9 +98,10 @@ def build() -> str:
         f'<span class="val"><b>{k}</b> of {t}</span></div>' for e, (k, t) in n["endings"].items())
     tiles = [(f"{n['missed']} of {n['candidates']}",
               "touches that look like a drive carry no drive in the provider's table"),
-             (f"{n['said']} of {n['shown']}",
-              f"of those fit the coach's definition of a drive; so did the {n['control_n']} listed ones shown with them: he never said no"),
-             (f"at least {n['floor']}", f"of the {n['missed']} would fit it, by the exact 95 % interval"),
+             (f"{n['pooled']} of {n['pooled_n']}",
+              "of those the coach saw, unmarked, over two rounds, fit his definition of a drive"),
+             (f"{n['far']} of {n['far_n']}",
+              "control touches far from those numbers did: he does say no"),
              (n["estimated"], "of player positions in round 4's clips are the provider's estimates")]
     tokens = {
         "__INTRO__": md_html(intro.split("\n", 1)[1]),

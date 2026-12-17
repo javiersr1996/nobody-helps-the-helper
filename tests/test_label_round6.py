@@ -44,3 +44,13 @@ def test_scores_count_the_yeses_of_each_band():
               "d": {"is_drive": True}}
     got = {r["band"]: (r["k"], r["n"], r["said_yes"]) for r in scores(key, labels)}
     assert got == {"far": (1, 2, "b"), "near": (1, 1, "c"), "inside": (1, 1, "d")}
+
+
+def test_hard_md_prints_round_6_as_computed():
+    from label_round6 import facts, pooled_inside
+
+    doc = " ".join((ROOT / "docs" / "HARD.md").read_text(encoding="utf-8").split())
+    got = facts()
+    assert got["far"] == "none of the 5 far from the three numbers" and pooled_inside() == (23, 25)
+    for text in got.values():
+        assert text in doc, text

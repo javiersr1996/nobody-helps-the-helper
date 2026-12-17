@@ -183,8 +183,8 @@ def test_the_subpages_print_the_documents_and_the_landing_leads_to_them():
     for fact in list(hard_facts().values()) + list(round5_facts().values()):
         assert fact in notes, fact
     n = notes_page.numbers()
-    got = (n["missed"], n["candidates"], n["said"], n["shown"], n["floor"])
-    assert got == (87, 380, 20, 20, 72)
+    got = (n["missed"], n["candidates"], n["pooled"], n["pooled_n"], n["far"], n["far_n"])
+    assert got == (87, 380, 23, 25, 0, 5) and "23 of the 25" in landing
     assert "87 of 380" in notes and "ends in a pass 17 of 97" in notes
     assert "Run it yourself" in notes
     assert "uv run python scripts/reproduce.py" in run and "label_round5.py count" in run
