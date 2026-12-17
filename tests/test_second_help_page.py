@@ -194,5 +194,5 @@ def test_the_subpages_print_the_documents_and_the_landing_leads_to_them():
     got = md_html("# T\n\n## A `b`\n\ntext **bold**\nmore [x](RUN.md)\n\n- one\n  two\n- three\n\n"
                   "```bash\na < b\n```\n")
     assert got == ('<h3>A <code>b</code></h3>\n<p>text <b>bold</b> more <a href="https://github.com/'
-                   'javiersr1996/nobody-helps-the-helper/blob/main/docs/RUN.md">x</a></p>\n'
+                   'javiersr1996/who-helps-the-helper/blob/main/docs/RUN.md">x</a></p>\n'
                    "<ul><li>one two</li><li>three</li></ul>\n<pre><code>a &lt; b</code></pre>")

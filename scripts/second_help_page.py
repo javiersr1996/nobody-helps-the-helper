@@ -31,7 +31,7 @@ from label_round4 import helped_rows
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 OUT = REPORTS / "who_helps_the_helper.html"
-REPO_URL = "https://github.com/javiersr1996/nobody-helps-the-helper"
+REPO_URL = "https://github.com/javiersr1996/who-helps-the-helper"
 LABEL_FIELDS = ("type", "second", "back", "doubtful")
 
 

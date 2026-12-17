@@ -32,7 +32,7 @@ spec = importlib.util.spec_from_file_location("drive_wind_page", HERE / "drive_w
 drv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(drv)
 
-URL = "https://javiersr1996.github.io/nobody-helps-the-helper/"
+URL = "https://javiersr1996.github.io/who-helps-the-helper/"
 HOOK = "window.__firstDraw = performance.now();"
 if drv.INIT_JS.count(HOOK) != 1:
     raise SystemExit("B5's first-draw hook moved; the trace could not be aligned to it")

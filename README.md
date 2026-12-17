@@ -1,6 +1,6 @@
 # Who helps the helper?
 
-[Watch the 69 drives](https://javiersr1996.github.io/nobody-helps-the-helper/) · [Label them yourself](https://javiersr1996.github.io/nobody-helps-the-helper/label/) · PySport x SkillCorner Analytics Cup 2.0, basketball
+[Watch the 69 drives](https://javiersr1996.github.io/who-helps-the-helper/) · [Label them yourself](https://javiersr1996.github.io/who-helps-the-helper/label/) · PySport x SkillCorner Analytics Cup 2.0, basketball
 <!-- VIDEO: the YouTube link goes first in the line above once it is uploaded. -->
 
 When a defender steps out to stop a drive, he leaves his own man. Who covers that man? Coaches call it helping the helper, and teach it. I am a basketball coach. On SkillCorner's open tracking of ten Liga ACB games I wrote down what I expected, labelled the drives on a page that shows positions only, and then did it again on 60 drives I had never seen.

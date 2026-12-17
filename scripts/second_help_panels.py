@@ -305,8 +305,8 @@ def strings(readme: str, n_drives: int) -> dict[str, object]:
                  ("space", ""), ("plain", f"{cr.first_help_drives()} labelled drives: a benchmark for help detectors")],
         "close": [("lead", "Who helps the helper?"), ("title", "Label your drives."),
                   ("title", "Check your rotations."), ("space", ""),
-                  ("url", "github.com/javiersr1996/nobody-helps-the-helper"),
-                  ("small", f"Watch the {n_drives} drives: javiersr1996.github.io/nobody-helps-the-helper"),
+                  ("url", "github.com/javiersr1996/who-helps-the-helper"),
+                  ("small", f"Watch the {n_drives} drives: javiersr1996.github.io/who-helps-the-helper"),
                   ("small", "Presented by Javier Sánchez Rueda"),
                   ("faint", "Code and labels under MIT · Data: SkillCorner open data, Liga ACB")],
     }
