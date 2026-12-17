@@ -40,7 +40,7 @@ wide, said as such):
 What it cannot say: touches outside the geometry (it holds for part of the provider's drives
 only), and one coach's eye.
 
-    uv run python scripts/label_round5.py count     # reports/drive_like_touches.csv, every candidate
+    uv run python scripts/label_round5.py count     # every candidate: drive_like_touches.csv
     uv run python scripts/label_round5.py sample    # reports/label_sample5.json and its key
     uv run python scripts/label_round5.py score     # after reports/label_coach5.json exists
 """
@@ -300,6 +300,10 @@ def second_by_type(labels: dict) -> dict[str, tuple[int, int]]:
     return out
 
 
+def _all_of(row: dict) -> str:
+    return ("all " if row["k"] == row["n"] else "") + f"{row['k']} of the {row['n']}"
+
+
 def facts() -> dict[str, str]:
     """Round 5's numbers as docs/HARD.md prints them, from the committed files."""
     key = json.loads((REPORTS / "label_sample5_key.json").read_text(encoding="utf-8"))
@@ -315,11 +319,12 @@ def facts() -> dict[str, str]:
                     f"{count['provider_drives']} drives",
         "candidates": f"{count['candidates']} touches",
         "not_named": f"{count['not_a_drive']} of them",
-        "missed": f"all {m['k']} of the {m['n']}" if m["k"] == m["n"] else f"{m['k']} of the {m['n']}",
-        "control": f"all {c['k']} of the {c['n']}" if c["k"] == c["n"] else f"{c['k']} of the {c['n']}",
+        "missed": _all_of(m),
+        "control": _all_of(c),
         "floor": f"at least {int(m['estimate_lo'])} of the {m['carried_to']}",
         "helped": f"{res['help_named_missed']['k']} of those {res['help_named_missed']['n']}",
-        "helped_control": f"{res['help_named_control']['k']} of the {res['help_named_control']['n']}",
+        "helped_control": (f"{res['help_named_control']['k']} of the "
+                           f"{res['help_named_control']['n']}"),
         "second": f"{sec['last'][0]} of {sec['last'][1]} last-man helps and "
                   f"{sec['corta'][0]} of {sec['corta'][1]} short ones",
         "second_unseen": f"{unseen} of those {sec['last'][0] + sec['corta'][0]} second helps",
