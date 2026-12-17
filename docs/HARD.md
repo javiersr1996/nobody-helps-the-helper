@@ -44,6 +44,11 @@ missing, and some of my short helps may be a defender following his man.
   where the clip ends. The pages draw those players pale.
 - Two players close together overlap on a top view, and an estimated player can slide in a
   straight line that no player runs.
+- Sometimes it is a whole drive. In 43 of the 618 drives the driver (21) or a defender (23)
+  is an estimate on more than half of the clip. I met two in my second look: a defender never
+  seen, with two team-mates walking through him, and a driver whose dot trails the ball by
+  3 to 5 ft all the way to the rim. Neither the eye nor a model can read a help there.
+  `scripts/untracked.py` counts them.
 - The clip stops 2 s after the first pass, and twice my round-4 notes say that was too soon to
   see whether the helper went back.
 
