@@ -268,7 +268,7 @@ header { order: -1; }
 
   function draw() {
     if (!data) return;
-    const d = drive(), fr = Math.min(d.n_frames - 1, Math.round(f));
+    const d = drive(), fr = Math.max(0, Math.min(d.n_frames - 1, Math.round(f)));
     drawCourt();
     const r = Math.max(7, 1.25 * scale), pale = parseFloat(css("--pale")) || 0.35;
     const lab = labels[d.id] || {};
@@ -377,7 +377,7 @@ header { order: -1; }
   }
   function tick(now) {
     if (!playing) return;
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;  // a frame stamped before the click must not run the clip backwards
     f += dt * drive().fps * speed;
     if (f >= drive().n_frames - 1) { f = drive().n_frames - 1; draw(); play(false); return; }
     draw(); requestAnimationFrame(tick);

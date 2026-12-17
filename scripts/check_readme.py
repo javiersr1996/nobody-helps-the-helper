@@ -249,7 +249,8 @@ SOURCES: tuple[Source, ...] = (
            lambda c: f"{c['not_a_drive']} of {c['candidates']} drive-like touches", False),
     Source("drive-like touches; all ", "label_round5_scores.csv",
            lambda d: d[d["test"] == "missed_is_drive"].iloc[0],
-           lambda x: f"{int(x['k'])} seen fit my definition" if x["k"] == x["n"] else "NOT ALL", False),
+           lambda x: f"{int(x['k'])} seen fit my definition" if x["k"] == x["n"] else "NOT ALL",
+           False),
     # Limits.
     Source("Small samples: ", R4, round4_helps,
            lambda n: f"{n} helps in round 4, {round3_drives()} in round 3", False),
