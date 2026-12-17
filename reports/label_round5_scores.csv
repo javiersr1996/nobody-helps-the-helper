@@ -1,0 +1,6 @@
+test,k,n,lo,hi,carried_to,estimate,estimate_lo,estimate_hi
+missed_is_drive,20,20,0.832,1.0,87,87.0,72.3,87.0
+control_is_drive,10,10,0.692,1.0,,,,
+missed_without_post_or_transition,14,14,0.768,1.0,53,53.0,40.7,53.0
+help_named_missed,7,20,,,,,,
+help_named_control,3,10,,,,,,
