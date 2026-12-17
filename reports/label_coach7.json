@@ -1,0 +1,639 @@
+{
+ "meta": {
+  "source": "claude.ai/artifact/GSngDDEPGyPdebzQ2UgRa9, db collection labels7 (90 documents, saved 2026-12-17 14:18-16:23 UTC), read 2026-12-17",
+  "helper": "page player index 5-9 of the defender who helps (helper_no = index-4), or none",
+  "zone": "after Q38 he said out loud that zone defences are not accounted for and was asked to write 'zona' in the note from then on; no note says it"
+ },
+ "labels": {
+  "Q01": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:18:28.022Z"
+  },
+  "Q02": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:19:01.551Z"
+  },
+  "Q03": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:20:48.682Z"
+  },
+  "Q04": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:21:05.638Z"
+  },
+  "Q05": {
+   "helper": 6,
+   "helper_no": 2,
+   "doubtful": true,
+   "note": "Podria ser ayuda corta de 2 pero lo mismo llega cuando ya se ha producido el tiro y quiere decir que va al rebote",
+   "updated_at": "2026-12-17T14:22:02.912Z"
+  },
+  "Q06": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:22:15.137Z"
+  },
+  "Q07": {
+   "helper": 6,
+   "helper_no": 2,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:22:27.359Z"
+  },
+  "Q08": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:22:38.390Z"
+  },
+  "Q09": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:22:48.230Z"
+  },
+  "Q10": {
+   "helper": 5,
+   "helper_no": 1,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:22:56.532Z"
+  },
+  "Q11": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T14:23:11.668Z"
+  },
+  "Q12": {
+   "helper": 5,
+   "helper_no": 1,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T15:58:10.750Z"
+  },
+  "Q13": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T15:58:22.505Z"
+  },
+  "Q14": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T15:58:30.341Z"
+  },
+  "Q15": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": false,
+   "note": "ayuda como last a la continuación del bloqueo directo pick and roll",
+   "updated_at": "2026-12-17T15:58:54.196Z"
+  },
+  "Q16": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T15:59:04.692Z"
+  },
+  "Q17": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T15:59:19.636Z"
+  },
+  "Q18": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T15:59:26.578Z"
+  },
+  "Q19": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T15:59:40.093Z"
+  },
+  "Q20": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "ayuda a la continuación del pick and roll lateral",
+   "updated_at": "2026-12-17T16:00:11.859Z"
+  },
+  "Q21": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": true,
+   "note": "va tarde porque atacante finaliza sin problema",
+   "updated_at": "2026-12-17T16:00:41.085Z"
+  },
+  "Q22": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:00:51.530Z"
+  },
+  "Q23": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:01:01.930Z"
+  },
+  "Q24": {
+   "helper": 5,
+   "helper_no": 1,
+   "doubtful": true,
+   "note": "esta jugada está bien dibujada? parece que el balón atraviesa al defensor 1, el cual parece hacer una ayuda corta",
+   "updated_at": "2026-12-17T16:01:55.138Z"
+  },
+  "Q25": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:02:00.402Z"
+  },
+  "Q26": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:02:10.498Z"
+  },
+  "Q27": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:02:19.287Z"
+  },
+  "Q28": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:02:32.083Z"
+  },
+  "Q29": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:02:37.608Z"
+  },
+  "Q30": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:02:49.708Z"
+  },
+  "Q31": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:02:58.506Z"
+  },
+  "Q32": {
+   "helper": 5,
+   "helper_no": 1,
+   "doubtful": true,
+   "note": "",
+   "updated_at": "2026-12-17T16:03:17.330Z"
+  },
+  "Q33": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "spanish pick and roll",
+   "updated_at": "2026-12-17T16:03:36.883Z"
+  },
+  "Q34": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:03:56.676Z"
+  },
+  "Q35": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "spanish pick and roll, 5 parece que va a salir a ayudar porque ajusta su posición en lado débil pero finalmente no sale",
+   "updated_at": "2026-12-17T16:04:39.017Z"
+  },
+  "Q36": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:04:44.605Z"
+  },
+  "Q37": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:04:54.142Z"
+  },
+  "Q38": {
+   "helper": 5,
+   "helper_no": 1,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:05:02.361Z"
+  },
+  "Q39": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:07:34.170Z"
+  },
+  "Q40": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:08:37.598Z"
+  },
+  "Q41": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:08:43.156Z"
+  },
+  "Q42": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:08:56.064Z"
+  },
+  "Q43": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:10:45.782Z"
+  },
+  "Q44": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:10:57.691Z"
+  },
+  "Q45": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:11:11.491Z"
+  },
+  "Q46": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:11:53.664Z"
+  },
+  "Q47": {
+   "helper": 6,
+   "helper_no": 2,
+   "doubtful": true,
+   "note": "",
+   "updated_at": "2026-12-17T16:12:06.999Z"
+  },
+  "Q48": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:12:15.242Z"
+  },
+  "Q49": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:12:23.019Z"
+  },
+  "Q50": {
+   "helper": 5,
+   "helper_no": 1,
+   "doubtful": true,
+   "note": "va tarde",
+   "updated_at": "2026-12-17T16:12:49.703Z"
+  },
+  "Q51": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:12:57.981Z"
+  },
+  "Q52": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:13:16.263Z"
+  },
+  "Q53": {
+   "helper": 6,
+   "helper_no": 2,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:14:06.340Z"
+  },
+  "Q54": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:14:13.675Z"
+  },
+  "Q55": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:14:25.960Z"
+  },
+  "Q56": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:14:35.635Z"
+  },
+  "Q57": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:14:44.456Z"
+  },
+  "Q58": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:14:49.375Z"
+  },
+  "Q59": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "esta jugada esta mal pintada, el 1 está como trasparentado y le traspasan varios jugadores",
+   "updated_at": "2026-12-17T16:15:14.688Z"
+  },
+  "Q60": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:15:34.292Z"
+  },
+  "Q61": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:15:48.925Z"
+  },
+  "Q62": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:15:56.703Z"
+  },
+  "Q63": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:16:10.003Z"
+  },
+  "Q64": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:16:16.714Z"
+  },
+  "Q65": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:16:23.553Z"
+  },
+  "Q66": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:16:29.471Z"
+  },
+  "Q67": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:16:35.658Z"
+  },
+  "Q68": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:16:48.371Z"
+  },
+  "Q69": {
+   "helper": 5,
+   "helper_no": 1,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:16:55.218Z"
+  },
+  "Q70": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:17:01.555Z"
+  },
+  "Q71": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:17:08.969Z"
+  },
+  "Q72": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": true,
+   "note": "",
+   "updated_at": "2026-12-17T16:17:17.501Z"
+  },
+  "Q73": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:17:22.976Z"
+  },
+  "Q74": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": true,
+   "note": "pudiera ser ayuda corta de 5 pero va tarde",
+   "updated_at": "2026-12-17T16:17:52.579Z"
+  },
+  "Q75": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:18:04.976Z"
+  },
+  "Q76": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:18:14.516Z"
+  },
+  "Q77": {
+   "helper": 5,
+   "helper_no": 1,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:18:29.314Z"
+  },
+  "Q78": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:18:36.392Z"
+  },
+  "Q79": {
+   "helper": 8,
+   "helper_no": 4,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:19:43.527Z"
+  },
+  "Q80": {
+   "helper": 9,
+   "helper_no": 5,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:21:28.400Z"
+  },
+  "Q81": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:21:34.962Z"
+  },
+  "Q82": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:21:40.002Z"
+  },
+  "Q83": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:21:45.425Z"
+  },
+  "Q84": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:21:52.895Z"
+  },
+  "Q85": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:21:59.840Z"
+  },
+  "Q86": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:22:05.818Z"
+  },
+  "Q87": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:22:13.055Z"
+  },
+  "Q88": {
+   "helper": 7,
+   "helper_no": 3,
+   "doubtful": true,
+   "note": "llega a salir a la ayuda antes del tiro?",
+   "updated_at": "2026-12-17T16:22:37.430Z"
+  },
+  "Q89": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "bloqueo directo",
+   "updated_at": "2026-12-17T16:22:59.586Z"
+  },
+  "Q90": {
+   "helper": "none",
+   "helper_no": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T16:23:08.893Z"
+  }
+ }
+}
