@@ -1,0 +1,16 @@
+test,sample,k,n,weighted_share,reading
+same_answer_exact,disagree,33,47,0.702,
+same_answer_exact,agree,35,43,0.814,
+against_second_look_exact,first,68,90,0.776,
+against_second_look_exact,model,43,90,0.59,BELOW IT
+against_second_look_exact,none,49,90,0.566,
+against_second_look_exact,rule_v2,40,90,0.518,
+same_answer_yes_no,disagree,34,47,0.723,
+same_answer_yes_no,agree,37,43,0.86,
+against_second_look_yes_no,first,71,90,0.814,
+against_second_look_yes_no,model,50,90,0.664,
+against_second_look_yes_no,none,49,90,0.566,
+against_second_look_yes_no,rule_v2,55,90,0.684,
+on_stable_exact,model,34,68,0.677,
+on_stable_exact,none,35,68,0.536,
+on_stable_exact,rule_v2,33,68,0.592,

@@ -63,3 +63,33 @@ def test_a_coach_who_repeats_himself_puts_the_model_below_the_ceiling():
     # an estimate from the 43 drawn: near the 85 and the 68 of 140, not equal to them
     assert abs(model["weighted_share"] - 85 / 140) < 0.05 and model["reading"] == "BELOW IT"
     assert abs(res[("on_stable_exact", "none")]["weighted_share"] - 68 / 140) < 0.05
+
+
+def test_the_notes_print_the_second_look():
+    import csv
+
+    root = Path(__file__).resolve().parents[1]
+    doc = " ".join((root / "docs" / "HARD.md").read_text(encoding="utf-8").split())
+
+    def rows(name):
+        with (root / "reports" / name).open(encoding="utf-8") as f:
+            return {(r["test"], r["sample"]): r for r in csv.DictReader(f)}
+
+    s, refit = rows("label_round7_scores.csv"), rows("label_round7_refit.csv")
+
+    def pct(r):
+        return round(100 * float(r["weighted_share"]))
+
+    first = s[("against_second_look_exact", "first")]
+    model = s[("against_second_look_exact", "model")]
+    none = s[("against_second_look_exact", "none")]
+    assert model["reading"] == "BELOW IT"
+    assert (f"on {first['k']} of the {first['n']}, which weighted back to the 140 is "
+            f"{pct(first)} in 100") in doc
+    assert f"the model gets {pct(model)} in 100 and \"nobody helps\" {pct(none)}" in doc
+    stable, stable_none = s[("on_stable_exact", "model")], s[("on_stable_exact", "none")]
+    again = refit[("on_stable_exact", "refit")]
+    changed = int(first["n"]) - int(stable["n"])
+    assert (f"On the {stable['n']} drives I answered the same twice it gets {pct(stable)} in 100 "
+            f"against {pct(stable_none)}, and refitted without the {changed} I changed, "
+            f"{pct(again)}") in doc

@@ -103,6 +103,17 @@ of 137 against 110. So positions can draw the list of helps to watch, and who he
 still needs the eye. `scripts/help_model.py` computes all of it and
 `reports/help_model_predictions.csv` holds its reading of every drive.
 
+Is the gap the model's, or my own noise? I labelled 90 of those drives a second time, blind:
+the 47 where the model and I disagreed on help or no help, and 43 drawn from the other 93, the
+protocol fixed in git before. I gave the same answer on 68 of the 90, which weighted back to
+the 140 is 78 in 100. Against my second look the model gets 59 in 100 and "nobody helps" 57:
+it sits well below my own repeat, so the gap is the model's. On the 68 drives I answered the
+same twice it gets 68 in 100 against 54, and refitted without the 22 I changed, 70. Where I
+marked a doubt, my notes are mostly about timing (the helper arrives late, or after the shot).
+And none of this knows a zone defence from man-to-man: in a zone nobody has a man to leave,
+and a quick probe on how each possession starts did not separate the two.
+`scripts/label_round7.py` computes it.
+
 ## What would make it easier
 
 Body pose in the tracking (it would settle the stunts), broadcast video next to the dots, the
