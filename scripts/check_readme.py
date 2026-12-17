@@ -39,8 +39,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hard_cases import facts as hard_facts  # noqa: E402
-from help_context import points_by_help, screens_around  # noqa: E402
+from help_context import screens_around  # noqa: E402
 from label_round3 import AFTER_PASS, ALPHA, CAP, FPS, POST  # noqa: E402
 from label_round4 import N_DRIVES, READING  # noqa: E402
 from label_round6 import pooled_inside  # noqa: E402
@@ -86,6 +85,9 @@ R2 = "label_round2_scores.csv"
 LOOK = "second_look.csv"  # the contrast with the coach's second look: after the scores
 CONTEXT = "help_context.csv"  # the provider's events around each labelled drive: descriptive
 ALL618 = "coach_helper.csv"
+MODEL = "help_model_scores.csv"  # the model of his labels, leaving each game out
+LOOK7 = "label_round7_scores.csv"  # his blind second look at 90 of the 140
+UNTRACKED = "untracked.csv"  # the share of each drive a man is extrapolated on
 WORDS = {1: "one", 2: "twice", 3: "three", 4: "Four", 10: "ten"}
 
 
@@ -159,6 +161,25 @@ def fixed_before(d: pd.DataFrame) -> pd.DataFrame:
     return d[d["reading"] == READING]
 
 
+def unseen(d: pd.DataFrame, what: str) -> tuple[str, str]:
+    """("478", "246 (207 to 285)"): the drives never labelled and what the sample says of them."""
+    said = row(d, test=f"unseen_{what}")["reading"]
+    return said.split("of the ")[1].split(" unseen")[0], said.split("sample ")[1].split(";")[0]
+
+
+def second_look7(d: pd.DataFrame, sample: str) -> pd.Series:
+    return row(d, test="against_second_look_exact", sample=sample)
+
+
+def in_100(x: pd.Series) -> str:
+    return str(round(100 * float(x["weighted_share"])))
+
+
+def untracked(d: pd.DataFrame) -> dict[str, int]:
+    either = (d["driver"] > 0.5) | (d["worst_defender"] > 0.5)
+    return {"drives": len(d), "either": int(either.sum())}
+
+
 def secs(frames: int, digits: int = 1) -> str:
     return f"{frames / FPS:.{digits}f} s"
 
@@ -193,12 +214,11 @@ SOURCES: tuple[Source, ...] = (
     Source("rotated in the other ", CODE, lambda _: after_last()["third"], plain, False),
     Source("are the exceptions: ", CODE, lambda _: after_last(),
            lambda v: f"{v['n'] - v['second']} times in {v['n']}", False),
-    Source("points per chance were ", CONTEXT, lambda d: points_by_help(d)[("last", False)],
-           lambda v: f"{v[1]:.2f} on those {v[0]}", False),
-    Source("on those 9, ", CONTEXT, lambda d: points_by_help(d)[("last", True)],
-           lambda v: f"{v[1]:.2f} on the {v[0]} with a second help", False),
-    Source("with a second help, ", CONTEXT, lambda d: points_by_help(d)[("corta", False)],
-           lambda v: f"{v[1]:.2f} on the {v[0]} short helps", False),
+    Source("nobody took his man. My ", MODEL, lambda d: int(row(d, test="unseen_help")["n"]),
+           lambda n: f"{n} first-help drives were a random draw", False),
+    Source("so the other ", MODEL, lambda d: unseen(d, "help"),
+           lambda v: f"{v[0]} hold a help on about {v[1]}", False),
+    Source("a second help on about ", MODEL, lambda d: unseen(d, "second")[1], plain, False),
     # Why a coach's eye: the first-help rule against the labels.
     Source("matched me on ", R2, lambda d: row(d, sample="with_doubtful"),
            lambda x: f"{int(x['exact'])} of {int(x['n'])} fresh drives", False),
@@ -206,13 +226,23 @@ SOURCES: tuple[Source, ...] = (
            lambda d: int(row(d, sample="with_doubtful")["always_none"]), plain, False),
     Source("(sign test p ", R2, lambda d: float(row(d, sample="with_doubtful")["p"]),
            lambda p: f"{p:.3f}", False),
-    Source("And on ", R2, lambda d: int(row(d, sample="repeats")["n"]),
-           lambda n: f"{n} drives I labelled twice", False),
-    Source("the same answer ", R2, lambda d: int(row(d, sample="repeats")["exact"]),
-           lambda k: f"{k} times", False),
+    Source("named my helper on ", MODEL, lambda d: row(d, test="exact_model"),
+           lambda x: f"{int(x['k'])} of {int(x['n'])} drives", False),
+    Source("drives against ", MODEL, lambda d: int(row(d, test="exact_always_none")["k"]),
+           lambda k: f"{k} for", False),
+    Source("\"nobody ever helps\" (p ", MODEL, lambda d: float(row(d, test="exact_model")["p"]),
+           lambda v: f"{v:.3f}", False),
+    Source("I labelled ", LOOK7, lambda d: second_look7(d, "first"),
+           lambda x: f"{int(x['n'])} of those drives again", False),
+    Source("repeated my answer on ", LOOK7, lambda d: second_look7(d, "first"),
+           lambda x: f"{in_100(x)} in 100", False),
+    Source("second look the model reaches ", LOOK7, lambda d: second_look7(d, "model"),
+           in_100, False),
+    Source("and \"nobody helps\" ", LOOK7, lambda d: second_look7(d, "none"), in_100, False),
     Source("handoff surrounds ", CONTEXT, screens_around,
            lambda v: f"{v[0]} of my {v[1]} first-help drives", False),
-    Source("body pose, and ", CODE, lambda _: hard_facts()["estimated"], plain, False),
+    Source("man-to-man, and in ", UNTRACKED, untracked,
+           lambda c: f"{c['either']} of the {c['drives']} drives", False),
     # How it was labelled.
     Source("A clip runs from ", CODE, lambda _: PRE_FRAMES, secs, False),
     Source("the first shot or ", CODE, lambda _: AFTER_PASS, secs, False),
@@ -242,8 +272,6 @@ SOURCES: tuple[Source, ...] = (
     Source("5 of 19 (p ", R4, pair("position_type"), lambda x: f"{float(x['p']):.3f}", False),
     Source("did not pass: ", R4, pair("back_by_position"),
            lambda x: f"{versus(x)}, p {float(x['p']):.3f}", False),
-    Source("my second help on ", R4, pair("after_score_gap_sign_agrees"),
-           lambda x: f"{of(x['k1'], x['n1'])} drives", False),
     Source("reproduce the contrast (", R4, pair("after_score_position_only"), versus, False),
     # Round 5: the touches that look like a drive and that the provider names no drive on.
     Source("its table lacks ", CODE, lambda _: round5_list(),

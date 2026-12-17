@@ -11,11 +11,11 @@ When a defender steps out to stop a drive, he leaves his own man. Who covers tha
 
 **Who is that somebody?** Most often the beaten defender, the driver's own man, who takes the man left while the helper takes the ball: 12 of the 19 second helps after a last man's help, both rounds. A third defender rotated in the other 7.
 
-**What a staff does with it.** The drives to watch are the exceptions: 9 times in 28 the last man stepped out and nobody took his man. After the scores, small counts, no causal reading: points per chance were 0.78 on those 9, 1.26 on the 19 with a second help, 0.38 on the 29 short helps nobody helped.
+**What a staff does with it.** The drives to watch are the exceptions: 9 times in 28 the last man stepped out and nobody took his man. My 140 first-help drives were a random draw from the provider's 618, so the other 478 hold a help on about 246 (207 to 285) and a second help on about 94 (67 to 130).
 
 ## Why this is hard
 
-The open data has positions and events, but no help. My best rule for the first helper, frozen in git (`7907bfc`), matched me on 20 of 40 fresh drives; "nobody ever helps" matched me on 17 (sign test p 0.315). And on 10 drives I labelled twice without knowing, I gave the same answer 6 times. From dots alone, screen coverages and switches look like helps (a screen or handoff surrounds 107 of my 140 first-help drives), a stunt cannot be told apart without body pose, and 2.8 % of positions are the provider's estimates: [what makes it hard](docs/HARD.md).
+The open data has positions and events, but no help. My best rule for the first helper, frozen in git (`7907bfc`), matched me on 20 of 40 fresh drives; "nobody ever helps" matched me on 17 (sign test p 0.315). A model fitted on my labels, scored leaving each game out, named my helper on 85 of 140 drives against 68 for "nobody ever helps" (p 0.017). I labelled 90 of those drives again, blind, and repeated my answer on 78 in 100; against that second look the model reaches 59 and "nobody helps" 57. It cannot find the second help without my first helper. From dots alone, screen coverages and switches look like helps (a screen or handoff surrounds 107 of my 140 first-help drives), a stunt cannot be told apart without body pose, a zone is not told from man-to-man, and in 43 of the 618 drives the driver or a defender is mostly the provider's estimate: [what makes it hard](docs/HARD.md).
 
 ## How it was labelled
 
@@ -38,7 +38,7 @@ Four measures that read positions only were fixed before round 4's labels; three
 - **The type.** When the helper is the off-ball defender nearest the rim at the drive's start, a second help followed in 8 of 12 drives; otherwise in 5 of 19 (p 0.032).
 - **Going back**, read from positions, did not pass: 11 of 17 against 4 of 13, p 0.070.
 
-Tracking does not replace the eye: given only my helper, the sign of that distance agrees with my second help on 26 of 31 drives, and positions alone do not reproduce the contrast (8 of 12 against 8 of 19).
+Tracking does not replace the eye: positions alone do not reproduce the contrast (8 of 12 against 8 of 19).
 
 ![Figure 2](reports/figures/second_help_one_drive.png)
 
@@ -50,7 +50,7 @@ Tracking does not replace the eye: given only my helper, the sign of that distan
 - Small samples: 31 helps in round 4, 38 in round 3, and the replication does not survive dropping one doubtful label.
 - What replicates is mostly the beaten defender's switch: a third defender alone rotated in 2 of 13 last-man helps and 3 of 17 short ones.
 - The man left is the provider's matchup at the start.
-- After the scores: the split by second helper, the paragraph on the eye, two wrong taps corrected (M05, M38, `reports/label_coach4_review.json`: the tested counts did not move, the split did, by one), and a second look at 9 of the 69 drives (`reports/help_chains.json`). Every count uses the first label; with the second look, every help counted, round 4 reads 10 of 15 against 3 of 19.
+- After the scores: the split by second helper, the model, two wrong taps corrected (M05, M38: tested counts unchanged), and a second look at 9 of the 69 drives. With that look, every help counted, round 4 reads 10 of 15 against 3 of 19.
 
 ## Open source: ask it of your own team
 
@@ -61,16 +61,9 @@ uv sync --extra dev
 uv run python scripts/reproduce.py
 ```
 
-Label your own drives, any games in SkillCorner's open format ([docs/RUN.md](docs/RUN.md)):
-
-```bash
-uv run python scripts/label_kit.py sample --out my_labels --n 40
-python -m http.server -d my_labels
-uv run python scripts/label_kit.py score --out my_labels
-```
+Label your own drives, any games in SkillCorner's open format: [docs/RUN.md](docs/RUN.md).
 
 - **For SkillCorner:** its table lacks 87 of 380 drive-like touches; 23 of 25 fit my definition ([list](reports/drive_like_touches.csv)).
 - **A benchmark for help detectors:** 140 drives with a coach's first-help label and 69 with the second help.
-- **`scbasket`**, tested: frame cache, matchups, these measures.
 
 MIT (`LICENSE.md`), like SkillCorner's [opendata-basketball](https://github.com/SkillCorner/opendata-basketball).
