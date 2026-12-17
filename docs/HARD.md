@@ -65,6 +65,11 @@ shuffled so that I could not tell them apart, and called a penetration all 20 of
 all 10 of the 10. By the exact interval that is at least 72 of the 87: about one drive in five of this kind is
 missing from the table.
 
+For me a penetration is moving with the ball from one spot to another to attack the rim. It
+does not have to end the play: it can end in a shot, in a pass to the far corner or to the post,
+in a foul or in a turnover. The table is short whatever the ending: the provider names no drive
+on 48 of 197 that end in a shot, 17 of 97 that end in a pass, 14 of 53 that end in a foul, 5 of 24 that end in a turnover.
+
 Two cautions. I never said no, so those 30 clips tested the three numbers and not my eye. And
 they say nothing of the drives the three numbers do not hold.
 

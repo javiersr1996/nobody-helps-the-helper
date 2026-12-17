@@ -204,20 +204,43 @@ def counts(rows: list[dict]) -> dict:
 
 
 CSV_FIELDS = ("game", "touch_id", "chance_id", "start_frame", "end_frame", "start_ft", "end_ft",
-              "dribbles", "drive_id", "transition", *TAGS, "showable")
+              "dribbles", "drive_id", "transition", *TAGS, "showable", "ending")
+ENDINGS = ("shot", "pass", "foul", "turnover", "other")
+
+
+def ending_of(outcomes) -> str:
+    """How a touch ends, from the provider's `outcomes` of it: the first of ENDINGS that fits."""
+    o = set(outcomes)
+    if o & {"FGM", "FGX", "FGM3", "FGX3"}:
+        return "shot"
+    if "FOUL" in o:
+        return "foul"
+    return "turnover" if "TO" in o else "pass" if "PASS" in o else "other"
+
+
+def by_ending(rows: list[dict]) -> dict[str, list[int]]:
+    """For each ending: [touches the provider names no drive on, touches]."""
+    return {e: [sum(r["ending"] == e and not r["drive_id"] for r in rows),
+                sum(r["ending"] == e for r in rows)] for e in ENDINGS}
 
 
 def run_count(ds: Dataset, cache: Path, out: Path) -> None:
     """Every touch that meets the geometry, one row each; `drive_id` is empty where the provider
     names no drive on it."""
-    rows, _ = universe(ds, cache)
+    rows, context = universe(ds, cache)
+    for g, (_, ev) in context.items():
+        outcomes = dict(zip(ev["touches"]["id"], ev["touches"]["outcomes"], strict=True))
+        for r in rows:
+            if r["game"] == g:
+                r["ending"] = ending_of(outcomes[r["touch_id"]])
     k, n = provider_coverage(ds)
     with (out / "drive_like_touches.csv").open("w", newline="\n", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=CSV_FIELDS, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         w.writerows({**r, "drive_id": r["drive_id"] or ""} for r in rows)
     (out / "drive_like_touches.json").write_text(json.dumps(
-        {"provider_drives": n, "provider_drives_in_geometry": k, **counts(rows)}, indent=1) + "\n",
+        {"provider_drives": n, "provider_drives_in_geometry": k, **counts(rows),
+         "not_a_drive_by_ending": by_ending(rows)}, indent=1) + "\n",
         encoding="utf-8", newline="\n")
     print(f"the geometry holds for {k} of the provider's {n} drives")
     for name, v in counts(rows).items():
@@ -328,6 +351,8 @@ def facts() -> dict[str, str]:
         "second": f"{sec['last'][0]} of {sec['last'][1]} last-man helps and "
                   f"{sec['corta'][0]} of {sec['corta'][1]} short ones",
         "second_unseen": f"{unseen} of those {sec['last'][0] + sec['corta'][0]} second helps",
+        "endings": ", ".join(f"{k} of {n} that end in a {e}" for e, (k, n) in
+                             count["not_a_drive_by_ending"].items() if e != "other"),
     }
 
 

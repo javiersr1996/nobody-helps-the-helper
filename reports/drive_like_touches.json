@@ -7,5 +7,27 @@
  "not_a_drive_showable": 78,
  "not_a_drive_post": 18,
  "not_a_drive_transition": 17,
- "not_a_drive_plain": 53
+ "not_a_drive_plain": 53,
+ "not_a_drive_by_ending": {
+  "shot": [
+   48,
+   197
+  ],
+  "pass": [
+   17,
+   97
+  ],
+  "foul": [
+   14,
+   53
+  ],
+  "turnover": [
+   5,
+   24
+  ],
+  "other": [
+   3,
+   9
+  ]
+ }
 }

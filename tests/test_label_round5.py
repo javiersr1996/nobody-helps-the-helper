@@ -72,6 +72,14 @@ def test_the_page_does_not_say_which_kind_a_clip_is():
             assert e["frame"] >= 0 or e["kind"] in ("pick", "off_ball_screen", "handoff")
 
 
+def test_an_ending_is_the_first_that_fits():
+    from label_round5 import ending_of
+
+    assert ending_of(["FGM", "PASS"]) == "shot" and ending_of(["FOUL", "FOU_S", "TO"]) == "foul"
+    assert ending_of(["PASS", "TO"]) == "turnover" and ending_of(["AST", "PASS"]) == "pass"
+    assert ending_of([]) == "other"
+
+
 def test_exact_interval_matches_known_values():
     lo, hi = exact_interval(10, 20)
     assert lo == pytest.approx(0.272, abs=0.001) and hi == pytest.approx(0.728, abs=0.001)
@@ -119,5 +127,9 @@ def test_the_list_of_drive_like_touches_is_the_counts():
     count = json.loads((REPORTS / "drive_like_touches.json").read_text(encoding="utf-8"))
     assert len(rows) == count["candidates"] == KEY["counts"]["candidates"]
     assert sum(r["drive_id"] == "" for r in rows) == count["not_a_drive"] == 87
+    ends = count["not_a_drive_by_ending"]
+    assert sum(k for k, _ in ends.values()) == 87 and sum(n for _, n in ends.values()) == len(rows)
+    assert ends["pass"] == [sum(r["ending"] == "pass" and r["drive_id"] == "" for r in rows),
+                            sum(r["ending"] == "pass" for r in rows)]
     listed = {r["touch_id"] for r in rows}
     assert all(d["touch_id"] in listed for d in KEY["drives"])
