@@ -94,8 +94,8 @@ def build() -> str:
     tiles = [(f"{n['missed']} of {n['candidates']}",
               "touches that look like a drive carry no drive in the provider's table"),
              (f"{n['said']} of {n['shown']}",
-              f"of those, shown unmarked among {n['control_n']} it does list, are drives to the coach"),
-             (f"at least {n['floor']}", f"of the {n['missed']} are drives, by the exact 95 % interval"),
+              f"of those fit the coach's definition of a drive; so did the {n['control_n']} listed ones shown with them: he never said no"),
+             (f"at least {n['floor']}", f"of the {n['missed']} would fit it, by the exact 95 % interval"),
              (n["estimated"], "of player positions in round 4's clips are the provider's estimates")]
     tokens = {
         "__INTRO__": md_html(intro.split("\n", 1)[1]),
@@ -209,7 +209,7 @@ NOTES_BODY = """<body>
   </header>
   <section class="band" aria-label="Four numbers">__TILES__</section>
   <section class="featured" aria-labelledby="featH">
-    <div class="title"><p class="eyebrow">For the data provider</p><h2 id="featH">__FEATURED_TITLE__</h2></div>
+    <div class="title"><p class="eyebrow">For the data provider: a difference of definition</p><h2 id="featH">__FEATURED_TITLE__</h2></div>
     <div class="text">__FEATURED__</div>
     <div class="bars" role="group" aria-label="Touches the provider names no drive on, by how they end">
       <h3>The provider names no drive on</h3>

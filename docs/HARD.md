@@ -54,7 +54,7 @@ missing, and some of my short helps may be a defender following his man.
 - Seeing round 4 again in the viewer, I corrected one helper (drive M05: I had tapped the wrong
   defender). It changed no count in the README; `reports/label_coach4_review.json` records it.
 
-## 6. The list of drives is the provider's, and it is short
+## 6. The list of drives is the provider's, and my definition is wider
 
 Every round drew its drives from the provider's own table. So I asked the other way round: which
 touches look like a drive and are not in it? By three numbers on the provider's touches (a
@@ -62,12 +62,12 @@ dribble, starts within 35 ft of the hoop, gains 10 ft toward it, ends within 12 
 for 441 of the provider's 659 drives, there are 380 touches, and the provider names no drive on
 87 of them. I looked at 20 of those 87 and at 10 the provider does name, cut by one rule and
 shuffled so that I could not tell them apart, and called a penetration all 20 of the 20 and
-all 10 of the 10. By the exact interval that is at least 72 of the 87: about one drive in five of this kind is
-missing from the table.
+all 10 of the 10. By the exact interval that is at least 72 of the 87: about one in five of this kind is not in
+the table. I do not know the provider's rule for a drive: this is a difference of definition, and it may not be a miss.
 
 For me a penetration is moving with the ball from one spot to another to attack the rim. It
 does not have to end the play: it can end in a shot, in a pass to the far corner or to the post,
-in a foul or in a turnover. The table is short whatever the ending: the provider names no drive
+in a foul or in a turnover. The difference holds whatever the ending: the provider names no drive
 on 48 of 197 that end in a shot, 17 of 97 that end in a pass, 14 of 53 that end in a foul, 5 of 24 that end in a turnover.
 
 Two cautions. I never said no, so those 30 clips tested the three numbers and not my eye. And

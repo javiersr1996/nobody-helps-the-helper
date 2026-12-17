@@ -245,11 +245,11 @@ SOURCES: tuple[Source, ...] = (
            lambda x: f"{of(x['k1'], x['n1'])} drives", False),
     Source("reproduce the contrast (", R4, pair("after_score_position_only"), versus, False),
     # Round 5: the touches that look like a drive and that the provider names no drive on.
-    Source("its drives skip ", CODE, lambda _: round5_list(),
+    Source("its table lacks ", CODE, lambda _: round5_list(),
            lambda c: f"{c['not_a_drive']} of {c['candidates']} drive-like touches", False),
     Source("drive-like touches; all ", "label_round5_scores.csv",
            lambda d: d[d["test"] == "missed_is_drive"].iloc[0],
-           lambda x: f"{int(x['k'])} I saw were drives" if x["k"] == x["n"] else "NOT ALL", False),
+           lambda x: f"{int(x['k'])} seen fit my definition" if x["k"] == x["n"] else "NOT ALL", False),
     # Limits.
     Source("Small samples: ", R4, round4_helps,
            lambda n: f"{n} helps in round 4, {round3_drives()} in round 3", False),
