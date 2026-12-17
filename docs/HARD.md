@@ -54,6 +54,25 @@ missing, and some of my short helps may be a defender following his man.
 - Seeing round 4 again in the viewer, I corrected one helper (drive M05: I had tapped the wrong
   defender). It changed no count in the README; `reports/label_coach4_review.json` records it.
 
+## 6. The list of drives is the provider's, and it is short
+
+Every round drew its drives from the provider's own table. So I asked the other way round: which
+touches look like a drive and are not in it? By three numbers on the provider's touches (a
+dribble, starts within 35 ft of the hoop, gains 10 ft toward it, ends within 12 ft), which hold
+for 441 of the provider's 659 drives, there are 380 touches, and the provider names no drive on
+87 of them. I looked at 20 of those 87 and at 10 the provider does name, cut by one rule and
+shuffled so that I could not tell them apart, and called a penetration all 20 of the 20 and
+all 10 of the 10. By the exact interval that is at least 72 of the 87: about one drive in five of this kind is
+missing from the table.
+
+Two cautions. I never said no, so those 30 clips tested the three numbers and not my eye. And
+they say nothing of the drives the three numbers do not hold.
+
+I named a helper on 7 of those 20 and on 3 of the 10. After the score, and with the provider's screens and
+passes drawn on the court, which the earlier rounds did not have: somebody took the helper's man
+after 4 of 6 last-man helps and 0 of 4 short ones, the direction of rounds 3 and 4, and 3 of those 4 second helps
+are on drives the provider does not name. `scripts/label_round5.py` computes all of it.
+
 ## What would make it easier
 
 Body pose in the tracking (it would settle the stunts), broadcast video next to the dots, the

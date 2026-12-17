@@ -1,0 +1,11 @@
+{
+ "provider_drives": 659,
+ "provider_drives_in_geometry": 441,
+ "candidates": 380,
+ "provider_drive": 293,
+ "not_a_drive": 87,
+ "not_a_drive_showable": 78,
+ "not_a_drive_post": 18,
+ "not_a_drive_transition": 17,
+ "not_a_drive_plain": 53
+}

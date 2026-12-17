@@ -46,6 +46,19 @@ uv run python scripts/second_help_page.py       # the public viewer, reports/who
 uv run python scripts/check_readme.py
 ```
 
+### Round 5: the drives the provider does not name
+
+The provider's `drives` table is where every round's sample comes from. `count` lists every touch
+that looks like a drive by three numbers (starts within 35 ft of the hoop, gains 10 ft, ends
+within 12 ft) and says whether the provider names a drive on it; `sample` draws 20 it does not
+name and 10 it does, cut by one rule and shuffled; `score` reads the coach's answer.
+
+```bash
+uv run python scripts/label_round5.py count     # reports/drive_like_touches.csv (needs the dataset)
+uv run python scripts/label_round5.py sample    # 30 clips, with the provider's events on them
+uv run python scripts/label_round5.py score     # from reports/label_coach5.json
+```
+
 ## Earlier work (not the entry's claim)
 
 Kept so that the record can be rerun: the measures on the old rule-based helper (October and

@@ -99,3 +99,25 @@ def test_scores_count_what_each_line_says():
     assert (plain["k"], plain["n"], plain["estimate"]) == (1, 2, 25.0)
     assert (res["help_named_missed"]["k"], res["help_named_missed"]["n"]) == (1, 2)
     assert (res["help_named_control"]["k"], res["help_named_control"]["n"]) == (1, 2)
+
+
+def test_hard_md_prints_round_5_as_computed():
+    from label_round5 import facts
+
+    doc = " ".join((ROOT / "docs" / "HARD.md").read_text(encoding="utf-8").split())
+    got = facts()
+    assert got["missed"] == "all 20 of the 20" and got["floor"] == "at least 72 of the 87"
+    for text in got.values():
+        assert text in doc, text
+
+
+def test_the_list_of_drive_like_touches_is_the_counts():
+    import csv
+
+    with (REPORTS / "drive_like_touches.csv").open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    count = json.loads((REPORTS / "drive_like_touches.json").read_text(encoding="utf-8"))
+    assert len(rows) == count["candidates"] == KEY["counts"]["candidates"]
+    assert sum(r["drive_id"] == "" for r in rows) == count["not_a_drive"] == 87
+    listed = {r["touch_id"] for r in rows}
+    assert all(d["touch_id"] in listed for d in KEY["drives"])

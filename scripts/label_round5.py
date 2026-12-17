@@ -40,7 +40,7 @@ wide, said as such):
 What it cannot say: touches outside the geometry (it holds for part of the provider's drives
 only), and one coach's eye.
 
-    uv run python scripts/label_round5.py count     # the candidates, no sample written
+    uv run python scripts/label_round5.py count     # reports/drive_like_touches.csv, every candidate
     uv run python scripts/label_round5.py sample    # reports/label_sample5.json and its key
     uv run python scripts/label_round5.py score     # after reports/label_coach5.json exists
 """
@@ -203,9 +203,22 @@ def counts(rows: list[dict]) -> dict:
             "not_a_drive_plain": sum(not (r["posts"] or r["transition"]) for r in missed)}
 
 
-def run_count(ds: Dataset, cache: Path) -> None:
+CSV_FIELDS = ("game", "touch_id", "chance_id", "start_frame", "end_frame", "start_ft", "end_ft",
+              "dribbles", "drive_id", "transition", *TAGS, "showable")
+
+
+def run_count(ds: Dataset, cache: Path, out: Path) -> None:
+    """Every touch that meets the geometry, one row each; `drive_id` is empty where the provider
+    names no drive on it."""
     rows, _ = universe(ds, cache)
     k, n = provider_coverage(ds)
+    with (out / "drive_like_touches.csv").open("w", newline="\n", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CSV_FIELDS, extrasaction="ignore", lineterminator="\n")
+        w.writeheader()
+        w.writerows({**r, "drive_id": r["drive_id"] or ""} for r in rows)
+    (out / "drive_like_touches.json").write_text(json.dumps(
+        {"provider_drives": n, "provider_drives_in_geometry": k, **counts(rows)}, indent=1) + "\n",
+        encoding="utf-8", newline="\n")
     print(f"the geometry holds for {k} of the provider's {n} drives")
     for name, v in counts(rows).items():
         print(f"  {name}: {v}")
@@ -278,6 +291,41 @@ def scores(key: dict, labels: dict) -> list[dict]:
             helped("help_named_missed", missed), helped("help_named_control", control)]
 
 
+def second_by_type(labels: dict) -> dict[str, tuple[int, int]]:
+    """(second helps, helps) by the help's type. NOT a line of the score: after it, descriptive."""
+    out = {}
+    for t in ("last", "corta"):
+        mine = [v for v in labels.values() if v["type"] == t]
+        out[t] = (sum(v["second"] != "none" for v in mine), len(mine))
+    return out
+
+
+def facts() -> dict[str, str]:
+    """Round 5's numbers as docs/HARD.md prints them, from the committed files."""
+    key = json.loads((REPORTS / "label_sample5_key.json").read_text(encoding="utf-8"))
+    labels = json.loads((REPORTS / "label_coach5.json").read_text(encoding="utf-8"))["labels"]
+    count = json.loads((REPORTS / "drive_like_touches.json").read_text(encoding="utf-8"))
+    res = {r["test"]: r for r in scores(key, labels)}
+    sec = second_by_type(labels)
+    unseen = sum(labels[d["id"]]["second"] not in (None, "none") and d["kind"] == "missed"
+                 for d in key["drives"])
+    m, c = res["missed_is_drive"], res["control_is_drive"]
+    return {
+        "geometry": f"{count['provider_drives_in_geometry']} of the provider's "
+                    f"{count['provider_drives']} drives",
+        "candidates": f"{count['candidates']} touches",
+        "not_named": f"{count['not_a_drive']} of them",
+        "missed": f"all {m['k']} of the {m['n']}" if m["k"] == m["n"] else f"{m['k']} of the {m['n']}",
+        "control": f"all {c['k']} of the {c['n']}" if c["k"] == c["n"] else f"{c['k']} of the {c['n']}",
+        "floor": f"at least {int(m['estimate_lo'])} of the {m['carried_to']}",
+        "helped": f"{res['help_named_missed']['k']} of those {res['help_named_missed']['n']}",
+        "helped_control": f"{res['help_named_control']['k']} of the {res['help_named_control']['n']}",
+        "second": f"{sec['last'][0]} of {sec['last'][1]} last-man helps and "
+                  f"{sec['corta'][0]} of {sec['corta'][1]} short ones",
+        "second_unseen": f"{unseen} of those {sec['last'][0] + sec['corta'][0]} second helps",
+    }
+
+
 def run_score(out: Path) -> None:
     key = json.loads((out / "label_sample5_key.json").read_text(encoding="utf-8"))
     labels = json.loads((out / "label_coach5.json").read_text(encoding="utf-8"))["labels"]
@@ -300,8 +348,7 @@ def main() -> int:
         run_score(args.out)
         return 0
     ds = Dataset(DATA)
-    (run_count if args.command == "count" else lambda d, c: run_sample(d, c, args.out))(
-        ds, args.cache)
+    (run_count if args.command == "count" else run_sample)(ds, args.cache, args.out)
     return 0
 
 
