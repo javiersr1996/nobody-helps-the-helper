@@ -2,9 +2,17 @@
  "meta": {
   "what": "The coach's second look at round-4 labels, AFTER the one score (2026-12-16). \"reviews\": doubts recorded only, the label stays as scored. \"corrected\": labels he asked to change after the score; label_coach4.json carries the correction and says so in its meta, and the scored version is in git at 74f7c03.",
   "seen_in": "the public viewer, which shows the roles and the measure he did not see when labelling",
-  "read_again": "Drives of either round he looked at again because the provider names a switch around them (2026-12-16). His words; no label changed."
+  "read_again": "Drives of either round he looked at again because the provider names a switch around them (2026-12-16). His words; no label changed.",
+  "by_the_measure": "Drives of either round where nobody takes the helper's man by his label and the helper ends nearer that man than any other defender; he looked at them again in the public viewer on 2026-12-17. His words; no label changed, no count moved."
  },
- "reviews": {},
+ "reviews": {
+  "M07": {
+   "his_words": "dudosa, va a por el hombre libre pero no parece que pare la penetración",
+   "in_english": "doubtful: he goes to the open man but does not seem to stop the drive",
+   "measure": "where the labelled part ends the helper is 0.9 ft from the man he left, the nearest other defender 2.5 ft",
+   "reading": "a doubt recorded on 2026-12-17; the label stays as scored (last man's help, nobody takes his man, does not go back)"
+  }
+ },
  "corrected": {
   "M05": {
    "labelled": {
@@ -71,6 +79,17 @@
    "provider": "a handoff, then a ball screen (switch / switch)",
    "his_words": "skillcorner interpreta un cambio en defensa de bloqueo indirecto, pero yo viendo la jugada en el visor que tenemos interpreto que hace ayuda corta a la penetración, quizás si viera el video real podría ser simplemente el cambio de bloqueo indirecto",
    "reading": "he keeps his short help, and says video might show the switch instead"
+  }
+ },
+ "by_the_measure": {
+  "M07": {
+   "see": "reviews"
+  },
+  "L28": {
+   "his_words": "sí me puede parecer una ayuda aunque el defensor del penetrador no esté completamente rebasado",
+   "in_english": "it can still be a help, although the driver's defender is not fully beaten",
+   "measure": "where the labelled part ends the helper is 6.6 ft from the man he left, the nearest other defender 8.0 ft",
+   "reading": "he keeps his label"
   }
  }
 }

@@ -70,6 +70,10 @@ def merge() -> list[dict]:
     helper, the man left, the driver's own defender and `helps`, every help to draw. No note, no source ids."""
     clips = {c["id"]: c for c in _load("viewer_clips.json")["clips"]}
     chains = _load("help_chains.json")["drives"]
+    review = _load("label_coach4_review.json")
+    later = {**{i: "On a second look, " + v["in_english"] for i, v in review["reviews"].items()},
+             **{i: "On a second look: " + v["in_english"] for i, v in review["by_the_measure"].items()
+                if "in_english" in v}}
     scored = []
     coach, key = _load("label_coach3.json"), _load("label_sample3_key.json")
     page3 = {d["id"]: d for d in _load("label_sample3.json")["drives"]}
@@ -93,6 +97,7 @@ def merge() -> list[dict]:
         row.update({f: lab[f] for f in LABEL_FIELDS})
         row.update(helper_index=helper, man_left_index=left, handler_def_index=hdef, round=rnd,
                    chain=did in chains)
+        row["later"] = later.get(did)  # his words on a look after the scores; the label is the scored one
         row["helps"] = (chain_helps(did, chains[did], c["matchup_start"], handler) if did in chains else
                         [{"h": helper, "type": lab["type"], "left": left, "late": False, "sw": False,
                           "cover": None if lab["second"] == "none" else lab["second"]}])
@@ -793,7 +798,8 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     $("verdict").textContent = d.chain ? (d.helps.length > 1 ? `On a second look, ${d.helps.length} helps in this drive` : "On a second look, the coach sees") : verdict(d);
     const ol = $("chain"); ol.textContent = ""; ol.hidden = !d.chain;
     if (d.chain) d.helps.forEach((h) => { const li = document.createElement("li"); li.textContent = helpLine(h); ol.appendChild(li); });
-    $("scored").hidden = !d.chain; $("scored").textContent = d.chain ? "The label that was scored: " + verdict(d) : "";
+    $("scored").hidden = !(d.chain || d.later);
+    $("scored").textContent = d.chain ? "The label that was scored: " + verdict(d) : d.later ? d.later + ". The label is the one that was scored." : "";
     const me = $("measure"); me.textContent = "";
     if (m) {
       const b = (t) => { const e = document.createElement("b"); e.textContent = t; return e; };

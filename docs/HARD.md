@@ -53,6 +53,9 @@ missing, and some of my short helps may be a defender following his man.
 - Of those 188 labels I marked 18 as doubtful.
 - Seeing round 4 again in the viewer, I corrected one helper (drive M05: I had tapped the wrong
   defender). It changed no count in the README; `reports/label_coach4_review.json` records it.
+- On two of the nine drives where I saw nobody take the last man's man, the helper ends nearer
+  that man than any other defender. Looking again, I keep one and doubt the other (M07: he goes
+  to the open man but does not seem to stop the drive). No label changed.
 
 ## 6. The list of drives is the provider's, and my definition is wider
 
