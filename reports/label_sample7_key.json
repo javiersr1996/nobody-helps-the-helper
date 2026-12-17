@@ -1,0 +1,639 @@
+{
+ "seed": 2026121707,
+ "n_labelled": 140,
+ "n_disagree": 47,
+ "n_agree_pool": 93,
+ "n_agree": 43,
+ "drives": [
+  {
+   "id": "Q01",
+   "source": "J06",
+   "stratum": "disagree",
+   "drive_id": "drive-114243-1-8",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q02",
+   "source": "K08",
+   "stratum": "disagree",
+   "drive_id": "drive-178442-3-7",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q03",
+   "source": "M10",
+   "stratum": "disagree",
+   "drive_id": "drive-179612-3-1",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q04",
+   "source": "J19",
+   "stratum": "agree",
+   "drive_id": "drive-188630-1-10",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q05",
+   "source": "K02",
+   "stratum": "agree",
+   "drive_id": "drive-114099-1-6",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q06",
+   "source": "J32",
+   "stratum": "agree",
+   "drive_id": "drive-184439-4-14",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q07",
+   "source": "M19",
+   "stratum": "disagree",
+   "drive_id": "drive-114086-4-4",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q08",
+   "source": "M02",
+   "stratum": "agree",
+   "drive_id": "drive-114099-4-10",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q09",
+   "source": "M43",
+   "stratum": "disagree",
+   "drive_id": "drive-178442-4-10",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q10",
+   "source": "K21",
+   "stratum": "disagree",
+   "drive_id": "drive-114086-4-3",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q11",
+   "source": "J02",
+   "stratum": "agree",
+   "drive_id": "drive-184439-3-5",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q12",
+   "source": "M12",
+   "stratum": "agree",
+   "drive_id": "drive-179612-2-12",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q13",
+   "source": "J39",
+   "stratum": "disagree",
+   "drive_id": "drive-179612-3-5",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q14",
+   "source": "J38",
+   "stratum": "agree",
+   "drive_id": "drive-114086-2-8",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q15",
+   "source": "K33",
+   "stratum": "disagree",
+   "drive_id": "drive-178442-4-15",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q16",
+   "source": "K48",
+   "stratum": "agree",
+   "drive_id": "drive-114169-2-10",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q17",
+   "source": "M04",
+   "stratum": "disagree",
+   "drive_id": "drive-178442-1-2",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q18",
+   "source": "J13",
+   "stratum": "agree",
+   "drive_id": "drive-184439-2-4",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q19",
+   "source": "J30",
+   "stratum": "agree",
+   "drive_id": "drive-191313-1-6",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q20",
+   "source": "K35",
+   "stratum": "disagree",
+   "drive_id": "drive-114099-2-5",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q21",
+   "source": "M03",
+   "stratum": "disagree",
+   "drive_id": "drive-188630-2-15",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q22",
+   "source": "J09",
+   "stratum": "disagree",
+   "drive_id": "drive-114234-4-9",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q23",
+   "source": "J23",
+   "stratum": "disagree",
+   "drive_id": "drive-184439-1-0",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q24",
+   "source": "M35",
+   "stratum": "disagree",
+   "drive_id": "drive-179612-4-11",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q25",
+   "source": "J18",
+   "stratum": "disagree",
+   "drive_id": "drive-114086-3-5",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q26",
+   "source": "M32",
+   "stratum": "agree",
+   "drive_id": "drive-191313-4-2",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q27",
+   "source": "M11",
+   "stratum": "disagree",
+   "drive_id": "drive-114169-3-2",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q28",
+   "source": "J20",
+   "stratum": "agree",
+   "drive_id": "drive-184439-1-11",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q29",
+   "source": "J31",
+   "stratum": "agree",
+   "drive_id": "drive-188630-1-1",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q30",
+   "source": "M23",
+   "stratum": "agree",
+   "drive_id": "drive-114234-3-10",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q31",
+   "source": "M06",
+   "stratum": "agree",
+   "drive_id": "drive-188630-3-11",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q32",
+   "source": "M55",
+   "stratum": "agree",
+   "drive_id": "drive-184439-1-10",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q33",
+   "source": "K11",
+   "stratum": "disagree",
+   "drive_id": "drive-114169-4-8",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q34",
+   "source": "K17",
+   "stratum": "disagree",
+   "drive_id": "drive-114086-1-2",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q35",
+   "source": "M59",
+   "stratum": "agree",
+   "drive_id": "drive-114169-2-5",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q36",
+   "source": "J05",
+   "stratum": "disagree",
+   "drive_id": "drive-114234-3-0",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q37",
+   "source": "M53",
+   "stratum": "disagree",
+   "drive_id": "drive-188630-4-3",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q38",
+   "source": "K18",
+   "stratum": "agree",
+   "drive_id": "drive-191313-4-9",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q39",
+   "source": "M31",
+   "stratum": "disagree",
+   "drive_id": "drive-179612-2-1",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q40",
+   "source": "K27",
+   "stratum": "disagree",
+   "drive_id": "drive-184439-1-13",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q41",
+   "source": "J27",
+   "stratum": "agree",
+   "drive_id": "drive-178442-3-11",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q42",
+   "source": "M60",
+   "stratum": "disagree",
+   "drive_id": "drive-191313-1-11",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q43",
+   "source": "M05",
+   "stratum": "agree",
+   "drive_id": "drive-178442-1-6",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q44",
+   "source": "M14",
+   "stratum": "disagree",
+   "drive_id": "drive-114086-3-7",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q45",
+   "source": "M38",
+   "stratum": "disagree",
+   "drive_id": "drive-191313-2-22",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q46",
+   "source": "J17",
+   "stratum": "disagree",
+   "drive_id": "drive-114234-3-7",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q47",
+   "source": "J34",
+   "stratum": "agree",
+   "drive_id": "drive-191313-1-4",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q48",
+   "source": "J12",
+   "stratum": "agree",
+   "drive_id": "drive-184439-3-11",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q49",
+   "source": "J04",
+   "stratum": "agree",
+   "drive_id": "drive-114234-4-17",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q50",
+   "source": "J14",
+   "stratum": "disagree",
+   "drive_id": "drive-114234-2-8",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q51",
+   "source": "J28",
+   "stratum": "agree",
+   "drive_id": "drive-178442-4-4",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q52",
+   "source": "K44",
+   "stratum": "disagree",
+   "drive_id": "drive-191313-2-10",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q53",
+   "source": "M17",
+   "stratum": "disagree",
+   "drive_id": "drive-184439-2-11",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q54",
+   "source": "J16",
+   "stratum": "agree",
+   "drive_id": "drive-188630-3-5",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q55",
+   "source": "M30",
+   "stratum": "agree",
+   "drive_id": "drive-179612-1-8",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q56",
+   "source": "K34",
+   "stratum": "disagree",
+   "drive_id": "drive-114234-1-13",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q57",
+   "source": "K37",
+   "stratum": "disagree",
+   "drive_id": "drive-114086-2-17",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q58",
+   "source": "K38",
+   "stratum": "disagree",
+   "drive_id": "drive-191313-4-7",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q59",
+   "source": "M27",
+   "stratum": "disagree",
+   "drive_id": "drive-114169-1-14",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q60",
+   "source": "M34",
+   "stratum": "agree",
+   "drive_id": "drive-188630-1-12",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q61",
+   "source": "K31",
+   "stratum": "disagree",
+   "drive_id": "drive-188630-4-17",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q62",
+   "source": "J33",
+   "stratum": "disagree",
+   "drive_id": "drive-114086-2-2",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q63",
+   "source": "J10",
+   "stratum": "disagree",
+   "drive_id": "drive-114099-4-6",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q64",
+   "source": "K16",
+   "stratum": "agree",
+   "drive_id": "drive-184439-4-4",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q65",
+   "source": "M47",
+   "stratum": "disagree",
+   "drive_id": "drive-188630-3-8",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q66",
+   "source": "K29",
+   "stratum": "disagree",
+   "drive_id": "drive-179612-3-8",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q67",
+   "source": "M25",
+   "stratum": "agree",
+   "drive_id": "drive-178442-4-20",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q68",
+   "source": "K01",
+   "stratum": "agree",
+   "drive_id": "drive-114099-1-1",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q69",
+   "source": "K43",
+   "stratum": "agree",
+   "drive_id": "drive-178442-1-12",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q70",
+   "source": "K49",
+   "stratum": "agree",
+   "drive_id": "drive-114234-2-5",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q71",
+   "source": "J24",
+   "stratum": "agree",
+   "drive_id": "drive-114086-3-6",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q72",
+   "source": "M46",
+   "stratum": "agree",
+   "drive_id": "drive-114169-4-14",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q73",
+   "source": "M52",
+   "stratum": "agree",
+   "drive_id": "drive-191313-2-12",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q74",
+   "source": "M33",
+   "stratum": "disagree",
+   "drive_id": "drive-114243-2-2",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q75",
+   "source": "K45",
+   "stratum": "agree",
+   "drive_id": "drive-178442-2-9",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q76",
+   "source": "K20",
+   "stratum": "disagree",
+   "drive_id": "drive-191313-2-8",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q77",
+   "source": "M54",
+   "stratum": "agree",
+   "drive_id": "drive-114243-4-10",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q78",
+   "source": "M42",
+   "stratum": "disagree",
+   "drive_id": "drive-179612-4-5",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q79",
+   "source": "M20",
+   "stratum": "agree",
+   "drive_id": "drive-114243-1-3",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q80",
+   "source": "K30",
+   "stratum": "disagree",
+   "drive_id": "drive-179612-2-10",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q81",
+   "source": "J07",
+   "stratum": "agree",
+   "drive_id": "drive-114243-4-11",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q82",
+   "source": "M18",
+   "stratum": "agree",
+   "drive_id": "drive-188630-1-9",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q83",
+   "source": "J25",
+   "stratum": "agree",
+   "drive_id": "drive-179612-1-7",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q84",
+   "source": "M44",
+   "stratum": "disagree",
+   "drive_id": "drive-114169-1-0",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q85",
+   "source": "M24",
+   "stratum": "disagree",
+   "drive_id": "drive-179612-2-15",
+   "handler_def_index": 5
+  },
+  {
+   "id": "Q86",
+   "source": "M21",
+   "stratum": "disagree",
+   "drive_id": "drive-114099-4-3",
+   "handler_def_index": 8
+  },
+  {
+   "id": "Q87",
+   "source": "M13",
+   "stratum": "disagree",
+   "drive_id": "drive-184439-3-6",
+   "handler_def_index": 7
+  },
+  {
+   "id": "Q88",
+   "source": "M07",
+   "stratum": "agree",
+   "drive_id": "drive-184439-3-20",
+   "handler_def_index": 6
+  },
+  {
+   "id": "Q89",
+   "source": "M37",
+   "stratum": "agree",
+   "drive_id": "drive-188630-2-0",
+   "handler_def_index": 9
+  },
+  {
+   "id": "Q90",
+   "source": "K03",
+   "stratum": "disagree",
+   "drive_id": "drive-184439-3-0",
+   "handler_def_index": 9
+  }
+ ]
+}
