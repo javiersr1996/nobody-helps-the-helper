@@ -220,7 +220,7 @@ NOTES_BODY = """<body>
     <div class="bars" role="group" aria-label="Touches the provider names no drive on, by how they end">
       <h3>The provider names no drive on</h3>
       __BARS__
-      <p class="foot">Touches that look like a drive, by how they end. <a href="__REPO__/blob/main/reports/drive_like_touches.csv">The list, touch by touch</a>. One of them, with two rotations behind the last man's help, is the <a href="../">fifth drive of the viewer</a>.</p>
+      <p class="foot">Touches that look like a drive, by how they end. <a href="__REPO__/blob/main/reports/drive_like_touches.csv">The list, touch by touch</a>. One of them, with two rotations behind the last man's help: <a href="../#N30">watch it in the viewer</a>.</p>
     </div>
   </section>
   <p class="sec">A coach's notes</p>

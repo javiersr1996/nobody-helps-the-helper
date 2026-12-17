@@ -87,7 +87,7 @@ def test_the_showcase_is_the_coachs_four_drives_each_checked_against_its_case(mo
     cases, say = second_help_page.showcase(merge())
     assert [(c["case"], c["id"]) for c in cases] == [
         ("last_beaten", "M45"), ("last_third", "L12"), ("short_back", "M05"),
-        ("last_nobody", "L02"), ("unlisted", "N30")]
+        ("last_nobody", "L02")]
     extra = second_help_page.unlisted()  # drawn as a fifth card, never counted among the 69
     assert extra["id"] == "N30" and extra["round"] == 5
     assert extra["id"] not in {d["id"] for d in merge()}

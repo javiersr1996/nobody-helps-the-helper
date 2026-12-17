@@ -230,24 +230,21 @@ def showcase(drives: list[dict]) -> tuple[list[dict], str]:
     got = sorted(c["case"] for c in doc["drives"])
     if got not in (sorted(set(CASES) - {"two_helps"}), sorted(CASES)):
         raise SystemExit("showcase: one drive for each of the four cases, and at most one of two_helps")
-    extra = doc.get("unlisted")
-    return doc["drives"] + ([{"case": "unlisted", **extra}] if extra else []), doc["meta"]["say"]
+    return doc["drives"], doc["meta"]["say"]
 
 
 def build() -> str:
     drives = merge()
     cases, say = showcase(drives)
-    shown = drives + ([unlisted()] if any(c["case"] == "unlisted" for c in cases) else [])
-    if [c["id"] for c in cases if c["case"] == "unlisted"] not in ([], [shown[-1]["id"]]):
+    # round 5's drive is in the page's data, not among its cards: /notes/ opens it by its hash
+    extra = _load("showcase.json").get("unlisted")
+    shown = drives + ([unlisted()] if extra else [])
+    if extra and shown[-1]["id"] != extra["id"]:
         raise SystemExit("showcase: the unlisted drive is not the clip of viewer_clips_round5.json")
     tokens = {"__DATA__": json.dumps(shown, separators=(",", ":")).replace("</", "<\\/"), "__REPO__": REPO_URL,
               "__SHOWCASE__": json.dumps(cases).replace("</", "<\\/"), "__SAY__": html.escape(say),
               "__NALL__": len(drives)}
     r5 = _load("drive_like_touches.json")
-    with (REPORTS / "label_round5_scores.csv").open(encoding="utf-8", newline="") as f:
-        said = next(r for r in csv.DictReader(f) if r["test"] == "missed_is_drive")
-    if (said["k"], said["n"]) != ("20", "20") or not any(c["case"] == "unlisted" for c in cases):
-        raise SystemExit("round 5: the page says the coach called a drive all 20 he was shown")
     from label_round6 import facts as round6_facts  # reads committed files only
     from label_round6 import pooled_inside
     if not round6_facts()["far"].startswith("none of the 5"):
@@ -440,7 +437,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     <header>
       <p class="eyebrow">Liga ACB · SkillCorner open tracking · one coach's labels</p>
       <h1>Who helps the helper?</h1>
-      <p class="lead">A defender steps out to stop a drive and leaves his own man. Four ways it ends, and a drive the provider does not list:</p>
+      <p class="lead">A defender steps out to stop a drive and leaves his own man. Four ways it ends:</p>
     </header>
     <section class="finding">
       <p class="lead">On drives the coach had never seen, somebody took the man the helper left in</p>
@@ -547,7 +544,12 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   const fmt = (t) => t.toFixed(1);
   const drive = () => data[cur];
   const inFilter = (d) => d.round === round && FILTERS.find((x) => x[0] === filter)[2](d);
-  const shown = () => data.map((d, k) => k).filter((k) => inFilter(data[k]));
+  // The drives to watch come clearest first: by how far the helper ends from the man he left.
+  const helperGap = (d) => { const m = measureOf(d); return m ? m.helper : -1; };
+  const shown = () => {
+    const list = data.map((d, k) => k).filter((k) => inFilter(data[k]));
+    return filter === "alone" ? list.sort((a, b) => helperGap(data[b]) - helperGap(data[a])) : list;
+  };
   const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
   const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -800,8 +802,10 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
     $("pos").textContent = `${at + 1} of ${list.length}`;
     $("prev").disabled = at <= 0; $("next").disabled = at < 0 || at === list.length - 1;
     document.querySelectorAll(".chip").forEach((c) => {
+    const order = shown();
       const k = Number(c.dataset.k);
       c.hidden = !inFilter(data[k]); c.classList.toggle("cur", k === cur);
+      c.style.order = filter === "alone" ? String(order.indexOf(k)) : "";
       c.setAttribute("aria-current", k === cur ? "true" : "false");
     });
     document.querySelectorAll("#filters button").forEach((b) => {
@@ -906,7 +910,7 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   const alone = (rnd) => data.filter((d) => d.round === rnd && FILTERS.find((x) => x[0] === "alone")[2](d)).length;
   const wb = $("watch"), ws = document.createElement("span");
   wb.textContent = `The drives to watch: ${alone(4) + alone(3)}`;
-  ws.textContent = `The last man stepped out and nobody took his man: ${alone(4)} on drives never seen, ${alone(3)} on drives seen before.`;
+  ws.textContent = `The last man stepped out and nobody took his man: ${alone(4)} on drives never seen, ${alone(3)} on drives seen before. Ordered by how far the helper ends from his man.`;
   wb.appendChild(ws);
   wb.addEventListener("click", () => { setFilter("alone"); $("evidence").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); });
   const onResize = () => { resize(); resizeCards(); };
@@ -931,6 +935,13 @@ input[type=range] { width: 100%; accent-color: var(--green); min-height: 32px; m
   // For a film recorder and for tests: select and seek draw synchronously; state() and cards() say what was
   // drawn. seek() indexes the whole chance; window() is the part the coach labelled on; a card's frames
   // count from the start of that part.
+  // A link can name a drive: /#N30 opens round 5's drive, which is in no list.
+  function fromHash() {
+    const id = location.hash.slice(1);
+    if (!id || !select(id)) return;
+    $("evidence").scrollIntoView({ behavior: "auto", block: "start" }); play(!reduced);
+  }
+  window.addEventListener("hashchange", fromHash); fromHash();
   window.viewer = {
     select,
     seek(frame) { play(false); f = Math.max(0, Math.min(drive().n_frames - 1, frame)); draw(); },
