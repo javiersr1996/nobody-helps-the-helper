@@ -1,0 +1,190 @@
+{
+ "meta": {
+  "source": "claude.ai/artifact/RwaR5EXseNqoYP1DNtGyQK, db collection labels6 (15 documents, saved 2026-12-17 11:08-11:17 UTC), read 2026-12-17",
+  "is_drive": "the coach calls the clip a penetration; every other field is null when he does not",
+  "helper": "page player index 5-9 of the defender who helps (helper_no = index-4), or none",
+  "definition_in_the_notes": "from P05 on (by time) his notes carry a definition of a penetration he was reading while he labelled; round 5 had none written"
+ },
+ "labels": {
+  "P01": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T11:08:22.113Z"
+  },
+  "P02": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": true,
+   "note": "es ataque desde poste bajo",
+   "updated_at": "2026-12-17T11:09:40.250Z"
+  },
+  "P03": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T11:09:46.415Z"
+  },
+  "P04": {
+   "is_drive": true,
+   "helper": "none",
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T11:12:16.394Z"
+  },
+  "P05": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "Penetración (drive): exige recibir en el perímetro (o iniciar desde ahí) y atacar a un defensor con el bote para romper la primera línea defensiva.",
+   "updated_at": "2026-12-17T11:11:00.756Z"
+  },
+  "P06": {
+   "is_drive": true,
+   "helper": "none",
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "Penetración (drive): exige recibir en el perímetro (o iniciar desde ahí) y atacar a un defensor con el bote para romper la primera línea defensiva. --> lo cumple\nno ayuda nadie, esto es un contraataque",
+   "updated_at": "2026-12-17T11:12:54.984Z"
+  },
+  "P07": {
+   "is_drive": true,
+   "helper": 5,
+   "helper_no": 1,
+   "type": "last",
+   "second": "none",
+   "second_no": null,
+   "back": false,
+   "doubtful": false,
+   "note": "Penetración (drive): exige recibir en el perímetro (o iniciar desde ahí) y atacar a un defensor con el bote para romper la primera línea defensiva.",
+   "updated_at": "2026-12-17T11:13:36.038Z"
+  },
+  "P08": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "no acaba yendo hacia el aro",
+   "updated_at": "2026-12-17T11:12:07.411Z"
+  },
+  "P09": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T11:13:03.855Z"
+  },
+  "P10": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T11:13:49.696Z"
+  },
+  "P11": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T11:14:14.872Z"
+  },
+  "P12": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T11:14:25.472Z"
+  },
+  "P13": {
+   "is_drive": true,
+   "helper": "none",
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "Lo que define la acción es el ataque inicial con bote desde el perímetro para ganar ventaja, no el lugar exacto desde donde sueltas el balón",
+   "updated_at": "2026-12-17T11:16:27.736Z"
+  },
+  "P14": {
+   "is_drive": false,
+   "helper": null,
+   "helper_no": null,
+   "type": null,
+   "second": null,
+   "second_no": null,
+   "back": null,
+   "doubtful": false,
+   "note": "",
+   "updated_at": "2026-12-17T11:16:36.108Z"
+  },
+  "P15": {
+   "is_drive": true,
+   "helper": 9,
+   "helper_no": 5,
+   "type": "last",
+   "second": "none",
+   "second_no": null,
+   "back": false,
+   "doubtful": false,
+   "note": "para también un contraataque",
+   "updated_at": "2026-12-17T11:17:08.493Z"
+  }
+ }
+}
