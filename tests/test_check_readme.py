@@ -64,5 +64,5 @@ def test_a_bold_heading_is_left_alone_and_a_bold_number_is_not(tmp_path: Path) -
     copy = tmp_path / "README.md"
     copy.write_text(text.replace("**What I found.**", "**What I found.** In **7 of 9**."),
                     encoding="utf-8")
-    failed = [name for ok, name, _ in run(copy) if not ok]
-    assert failed == ["bold '7 of 9'"]
+    failed = [name for ok, name, _ in run(copy) if not ok and name.startswith("bold")]
+    assert failed == ["bold '7 of 9'"]  # the four planted words may also pass the word limit
