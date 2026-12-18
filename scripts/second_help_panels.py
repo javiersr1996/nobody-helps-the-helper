@@ -258,7 +258,7 @@ def strings(readme: str, n_drives: int) -> dict[str, object]:
             "a zone is not told from man-to-man",
             "{either} of {drives} drives: a player is an estimate".format(**cr.untracked(cr.csv(cr.UNTRACKED))),
             f"I agree with myself on {cr.in_100(cr.second_look7(cr.csv(cr.LOOK7), 'first'))} in 100",
-            f"a model of my labels: {cr.in_100(cr.second_look7(cr.csv(cr.LOOK7), 'model'))}"]],
+            f"a model of my labels: {cr.in_100(cr.second_look7(cr.csv(cr.LOOK7), 'model'))} in 100"]],
         "expect": [m.group(1), *expect],
         "label": ["One page, positions only", "Who helps", "The help is", "Who covers his man",
                   "Does the helper go back"],
