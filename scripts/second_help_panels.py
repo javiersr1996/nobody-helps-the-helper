@@ -37,6 +37,7 @@ GREEN, ORANGE = "#32FE6B", "#FF8A3D"
 FLOOR, PAINT = "#0F1913", "#14221A"  # the court a shade off the ground, the key a shade more
 #: The four outcomes for the man left, in bar order, in the README figure's and the viewer's
 #: colours: whoever takes him is green, the helper going back himself is the helper's orange.
+UNLISTED_SAY = "chosen by the coach; not in the provider's list, so not in the counts"
 OUTCOME = {"beaten": GREEN, "third": "#1C8C42", "back": ORANGE, "nobody": "#2B352F"}
 
 # The faces, as the football film fetches them: pinned commits, checked by sha256, never committed.
@@ -251,6 +252,13 @@ def strings(readme: str, n_drives: int) -> dict[str, object]:
                  "fake_sub": ["The data has a dot per player,", "not a body."]},
         "rule": ["No rule I wrote", "clearly beat", "\u201cnobody ever helps\u201d."],
         "eye": ["So the ground truth here", "is my eye."],
+        "blockers": ["Why it is hard", [
+            "a screen or handoff around {} of my {} drives".format(*cr.screens_around(cr.csv(cr.CONTEXT))),
+            "a stunt needs a body, not a dot",
+            "a zone is not told from man-to-man",
+            "{either} of {drives} drives: a player is an estimate".format(**cr.untracked(cr.csv(cr.UNTRACKED))),
+            f"I agree with myself on {cr.in_100(cr.second_look7(cr.csv(cr.LOOK7), 'first'))} in 100",
+            f"a model of my labels: {cr.in_100(cr.second_look7(cr.csv(cr.LOOK7), 'model'))}"]],
         "expect": [m.group(1), *expect],
         "label": ["One page, positions only", "Who helps", "The help is", "Who covers his man",
                   "Does the helper go back"],
@@ -537,6 +545,8 @@ class Painter:
         dr = ImageDraw.Draw(img)
         if drive["id"] in self.s["showcase"]["ids"]:
             self.text(dr, (ox + CW, oy - 40), self.s["showcase"]["say"], "label", 28, FAINT, anchor="ra")
+        elif drive.get("round") == 5:  # the drive the provider does not list: drawn, never counted
+            self.text(dr, (ox + CW, oy - 40), UNLISTED_SAY, "label", 28, FAINT, anchor="ra")
         face = self.face("heading", 30)
         bounds = (ox + 4, oy + 4, ox + CW - 4, oy + CH - (96 if chance else 4))
         if chance:
@@ -715,6 +725,18 @@ class Painter:
         if stage == "rule":
             k, one, two = self.s["rule"]
             self.side(d, k, [(one, TEXT), (two, ORANGE)], a)
+        elif stage == "hard":  # what stands in the way, one line at a time while the model is said
+            k, lines = self.s["blockers"]
+            self.rule(d, SIDE_X, 190, a)
+            self.text(d, (SIDE_X, 214), k, "label", KICKER, MUTED, a)
+            y, step = 290, (length - 1.0) / len(lines)
+            for j, line in enumerate(lines):
+                b = ease(now, 0.2 + step * j, 0.4)
+                last = j >= len(lines) - 2
+                for part in self.fit(line, 36):
+                    self.text(d, (SIDE_X, y), part, "heading", 36, ORANGE if last else TEXT, b)
+                    y += 46
+                y += 18
         else:
             k, one = self.s["eye"]
             self.side(d, k, [(one, GREEN)], a)

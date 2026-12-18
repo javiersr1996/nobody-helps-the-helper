@@ -12,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import second_help_panels as panels  # noqa: E402
-from second_help_page import merge  # noqa: E402
+from second_help_page import merge, unlisted  # noqa: E402
 from second_help_video import (  # noqa: E402
     FPS,
     GAP,
@@ -149,7 +149,7 @@ def test_a_cut_longer_than_three_minutes_is_refused():
 
 
 def test_a_shot_whose_words_are_gone_is_refused():
-    secs = parse_script(SCRIPT.replace("Then tracking:", "Next, the tracking:"), "v4")
+    secs = parse_script(SCRIPT.replace("Then tracking:", "Next, the tracking:"))
     with pytest.raises(ValueError, match="Then tracking"):
         plan(secs, DURS)
 
@@ -158,10 +158,10 @@ def test_the_example_drives_are_the_four_the_coach_chose():
     import json
 
     picks = pick_drives(merge())
-    by = {d["id"]: d for d in merge()}
+    by = {d["id"]: d for d in merge() + [unlisted()]}
     show = json.loads((ROOT / "reports" / "showcase.json").read_text(encoding="utf-8"))
     assert {k: picks[k] for k in ("beaten", "third", "back", "nobody")} == {
-        d["case"].split("_")[1]: d["id"] for d in show["drives"]}
+        d["case"].split("_")[1]: d["id"] for d in show["drives"]} | {"third": show["film"]["third"]}
     # each is what its case says, by the committed labels
     beaten, third, back, nobody = (by[picks[k]] for k in ("beaten", "third", "back", "nobody"))
     assert beaten["type"] == "last" and beaten["second"] == beaten["handler_def_index"]
@@ -246,7 +246,7 @@ def test_the_events_the_film_names_are_the_providers_screens_pass_shot_and_end()
 
 def test_a_group_lasts_all_its_stages():
     p = plan(parse_script(SCRIPT), DURS)
-    rule, eye = (s for s in p["shots"] if s["what"].startswith("court1:"))
+    rule, _, eye = (s for s in p["shots"] if s["what"].startswith("court1:"))
     assert group_length(p["shots"], rule["start"]) == group_length(p["shots"], eye["end"] - 1) == (eye["end"] - rule["start"]) / FPS
     back = next(s for s in p["shots"] if s["what"] == "back:0")
     assert group_length(p["shots"], back["start"]) == (back["end"] - back["start"]) / FPS
@@ -276,7 +276,7 @@ def test_a_caption_that_does_not_fit_two_lines_is_refused():
     with pytest.raises(ValueError, match="does not fit"):
         panels.wrap("word " * 80, face)
     sents = panels.sentences(parse_script(SCRIPT)[0].text)
-    assert sents[1] == "Who covers that man?" and len(sents) == 7
+    assert sents[1] == "Who covers that man?" and len(sents) == 8
 
 
 def test_a_still_stretch_is_found_and_a_moving_one_is_not():
@@ -308,7 +308,7 @@ def test_the_three_hard_drives_are_the_coachs_example_and_two_from_his_notes():
 
     hard = pick_hard()
     show = json.loads((ROOT / "reports" / "showcase.json").read_text(encoding="utf-8"))["hard_example"]
-    assert {k: d["id"] for k, d in hard.items()} == {"coverage": show["id"], "switch": "K14", "fake": "K08"}
+    assert {k: d["id"] for k, d in hard.items()} == {"coverage": show["id"], "switch": "K17", "fake": "K08"}
     assert hard["coverage"]["helper_index"] is None and hard["switch"]["helper_index"] is None
     assert hard["fake"]["helper_index"] == 9  # the helper he named there: ringed in orange
     # the provider's two screens of the chosen clip, inside the clip he labelled, in order
@@ -327,9 +327,9 @@ def test_the_four_chosen_drives_play_whole_and_the_labelling_shot_is_the_clip_he
 
     drives = merge()
     picks = pick_drives(drives)
-    film, by = film_drives(drives, picks), {d["id"]: d for d in drives}
+    film, by = film_drives(drives, picks), {d["id"]: d for d in drives + [unlisted()]}
     for key in ("beaten", "third", "back", "nobody"):
-        assert film[picks[key]] is by[picks[key]] and film[picks[key]]["events"]
+        assert film[picks[key]] == by[picks[key]] and film[picks[key]]["events"]
         assert panels.clip_end(film[picks[key]]) == by[picks[key]]["win"][1] < by[picks[key]]["n_frames"] - 1
     lab = film[picks["labelled"]]
     assert "win" not in lab and "events" not in lab and panels.clip_end(lab) == lab["n_frames"] - 1

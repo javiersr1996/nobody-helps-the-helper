@@ -70,7 +70,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import second_help_panels as panels  # noqa: E402
-from second_help_page import merge  # noqa: E402
+from second_help_page import merge, unlisted  # noqa: E402
 
 REPORTS = ROOT / "reports"
 SCRIPT = ROOT / "tasks" / "video_script_3min.md"
@@ -93,7 +93,8 @@ CAPTION_FADE = 0.2  # s a caption takes to come in
 SHOTS = {
     1: [(None, "open:q"), ("Coaches call it", "open:title"), ("I am a basketball coach", "intro:0"),
         ("A help looks like", "hard1:0"), ("or a switch", "hard2:0"), ("one fake step", "hard3:0"),
-        ("No rule I wrote", "court1:rule"), ("so the ground truth", "court1:eye")],
+        ("No rule I wrote", "court1:rule"), ("A model of my labels", "court1:hard"),
+        ("so the ground truth", "court1:eye")],
     2: [(None, "expect:0"), ("A short help shows", "expect:1"), ("The last man's help leaves", "expect:2"),
         ("Then I labelled", "label:0"), ("It showed on 38 drives", "seen:0"), ("So I did it again", "again:0")],
     3: [(None, "bars:0"), ("After the last man's help somebody", "bars:1"), ("after a short help in", "bars:2"),
@@ -122,7 +123,7 @@ class Section:
 SECTION = re.compile(r"^\*\*(\d)\. (.+?) \(\d+:\d{2}-\d+:\d{2}\)[^*]*\*\*\s*$")
 
 
-def parse_script(text: str, draft: str = "v4") -> list[Section]:
+def parse_script(text: str, draft: str = "v5") -> list[Section]:
     """Sections 1 to 4 under `## DRAFT <draft>`, up to the next `## ` heading or `---`."""
     lines = text.splitlines()
     head = next((i for i, ln in enumerate(lines)
@@ -215,9 +216,13 @@ def pick_hard() -> dict[str, dict]:
     out = {"coverage": {**page3[did], **bare, "marks": marks}}
     labels = json.loads((REPORTS / "label_coach2.json").read_text(encoding="utf-8"))["labels"]
     page = {d["id"]: d for d in json.loads((REPORTS / "label_sample2.json").read_text(encoding="utf-8"))["drives"]}
+    chosen = json.loads(SHOWCASE.read_text(encoding="utf-8")).get("film", {})
     for key, named, pattern in HARD:
-        did = next(i for i in sorted(page) if (labels[i]["helper"] != "none") == named
-                   and re.search(pattern, labels[i].get("note", "").strip()))
+        fits = [i for i in sorted(page) if (labels[i]["helper"] != "none") == named
+                and re.search(pattern, labels[i].get("note", "").strip())]
+        did = chosen.get(key, fits[0])  # the coach's choice among them, or the first in id order
+        if did not in fits:
+            raise ValueError(f"{SHOWCASE.name}: {did} is not a {key} by his round-2 note")
         out[key] = {**page[did], **bare, "helper_index": int(labels[did]["helper"]) if named else None}
     return out
 
@@ -230,7 +235,10 @@ def pick_drives(drives: list[dict]) -> dict[str, str]:
     picks = {d["case"].split("_")[1]: d["id"] for d in show}
     if sorted(picks) != ["back", "beaten", "nobody", "third"]:
         raise ValueError(f"{SHOWCASE.name} gives the cases {sorted(picks)}")
-    by = {d["id"]: d for d in drives}
+    film = json.loads(SHOWCASE.read_text(encoding="utf-8")).get("film", {})
+    if "third" in film:  # the coach's choice for the film's third-defender shot
+        picks["third"] = film["third"]
+    by = {d["id"]: d for d in drives + [unlisted()]}
     missing = [i for i in picks.values() if i not in by]
     if missing:
         raise ValueError(f"the viewer's data has no drive {missing}")
@@ -321,6 +329,8 @@ def film_drives(drives: list[dict], picks: dict[str, str]) -> dict[str, dict]:
     """The drives as the film plays them: the four the coach chose as whole chances, with the
     provider's events; every other one cut to the clip he labelled."""
     whole = {picks[k] for k in ("beaten", "third", "back", "nobody")}
+    if not whole <= {d["id"] for d in drives}:  # the film's choice of the drive the provider does not list
+        drives = drives + [unlisted()]
     return {d["id"]: d if d["id"] in whole else labelled_clip(d) for d in drives}
 
 
@@ -568,7 +578,7 @@ def report(res: list[tuple[bool, str]]) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--voice", type=Path, help="folder with seccion1..4 (.m4a, .mp3 or .wav)")
-    ap.add_argument("--draft", default="v4")
+    ap.add_argument("--draft", default="v5")
     ap.add_argument("--script", type=Path, default=SCRIPT)
     ap.add_argument("--out", type=Path, default=REPORTS / "video")
     ap.add_argument("--plan-only", action="store_true", help="print the plan, film nothing")
