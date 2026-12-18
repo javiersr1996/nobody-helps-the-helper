@@ -37,5 +37,6 @@ reports/figures/*
 # submitted file is the one with a voice on it, which is not made here.
 reports/video/
 *.log
-# The memoria's PDF is a proof rendered from the .docx to look at it; the .docx is versioned.
-docs/memoria/*.pdf
+# Working notes and the internal report: not part of the entry.
+tasks/
+docs/memoria/

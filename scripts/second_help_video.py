@@ -10,7 +10,7 @@ Usage (the `figures` extra; ffmpeg on the path)::
     uv run --extra figures python scripts/second_help_video.py --check [--out DIR]
 
 The spoken words are the four `**N. Title (m:ss-m:ss)**` sections under `## DRAFT <draft>` in
-`tasks/video_script_3min.md` (a later draft drops in with `--draft`). The voice is one file a
+`docs/video_script.md` (a later draft drops in with `--draft`). The voice is one file a
 section in `--voice`, named `seccion1` to `seccion4` (.m4a, .mp3 or .wav). Each section lasts as
 long as its take, plus LEAD before and GAP after (and TAIL on the last); the whole cut must last
 180 s or less, or nothing is filmed. `--pace` plans without takes, at so many words a second.
@@ -73,7 +73,7 @@ import second_help_panels as panels  # noqa: E402
 from second_help_page import merge, unlisted  # noqa: E402
 
 REPORTS = ROOT / "reports"
-SCRIPT = ROOT / "tasks" / "video_script_3min.md"
+SCRIPT = ROOT / "docs" / "video_script.md"
 README = ROOT / "README.md"
 REVIEW = REPORTS / "label_coach4_review.json"  # drives the coach has doubts about: never picked by rule
 SHOWCASE = REPORTS / "showcase.json"  # the four drives the coach chose as the clearest examples

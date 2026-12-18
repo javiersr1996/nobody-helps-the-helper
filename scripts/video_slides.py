@@ -8,8 +8,8 @@ part a script cannot produce, so this produces everything else: five 1920x1080 s
 MP4 that holds each of them for exactly as long as its line takes to say, so the recording is
 a single pass of narration over a finished picture.
 
-The timings come from `tasks/video_script.md` and are repeated in `SLIDES` below. They are the
-measured ones: 141 spoken words, 56 s at 150 words per minute and 62 s at 135, which is the
+The timings come from `docs/archive/video_script.md` and are repeated in `SLIDES` below. They are
+the measured ones: 141 spoken words, 56 s at 150 words per minute and 62 s at 135, which is the
 realistic pace for a script with numbers in it. The slides run to 60 s exactly.
 
 House style is the figures': white ground, black for the held-out half, grey for calibration,

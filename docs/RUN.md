@@ -82,7 +82,7 @@ refit the model.
 
 Kept so that the record can be rerun: the measures on the old rule-based helper (October and
 November 2026) and the first-helper rule that the coach's labels did not confirm (rounds 1
-and 2). The builds below stamp the old page and the docx with the current git HEAD, so after a
+and 2). The builds below stamp the old page with the current git HEAD, so after a
 run tracked files show as modified; that is expected.
 
 ### From the committed CSVs (no dataset needed)
@@ -92,8 +92,6 @@ uv sync --extra dev
 uv run pytest -q
 uv run --extra figures python scripts/help_figures.py
 uv run python scripts/wind_html.py
-npm install -g docx
-NODE_PATH="$(npm root -g)" node docs/memoria/build_memoria.js
 uv run python scripts/check_readme.py
 ```
 

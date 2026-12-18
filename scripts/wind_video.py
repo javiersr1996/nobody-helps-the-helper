@@ -7,7 +7,7 @@ Usage (needs the `page` and `figures` extras and the Playwright Chromium)::
     uv run --extra figures python scripts/wind_video.py --check [--out DIR]
 
 The six scenes and their windows are read from the `[m:ss-m:ss]` headers of
-`tasks/video_script_wind.md`, so the script and the cut cannot drift apart; together they must
+`docs/archive/video_script_wind.md`, so the script and the cut cannot drift apart; together they must
 last 60 s or less. Scenes 1-4 and 6 are the page itself (viewport 1920x1080, device scale 2, the
 machine's GPU), driven from the console frame by frame (`wind.seek`, `wind.flight`, never
 wall-clock playback), one screenshot per frame at 25 fps. The page frames its own cast (20q), so
@@ -63,7 +63,7 @@ from chain_links import (  # noqa: E402
 
 REPORTS = ROOT / "reports"
 PAGE = REPORTS / "nobody_helps_the_helper.html"
-SCRIPT = ROOT / "tasks" / "video_script_wind.md"
+SCRIPT = ROOT / "docs" / "archive" / "video_script_wind.md"
 SCENES_JSON = REPORTS / "help_scenes.json"
 SUMMARY = REPORTS / "near_help_effect_summary.csv"
 CHAIN_PNG = REPORTS / "figures" / "help_chain_links.png"

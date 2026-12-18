@@ -34,21 +34,20 @@ from second_help_video import (  # noqa: E402
     still_runs,
 )
 
-SCRIPT = (ROOT / "tasks" / "video_script_3min.md").read_text(encoding="utf-8")
+SCRIPT = (ROOT / "docs" / "video_script.md").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 DURS = [36.0, 35.0, 53.0, 42.0]
 
 
-def test_draft_v4_is_the_default_and_has_the_four_sections():
+def test_draft_v5_is_the_default_and_has_the_four_sections():
     secs = parse_script(SCRIPT)
     assert [(s.n, s.title) for s in secs] == [
         (1, "Why this problem"), (2, "What I did"),
         (3, "How I solved it"), (4, "Implications and open source")]
     assert secs[0].text.startswith("When a defender steps out to stop a drive")
-    assert "A third defender rotating did not replicate." in secs[2].text  # v4, not v3
+    assert "A third defender rotating did not replicate." in secs[2].text
     assert secs[3].text.endswith("check whether your rotations happen.")
-    assert "**" not in " ".join(s.text for s in secs)  # stops before draft v3
-    assert parse_script(SCRIPT, "v3")[2].text != secs[2].text
+    assert "**" not in " ".join(s.text for s in secs)
 
 
 def test_unknown_draft_or_missing_section_is_refused():
@@ -56,7 +55,7 @@ def test_unknown_draft_or_missing_section_is_refused():
         parse_script(SCRIPT, "v9")
     lines = [ln for ln in SCRIPT.splitlines() if not ln.startswith("**4. Implications and open source")]
     with pytest.raises(ValueError, match="not 1 to 4"):
-        parse_script("\n".join(lines), "v4")
+        parse_script("\n".join(lines))
 
 
 def test_every_word_spoken_or_on_screen_passes_against_the_readme():
