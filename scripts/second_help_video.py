@@ -18,6 +18,7 @@ long as its take, plus LEAD before and GAP after (and TAIL on the last); the who
 What each section shows is SHOTS: "group:stage" comes in on its words, timed by their place among
 the section's words (a take is read at an even pace). A new group is a cut; a new stage of the
 same group adds to what is on screen. Each sentence is burned in as a caption while it is said.
+A shot that is words only (NO_CAPTION) carries none: its card already says the sentence.
 The example drives are the four the coach chose as the clearest of each case
 (reports/showcase.json, read in `pick_drives`; its "say" line stands small over the court
 wherever one is shown). Each plays as the WHOLE chance of reports/viewer_clips.json, fitted once
@@ -103,6 +104,8 @@ SHOTS = {
         ("everything is open", "card:open1"), ("A kit draws", "card:open2"), ("And 140 labelled", "card:open3"),
         ("Label your drives", "card:close")],
 }
+# Shots that are words only: the card already says the sentence, so no caption repeats it.
+NO_CAPTION = {"open", "expect", "seen", "again", "card"}
 COURT_MIN = 0.55  # the court's share of the frame's width in every court shot, at least
 
 
@@ -344,8 +347,9 @@ def paint(painter: panels.Painter, p: dict, caps: list[dict], g: int):
     """Frame `g` of the plan, caption and all (frames are painted in order: see the painter)."""
     shot, st, _ = stage_times(p["shots"], g)
     img = painter.frame(shot["what"], st, (shot["end"] - shot["start"]) / FPS, group_length(p["shots"], g))
-    cap = next(c for c in reversed(caps) if c["start"] <= g)
-    painter.caption(img, cap["text"], min(1.0, (g - cap["start"] + 1) / (CAPTION_FADE * FPS)))
+    if shot["what"].split(":")[0] not in NO_CAPTION:
+        cap = next(c for c in reversed(caps) if c["start"] <= g)
+        painter.caption(img, cap["text"], min(1.0, (g - cap["start"] + 1) / (CAPTION_FADE * FPS)))
     return img, shot
 
 
