@@ -133,3 +133,7 @@ uv run --extra page playwright install chromium
 uv run --extra page --extra figures python scripts/wind_video.py           # reports/video/, 4-6 min
 uv run --extra page --extra figures python scripts/wind_video.py --check   # reads the cut back
 ```
+
+## How this was made
+
+Code written with an AI coding assistant; the expectation, the labels and every basketball call are mine. History tidied on 18 December 2026: working notes left out and commit messages trimmed; dates and the contents of every other file unchanged.
