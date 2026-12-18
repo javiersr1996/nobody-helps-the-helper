@@ -246,10 +246,10 @@ SOURCES: tuple[Source, ...] = (
     Source("man-to-man, and in ", UNTRACKED, untracked,
            lambda c: f"{c['either']} of the {c['drives']} drives", False),
     # How it was labelled.
-    Source("(`aaa65d1`): the ", CODE, lambda _: round3_drives(), lambda n: f"{n} drives", False),
+    Source("(`c345d7b`): the ", CODE, lambda _: round3_drives(), lambda n: f"{n} drives", False),
     Source("only from halfway: its count, ", R3, pair("back_after_corta_vs_last"),
            lambda x: of(x["k1"], x["n1"]), False),
-    Source("(`2e6de65`): ", CODE, lambda _: N_DRIVES, lambda n: f"{n} drives", False),
+    Source("(`365d4ea`): ", CODE, lambda _: N_DRIVES, lambda n: f"{n} drives", False),
     Source("I named a helper on ", R4, lambda d: int(row(d, test="drives_with_a_helper")["k1"]),
            plain, False),
     Source("; the ", R4, lambda d: int(row(d, test="drives_with_a_helper")["k2"]),

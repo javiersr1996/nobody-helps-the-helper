@@ -1,6 +1,6 @@
 {
  "meta": {
-  "what": "The coach's second look at round-4 labels, AFTER the one score (2026-12-16). \"reviews\": doubts recorded only, the label stays as scored. \"corrected\": labels he asked to change after the score; label_coach4.json carries the correction and says so in its meta, and the scored version is in git at 74f7c03.",
+  "what": "The coach's second look at round-4 labels, AFTER the one score (2026-12-16). \"reviews\": doubts recorded only, the label stays as scored. \"corrected\": labels he asked to change after the score; label_coach4.json carries the correction and says so in its meta, and the scored version is in git at 654ea26.",
   "seen_in": "the public viewer, which shows the roles and the measure he did not see when labelling",
   "read_again": "Drives of either round he looked at again because the provider names a switch around them (2026-12-16). His words; no label changed.",
   "by_the_measure": "Drives of either round where nobody takes the helper's man by his label and the helper ends nearer that man than any other defender; he looked at them again in the public viewer on 2026-12-17. His words; no label changed, no count moved."

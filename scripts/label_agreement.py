@@ -2,7 +2,7 @@
 
 Usage: uv run python scripts/label_agreement.py [--out DIR]
 
-The pre-existing rules were fixed in `reports/label_sample_key.json` (425943c) before any label
+The pre-existing rules were fixed in `reports/label_sample_key.json` (94951ed) before any label
 existed, so they are scored on all 40 drives and on each half of `reports/label_split.json`.
 
 - **Rules** (a rule "says help" when its `defender_index` is set): `current` (the near help,

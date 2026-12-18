@@ -2,7 +2,7 @@
 
 Usage: uv run python scripts/label_round7.py {sample,score,refit}
 
-Why (2026-12-17, item 33): the model of his labels (`help_model.py`, scored once in 87492e5)
+Why (2026-12-17, item 33): the model of his labels (`help_model.py`, scored once in 7d62d69)
 names his helper or none on 85 of 140 drives, and a scratchpad probe found neither more labels
 nor more features move it. He agrees with himself on 6 of 10 blind repeats (round 2). If the
 labels are that noisy, 85 of 140 may be all a model can get. Ten repeats cannot say; this round

@@ -27,7 +27,7 @@ barely varies, which is the null this work is tested against. It is retired for 
 to discriminate, not for failing, and the distinction matters: it was ALREADY failing on the
 calibration half when it was written, with 211 against 201 sq ft printed in front of whoever
 wrote it, so retiring it uses no held-out information. The failure it produced stays in
-tasks/todo.md and in commit 7223c7f, and the concern behind it is still answered below, as a
+tasks/todo.md and in commit 905d3e3, and the concern behind it is still answered below, as a
 diagnostic and never as a bar.
 
 Writes {out}/rebound_zone.csv (one row per rebound) and {out}/rebound_zone_criterion.csv.

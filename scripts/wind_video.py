@@ -329,7 +329,7 @@ def check_voice(words: list[dict], scenes: list[Scene], tol: float = 0.15) -> di
 # ---------------------------------------------------------------- what a card may say
 
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
-COMMIT = "63ffcb2"  # the commit that fixed the expectation, as the README cites it
+COMMIT = "82b65df"  # the commit that fixed the expectation, as the README cites it
 
 
 def check_slide_numbers(text: str, cells: dict[str, float]) -> list[str]:

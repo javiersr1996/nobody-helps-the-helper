@@ -38,7 +38,7 @@ pooled. Split, the held-out half is monotone and calibration ticks up at the end
 
 Ten games, split once and never pooled: **calibration** 114243, 114234, 114169, 114099, 114086;
 **held out** 178442, 179612, 184439, 188630, 191313. Every parameter and criterion was frozen and
-committed before a held-out game was opened (`1e670ea`, `194f5c6`, `cdb3cd5`).
+committed before a held-out game was opened (`b46c5f9`, `7a1f4d8`, `06fd3a3`).
 
 **The shot-scaled zone.** r(d) = 5.40 + 0.180·d feet, d the shot's distance to the rim, fitted by
 pinball loss at q = 0.75 on 325 located calibration rebounds. Held out it holds coverage 0.760 and

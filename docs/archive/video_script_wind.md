@@ -64,7 +64,7 @@ approves the words before he records; the v9-v14 words are superseded unless he 
 **v16, 2026-11-02, approved by Javier** ("v16 con el retoque"; item 20.p): v15 plus three claims the
 README makes and the video lacked, each in the README's words: the source (scene 5 opens "On ten
 SkillCorner games of the Liga ACB:"), that the expectation was fixed before the numbers (scene 4
-ends "We fixed that expectation in git before computing it"; the hash `63ffcb2` is on the closing
+ends "We fixed that expectation in git before computing it"; the hash `82b65df` is on the closing
 card, not in the voice) and the call to action (scene 6 ends "Run it: a script recomputes every
 number."; `scripts/check_readme.py` is on the card). To make room: scene 2 "When a drive beats its
 defender," becomes "On a drive,", scene 4 drops "off the clock", scene 6 drops "But" and "And". The
@@ -120,7 +120,7 @@ the line.
 the release (T = `shot_index` / fps, read off `wind.T`), slow at the kick-out, the ring leaving as
 the scene starts; the page's hold and rise (`wind.flight(p)`), landing in `plan` with the drive's
 panel to the scene's end; from 0.2 s before "We fixed" the card "Fixed in git before computing:
-63ffcb2", top left.
+82b65df", top left.
 
 > and make the attack work for the next one: more passes, more seconds, a worse shot. We fixed that expectation in git before
 > computing it.
@@ -142,7 +142,7 @@ value"; the shares "33 % of those drives end at the basket, against 44 %" and "T
 three in 25 % against 13 %" from 0.2 s before "the rim attempt"; from 0.2 s before "Run it" the
 closing card: title, entry, page URL, repo URL, "The claim: scripts/near_help_effect.py" (D7),
 "Run it: scripts/check_readme.py recomputes every number", "Fixed in git before computing:
-63ffcb2", data and licence credits, so the repo is on screen as the voice says "Run it".
+82b65df", data and licence credits, so the repo is on screen as the voice says "Run it".
 
 > Not the clock: on the drives with a shot, it comes 3.47 seconds after the drive starts in
 > both groups. Not the value: the rim attempt turns into a three, and the drive is worth the
@@ -196,7 +196,7 @@ and the build refuses a script that drops one):
 | "What does a help take away?" (scene 1) | the title |
 | "the off-ball defender nearest the ball can step in" (scene 2) | the opening's first sentence |
 | "Coaches expect that help to take away the easy shot" and "make the attack work for the next one: more passes, more seconds, a worse shot" (scenes 3, 4) | the opening's second sentence (v16 leaves out "off the clock") |
-| "We fixed that expectation in git before computing it" (scene 4) | the opening, same sentence minus the hash (`63ffcb2`, on the closing card) |
+| "We fixed that expectation in git before computing it" (scene 4) | the opening, same sentence minus the hash (`82b65df`, on the closing card) |
 | "ten SkillCorner games of the Liga ACB" (scene 5) | the opening |
 | "Run it" and "recomputes every number" (scene 6) | the heading "Run it"; What ships, "`scripts/check_readme.py` recomputes every number here" (the file name is on the closing card) |
 | "where the near helper steps in and does not go back", "where he stays home" (scene 5) | the opening |
@@ -204,4 +204,4 @@ and the build refuses a script that drops one):
 | "drives with a shot, it comes", "after the drive starts in both groups" (scene 6) | the opening's time sentence, with its denominator said as "on the drives with a shot" |
 | "Not the clock", "Not the value" (scene 6) | the opening, "does not take away time/value" (not a README phrase word for word, so not in `README_PHRASES`) |
 | "The rim attempt turns into a three, and the drive is worth the same." (scene 6) | the opening's last sentence, the implication |
-| on screen, every card line (`card_lines`; `check_cards` refuses one the README does not say, and a number no cell of `near_help_effect_summary.csv` gives) | count card: the opening; "The coach's chain: near help minus stays home": figure 1's caption; the shares: the opening and The result; the band: How solid it is; "Fixed in git before computing" and `63ffcb2`: the opening; closing card: the title, the entry line, the page, What ships ("The claim: `scripts/near_help_effect.py`", "`scripts/check_readme.py` recomputes every number") and the heading "Run it" |
+| on screen, every card line (`card_lines`; `check_cards` refuses one the README does not say, and a number no cell of `near_help_effect_summary.csv` gives) | count card: the opening; "The coach's chain: near help minus stays home": figure 1's caption; the shares: the opening and The result; the band: How solid it is; "Fixed in git before computing" and `82b65df`: the opening; closing card: the title, the entry line, the page, What ships ("The claim: `scripts/near_help_effect.py`", "`scripts/check_readme.py` recomputes every number") and the heading "Run it" |

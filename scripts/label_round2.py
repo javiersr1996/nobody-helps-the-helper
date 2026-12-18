@@ -4,7 +4,7 @@ Usage: uv run python scripts/label_round2.py {sample,score} [--root D] [--cache 
 
 Why (2026-11-15): the frozen rule scored 13 of 20 on the held-out half of round 1, against 11
 for "nobody ever helps", and one labeller labelled once, so nothing said how consistent the
-labels themselves are. Round 2 scores v2 (`scbasket.helper`, frozen in 7907bfc: the same
+labels themselves are. Round 2 scores v2 (`scbasket.helper`, frozen in b9c3c58: the same
 helper, plus on time or late by the FIBA key) once, on drives no rule was written against, and
 measures the labeller against himself. Everything below is fixed in the commit that adds this
 file, before any round-2 label exists.

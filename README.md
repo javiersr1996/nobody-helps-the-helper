@@ -17,14 +17,14 @@ When a defender steps out to stop a drive, he leaves his own man. Who covers tha
 
 ## Why this is hard
 
-The open data has positions and events, but no help. My best rule for the first helper (`7907bfc`) matched me on 20 of 40 fresh drives; "nobody ever helps" matched me on 17 (sign test p 0.315). A model fitted on my labels, scored leaving each game out, matched me on 85 of 140 drives against 68 for "nobody ever helps" (p 0.017) and 80 for my rule. I labelled 90 of them again, blind: weighted, I agreed with myself on 78 in 100, the model matched that second look on 59 and "nobody helps" on 57, a near tie. The model cannot find the second help without my first helper. Screen coverages and switches look like helps (a screen or handoff surrounds 107 of my 140 first-help drives), a stunt cannot be told apart without body pose, a zone is not told from man-to-man, and in 43 of the 618 drives the driver or a defender is mostly the provider's estimate: [what makes it hard](docs/HARD.md).
+The open data has positions and events, but no help. My best rule for the first helper (`b9c3c58`) matched me on 20 of 40 fresh drives; "nobody ever helps" matched me on 17 (sign test p 0.315). A model fitted on my labels, scored leaving each game out, matched me on 85 of 140 drives against 68 for "nobody ever helps" (p 0.017) and 80 for my rule. I labelled 90 of them again, blind: weighted, I agreed with myself on 78 in 100, the model matched that second look on 59 and "nobody helps" on 57, a near tie. The model cannot find the second help without my first helper. Screen coverages and switches look like helps (a screen or handoff surrounds 107 of my 140 first-help drives), a stunt cannot be told apart without body pose, a zone is not told from man-to-man, and in 43 of the 618 drives the driver or a defender is mostly the provider's estimate: [what makes it hard](docs/HARD.md).
 
 ## How it was labelled
 
 Every sample, question and test was committed before its labels.
 
-- Round 3 (`aaa65d1`): the 38 drives of earlier rounds where I had named a helper. I had seen those clips before writing the expectation, and marked "goes back" only from halfway: its count, 8 of 18, is a floor.
-- Round 4 (`2e6de65`): 60 drives drawn at random among those unseen. I named a helper on 33; the 2 where he was the driver's own defender are left out.
+- Round 3 (`c345d7b`): the 38 drives of earlier rounds where I had named a helper. I had seen those clips before writing the expectation, and marked "goes back" only from halfway: its count, 8 of 18, is a floor.
+- Round 4 (`365d4ea`): 60 drives drawn at random among those unseen. I named a helper on 33; the 2 where he was the driver's own defender are left out.
 
 A short help comes from the defender one pass away, usually ball side; the last man guards the basket. Defending a screen is not a help; sinking in drop or flat pick coverage is not a second help.
 

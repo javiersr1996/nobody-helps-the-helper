@@ -90,6 +90,6 @@
   ],
   "previous_params_note": "P1.4's control_params.json froze t_h = 0.0 against a static contest AUC, so velocity did not enter the model. This cell is chosen against the forward label.",
   "sweep_seconds": 2635.2,
-  "code_commit": "b80d66f05de5d895fc3b53aa0ed761e9dcee3461",
+  "code_commit": "6fe73e529b958291c9112146213f94ca0a69fc3f",
   "working_tree_dirty": true
 }

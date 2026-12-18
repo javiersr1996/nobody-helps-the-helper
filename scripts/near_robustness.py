@@ -37,7 +37,7 @@ Writes to {out}:
   near_matchup_coherence.csv  per group: how often the nearest is the defender closest to his
                               own raw man at the start (the provider's matchup, a consistency
                               check, not a validation)
-  near_rotator.csv            13 a2 (i), pre-registered in tasks/todo.md (commit 83e8d5d)
+  near_rotator.csv            13 a2 (i), pre-registered in tasks/todo.md (commit f4296d3)
                               before it ran: R1, the other defender closest to the man left at
                               the start, and R2, the low man (closest to the hoop), each on his
                               own: rotator, horizon, group, n, mean, CI, and at 1.5 s the

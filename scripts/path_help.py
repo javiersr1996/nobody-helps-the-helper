@@ -39,8 +39,8 @@ Definitions, fixed before any outcome was computed under them (commit of this fi
 Prints the cross-tab of the current near helper against the path helper and the follower
 count. Writes {out}/path_help.csv (one row per drive of `drive_kinds`).
 
-OUTCOMES (added after the definitions were committed in e4b700c; expectation unchanged from
-63ffcb2): `near_help_effect`'s own `effect_rows` and `summarise` (same measures, same game
+OUTCOMES (added after the definitions were committed in 037d828; expectation unchanged from
+82b65df): `near_help_effect`'s own `effect_rows` and `summarise` (same measures, same game
 bootstrap and readings) on three comparisons, written to {out}/path_help_effect_summary.csv:
 
   current  near_committed vs near_ref: must reproduce near_help_effect_summary.csv (a check)

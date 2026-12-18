@@ -5,7 +5,7 @@
   "type": "the help: corta, last or otra (null when nobody helps)",
   "second": "page player index 5-9 of the defender who covers the man the helper left (second_no = index-4), or none",
   "back": "the helper goes back to his man",
-  "corrected_after_the_score": "M05: helper 8 (no. 4) as saved at 12:22 UTC and as scored; changed to 9 (no. 5) on 2026-12-16 at the coach's word after seeing the drive again (he had tapped the wrong defender). Type, second help and going back unchanged. M38: second helper 5 (no. 1) as saved at 12:40 UTC and as scored; changed to 7 (no. 3) the same day at his word (no. 3 takes the man of no. 4; no. 1 makes a short help at the same time, which the page cannot hold). See label_coach4_review.json; the scored file is in git at 74f7c03."
+  "corrected_after_the_score": "M05: helper 8 (no. 4) as saved at 12:22 UTC and as scored; changed to 9 (no. 5) on 2026-12-16 at the coach's word after seeing the drive again (he had tapped the wrong defender). Type, second help and going back unchanged. M38: second helper 5 (no. 1) as saved at 12:40 UTC and as scored; changed to 7 (no. 3) the same day at his word (no. 3 takes the man of no. 4; no. 1 makes a short help at the same time, which the page cannot hold). See label_coach4_review.json; the scored file is in git at 654ea26."
  },
  "labels": {
   "M01": {"helper": "none", "helper_no": null, "type": null, "second": null, "second_no": null, "back": null, "doubtful": false, "note": "", "updated_at": "2026-12-16T12:20:14.463Z"},

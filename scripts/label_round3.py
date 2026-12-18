@@ -52,7 +52,7 @@ fixed in the commit that adds this file, before any round-3 label exists.
   reported. A second helper who is the handler's matchup is counted apart.
 - Nothing here is tuned after the labels; a review after the score fixes words, never scores.
 
-ADDED AFTER THE ONE SCORE (2026-12-14, after 85a67c3; NOT pre-registered, said as such): the row
+ADDED AFTER THE ONE SCORE (2026-12-14, after 16db375; NOT pre-registered, said as such): the row
 `exploratory_top_rotator_clip_end`. On every drive where he names a second helper (the handler's
 matchup included) and the man left exists, is his second helper the defender (any but the helper)
 with the largest rotation at the clip's last frame? k of n, against about 1 in 4 by chance. It
